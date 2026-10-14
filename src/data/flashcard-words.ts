@@ -1,0 +1,153 @@
+/* eslint-disable sort-keys */
+import type { FlashcardWord } from "@/src/types/flashcard-word";
+
+export const flashcardWords = {
+  "animals": [
+    {
+      id: "cat",
+      word: "Cat",
+      syllables: ["Cat"],
+      phonicsHint: "/k/ sound",
+      image: "https://placehold.co/800x600/FED7AA/7C2D12?text=Cat",
+    },
+    {
+      id: "dog",
+      word: "Dog",
+      syllables: ["Dog"],
+      phonicsHint: "/d/ sound",
+      image: "https://placehold.co/800x600/E7E5E4/292524?text=Dog",
+    },
+    {
+      id: "sheep",
+      word: "Sheep",
+      syllables: ["Sheep"],
+      phonicsHint: "/sh/ sound",
+      image: "https://placehold.co/800x600/F1F5F9/334155?text=Sheep",
+    },
+    {
+      id: "frog",
+      word: "Frog",
+      syllables: ["Frog"],
+      phonicsHint: "/fr/ sound",
+      image: "https://placehold.co/800x600/BBF7D0/14532D?text=Frog",
+    },
+    {
+      id: "duck",
+      word: "Duck",
+      syllables: ["Duck"],
+      phonicsHint: "/d/ sound",
+      image: "https://placehold.co/800x600/FEF08A/713F12?text=Duck",
+    },
+  ],
+  "activities": [
+    {
+      id: "brush",
+      word: "Brush",
+      syllables: ["Brush"],
+      phonicsHint: "/br/ sound",
+      image: "https://placehold.co/800x600/A5F3FC/164E63?text=Brush",
+    },
+    {
+      id: "wash",
+      word: "Wash",
+      syllables: ["Wash"],
+      phonicsHint: "/w/ sound",
+      image: "https://placehold.co/800x600/BFDBFE/1E3A8A?text=Wash",
+    },
+    {
+      id: "dress",
+      word: "Dress",
+      syllables: ["Dress"],
+      phonicsHint: "/dr/ sound",
+      image: "https://placehold.co/800x600/DDD6FE/4C1D95?text=Dress",
+    },
+    {
+      id: "eat",
+      word: "Eat",
+      syllables: ["Eat"],
+      phonicsHint: "/ee/ sound",
+      image: "https://placehold.co/800x600/FED7AA/7C2D12?text=Eat",
+    },
+    {
+      id: "play",
+      word: "Play",
+      syllables: ["Play"],
+      phonicsHint: "/pl/ sound",
+      image: "https://placehold.co/800x600/FDE68A/78350F?text=Play",
+    },
+  ],
+  "transportations": [
+    {
+      id: "train",
+      word: "Train",
+      syllables: ["Train"],
+      phonicsHint: "/tr/ sound",
+      image: "https://placehold.co/800x600/BFDBFE/1E3A8A?text=Train",
+    },
+    {
+      id: "car",
+      word: "Car",
+      syllables: ["Car"],
+      phonicsHint: "/k/ sound",
+      image: "https://placehold.co/800x600/FECACA/7F1D1D?text=Car",
+    },
+    {
+      id: "boat",
+      word: "Boat",
+      syllables: ["Boat"],
+      phonicsHint: "/b/ sound",
+      image: "https://placehold.co/800x600/A5F3FC/164E63?text=Boat",
+    },
+    {
+      id: "airplane",
+      word: "Airplane",
+      syllables: ["Air", "plane"],
+      phonicsHint: "/pl/ sound",
+      image: "https://placehold.co/800x600/E0E7FF/312E81?text=Airplane",
+    },
+    {
+      id: "bus",
+      word: "Bus",
+      syllables: ["Bus"],
+      phonicsHint: "/b/ sound",
+      image: "https://placehold.co/800x600/FEF08A/713F12?text=Bus",
+    },
+  ],
+  "fruits": [
+    {
+      id: "banana",
+      word: "Banana",
+      syllables: ["Ba", "na", "na"],
+      phonicsHint: "/b/ sound",
+      image: "https://placehold.co/800x600/FDE68A/78350F?text=Banana",
+    },
+    {
+      id: "apple",
+      word: "Apple",
+      syllables: ["Ap", "ple"],
+      phonicsHint: "/p/ sound",
+      image: "https://placehold.co/800x600/FCA5A5/7F1D1D?text=Apple",
+    },
+    {
+      id: "pear",
+      word: "Pear",
+      syllables: ["Pear"],
+      phonicsHint: "/p/ sound",
+      image: "https://placehold.co/800x600/BBF7D0/14532D?text=Pear",
+    },
+    {
+      id: "peach",
+      word: "Peach",
+      syllables: ["Peach"],
+      phonicsHint: "/ch/ sound",
+      image: "https://placehold.co/800x600/FED7AA/7C2D12?text=Peach",
+    },
+    {
+      id: "mango",
+      word: "Mango",
+      syllables: ["Man", "go"],
+      phonicsHint: "/m/ sound",
+      image: "https://placehold.co/800x600/FDE68A/78350F?text=Mango",
+    },
+  ],
+} satisfies Record<string, FlashcardWord[]>;

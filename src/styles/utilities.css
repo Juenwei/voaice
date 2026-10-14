@@ -1,0 +1,6 @@
+@layer components {
+    .card-name {
+        /* @apply bg-gradient-to-br from-secondary to-primary  shadow-md; */
+        @apply rounded-3xl shadow-md min-h-[120px] w-full flex items-center overflow-hidden px-9 py-4 max-lg:px-8 max-md:min-h-[115px] max-md:px-7 max-[480px]:min-h-[105px] max-[480px]:rounded-2xl max-[480px]:px-5;
+    }
+}
