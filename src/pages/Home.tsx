@@ -2,7 +2,6 @@ import landingVertical from "@/src/assets/landing-vertical.png";
 import landingHorizontal from "@/src/assets/landing-horizontal.png";
 import { Link } from "react-router-dom";
 import { useAuth } from "@/src/context/AuthContext";
-import BackendConnection from "./BackendConnection";
 
 export default function Home() {
     const { isAuthenticated } = useAuth();
@@ -36,9 +35,6 @@ export default function Home() {
                         Login
                     </Link>
                 )}
-            </div>
-            <div className="w-full flex justify-center absolute z-10 bottom-0 bg-teal-100/50 lowercase">
-                <BackendConnection />
             </div>
         </main>
     )
