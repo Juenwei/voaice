@@ -61,7 +61,7 @@ const SODAAnalysis = ({
           <Search className="h-5 w-5" />
         </div>
 
-        {/* Heading and subtitle: 2px gap */}
+        {/* Heading and subtitle gap */}
         <div className="flex flex-col gap-[0px]">
           <h2 className="text-2xl font-semibold leading-tight text-slate-950">
             SODA Analysis
