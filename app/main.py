@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.database import get_db
+from app.routers import ref_category, ref_game
 
 app = FastAPI(title="Voaice Server")
 
@@ -17,6 +18,10 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+# Import API files
+app.include_router(ref_category.router)
+app.include_router(ref_game.router)
 
 
 @app.get("/")
