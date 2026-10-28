@@ -1,7 +1,7 @@
 /**
  * Mock User Data for voAIce Pediatric Clinical Suite
  * Contains patient demographic profile, learning progress,
- * and the `isUnlock` boolean flag that controls locked/unlocked diagnostic analytics.
+ * and the isUnlock boolean flag that controls locked/unlocked diagnostic analytics.
  */
 
 import ProfileIcon from "@/src/assets/analysis/profile-icon.svg";
@@ -45,3 +45,4 @@ export const MOCK_LOCKED_USER_DATA: UserClinicalProfile = {
   isUnlock: false,
   vocalTrialsCount: 6,
 };
+

@@ -1,69 +1,191 @@
-import type React from "react";
 
-import type { Child } from "../../types";
-import { Button } from "@/components/ui/button";
-import { Flame } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { useState } from "react";
+import type { Child } from "../../data/mock-data";
+import {
+  CalendarDays,
+  Cake,
+  Venus,
+  Mars,
+} from "lucide-react";
 
 interface ChildProfileSectionProps {
   child: Child;
   onViewProfile: () => void;
 }
 
-const ChildProfileSection: React.FC<ChildProfileSectionProps> = ({
+const calculateAge = (dateOfBirth: string): number | null => {
+  if (!dateOfBirth) return null;
+
+  const birthDate = new Date(`${dateOfBirth.slice(0, 10)}T00:00:00`);
+  if (Number.isNaN(birthDate.getTime())) return null;
+
+  const today = new Date();
+  let age = today.getFullYear() - birthDate.getFullYear();
+
+  if (
+    today.getMonth() < birthDate.getMonth() ||
+    (today.getMonth() === birthDate.getMonth() &&
+      today.getDate() < birthDate.getDate())
+  ) {
+    age--;
+  }
+
+  return age >= 0 ? age : null;
+};
+
+const formatDate = (dateOfBirth: string): string => {
+  if (!dateOfBirth) return "Not provided";
+
+  const date = new Date(`${dateOfBirth.slice(0, 10)}T00:00:00`);
+  if (Number.isNaN(date.getTime())) return "Not provided";
+
+  return date.toLocaleDateString("en-GB", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  });
+};
+
+const ChildProfileSection = ({
   child,
   onViewProfile,
-}) => (
-  <section className="flex w-full items-center justify-between max-[768px]:px-6 max-[480px]:flex-col max-[480px]:items-start max-[480px]:gap-4 max-[480px]:rounded-2xl max-[480px]:px-5">
-    <div className="flex items-center gap-4">
-      <div className="flex h-[68px] w-[68px] shrink-0 items-center justify-center max-[480px]:h-[60px] max-[480px]:w-[60px]">
-        <img
-          src={child.img}
-          alt={child.name}
-          className="h-full w-full rounded-full object-cover"
-          id="main-child-avatar-img"
-        />
-      </div>
+}: ChildProfileSectionProps) => {
+  const age = calculateAge(child.dateOfBirth);
+  const isFemale = child.gender?.toLowerCase() === "female";
+  const isMale = child.gender?.toLowerCase() === "male";
 
-      <div className="flex flex-col">
-        <div className="flex flex-wrap items-center gap-3">
-          <div
-            className="text-2xl leading-tight font-extrabold max-[480px]:text-xl"
-            id="main-child-name"
-          >
-            {child.name}
-          </div>
+  // Prefer avatarUrl, then use img as a fallback.
+  const imageSources = [
+    child.avatarUrl,
+    child.img,
+  ].filter(
+    (src, index, all): src is string =>
+      Boolean(src) && all.indexOf(src) === index
+  );
 
-          {/* <div className="inline-flex w-fit items-center rounded-full border border-[#F5D58A] bg-[#FFF8E8] px-3 py-1 text-xs font-bold whitespace-nowrap text-[#A96800]">
-            🔥 {child.streakDays}-Day Play Streak
-          </div> */}
-          <Badge variant="streak" className="gap-0.5">
-                <Flame className="size-3.5 fill-current" />
-                4 Days
-            </Badge>
+  const [imageIndex, setImageIndex] = useState(0);
+  const currentImage = imageSources[imageIndex];
+
+  return (
+    <section className="relative flex min-w-0 flex-col items-center gap-4 sm:flex-row sm:gap-4">
+      {/* Child avatar */}
+      <div className="relative shrink-0">
+        <div className="h-28 w-28 overflow-hidden rounded-full border-4 border-sky-200 bg-white shadow-sm sm:h-32 sm:w-32">
+          {currentImage ? (
+            <img
+              key={currentImage}
+              src={currentImage}
+              alt={`${child.name}'s profile`}
+              className="h-full w-full object-cover"
+              onError={() =>
+                setImageIndex((index) =>
+                  Math.min(index + 1, imageSources.length)
+                )
+              }
+            />
+          ) : (
+            <div className="flex h-full w-full items-center justify-center bg-sky-50 text-5xl">
+              🧒
+            </div>
+          )}
         </div>
 
-        <p
-          className="m-0 mt-1 text-sm font-medium text-[#5A6E78] max-[480px]:text-xs"
-          id="main-child-detail"
+        {/* Decorative sparkles */}
+        <span
+          aria-hidden="true"
+          className="absolute -right-2 top-0 text-2xl text-amber-400"
         >
-          {child.ageTag}
-        </p>
+          ✦
+        </span>
+
+        <span
+          aria-hidden="true"
+          className="absolute -right-3 top-5 text-xl text-amber-300"
+        >
+          ✦
+        </span>
+
+        <span
+          aria-hidden="true"
+          className="absolute -left-1 bottom-3 text-lg text-amber-300"
+        >
+          ✦
+        </span>
       </div>
-    </div>
 
-    <Button variant="default" onClick={onViewProfile}>
-        View Profile →
-    </Button>
+      {/* Child information */}
+      <div className="min-w-0 flex-1 text-center sm:text-left">
+        <h2 className="break-words text-2xl font-extrabold leading-tight tracking-tight text-blue-800 sm:text-3xl">
+          {child.name}
+        </h2>
 
-    {/* <button
-      type="button"
-      onClick={onViewProfile}
-      className="rounded-full border-0 bg-[#0EB4C9] px-7 py-3 text-sm font-bold text-white shadow-[0_6px_16px_rgba(14,180,201,0.22)] transition duration-200 hover:brightness-105 max-[480px]:w-full"
-    >
-      View Profile →
-    </button> */}
-  </section>
-);
+        {/* Gender badge */}
+        <div className="mt-2 flex justify-center sm:justify-start">
+          <span
+            className={`inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-sm font-bold ${
+              isFemale
+                ? "bg-fuchsia-100 text-fuchsia-700"
+                : isMale
+                  ? "bg-sky-100 text-sky-700"
+                  : "bg-violet-100 text-violet-700"
+            }`}
+          >
+            {isFemale ? (
+              <Venus className="h-5 w-5" />
+            ) : isMale ? (
+              <Mars className="h-5 w-5" />
+            ) : null}
+
+            {child.gender || "Not specified"}
+          </span>
+        </div>
+
+        {/* Date of Birth and Age */}
+        <div className="mt-4 grid grid-cols-2 items-center gap-3">
+          <div className="flex min-w-0 items-center gap-2">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-sky-100 sm:h-12 sm:w-12">
+              <CalendarDays className="h-6 w-6 text-sky-500" />
+            </div>
+
+            <div className="min-w-0">
+              <p className="whitespace-nowrap text-sm font-bold text-blue-800 sm:text-base">
+                {formatDate(child.dateOfBirth)}
+              </p>
+              <p className="mt-1 text-sm text-slate-500">
+                Date of Birth
+              </p>
+            </div>
+          </div>
+
+          <div className="flex min-w-0 items-center gap-2 border-l border-blue-200 pl-3">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-orange-100 sm:h-12 sm:w-12">
+              <Cake className="h-6 w-6 text-orange-500" />
+            </div>
+
+            <div className="min-w-0">
+              <p className="whitespace-nowrap text-sm font-bold text-blue-800 sm:text-base">
+                {age === null
+                  ? "Not provided"
+                  : `${age} ${age === 1 ? "year" : "years"} old`}
+              </p>
+              <p className="mt-1 text-sm text-slate-500">
+                Age
+              </p>
+            </div>
+          </div>
+        </div>
+
+        {/* View full profile */}
+        <button
+          type="button"
+          onClick={onViewProfile}
+          className="mt-3 text-sm font-semibold text-blue-700 underline-offset-4 transition hover:text-blue-900 hover:underline"
+        >
+          View full profile
+        </button>
+      </div>
+    </section>
+  );
+};
 
 export default ChildProfileSection;

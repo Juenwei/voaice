@@ -1,95 +1,197 @@
-import { Button } from "@/components/ui/button";
-import React from "react";
 
-interface Activity {
-  currentCard: number;
-  totalCards: number;
-  type: string;
-  title: string;
-  img: string;
-}
+import {
+  Gamepad2,
+  Play,
+  Mic,
+  BookOpen,
+  Star,
+  Clock,
+} from "lucide-react";
+
+import { CONTINUE_PRACTICE_MOCK_DATA } from "../../data/mock-data-activity";
 
 interface ContinuePracticeProps {
-  activity: Activity;
   onContinuePractice: () => void;
 }
 
-const ContinuePractice: React.FC<ContinuePracticeProps> = ({
-  activity,
-  onContinuePractice,
-}) => {
-  const { currentCard, totalCards, type, title, img } = activity;
+const cardStyles: Record<
+  string,
+  {
+    card: string;
+    badge: string;
+    progress: string;
+    button: string;
+  }
+> = {
+  fruits: {
+    card: "border-orange-200 bg-orange-50",
+    badge: "bg-orange-100 text-orange-700",
+    progress: "bg-orange-500",
+    button: "bg-orange-500 hover:bg-orange-600",
+  },
+  transportation: {
+    card: "border-sky-200 bg-sky-50",
+    badge: "bg-sky-100 text-sky-700",
+    progress: "bg-blue-500",
+    button: "bg-blue-600 hover:bg-blue-700",
+  },
+  animals: {
+    card: "border-pink-200 bg-pink-50",
+    badge: "bg-pink-100 text-pink-600",
+    progress: "bg-pink-500",
+    button: "bg-pink-500 hover:bg-pink-600",
+  },
+  activities: {
+    card: "border-purple-200 bg-purple-50",
+    badge: "bg-purple-100 text-purple-700",
+    progress: "bg-purple-500",
+    button: "bg-purple-600 hover:bg-purple-700",
+  },
+};
 
-  const progressPercent =
-    totalCards > 0 ? Math.round((currentCard / totalCards) * 100) : 0;
+const ContinuePractice = ({
+  onContinuePractice,
+}: ContinuePracticeProps) => {
+  // Sort by most recently played and show up to four games.
+  const activities = [...CONTINUE_PRACTICE_MOCK_DATA]
+    .sort(
+      (a, b) =>
+        new Date(b.lastPlayedAt).getTime() -
+        new Date(a.lastPlayedAt).getTime()
+    )
+    .slice(0, 4);
 
   return (
-    <section className="flex w-full flex-col gap-4">
-      <div className="text-xl leading-tight font-bold">
-        Continue Practice
+    <section className="relative isolate w-full overflow-hidden rounded-[24px] border border-amber-100 bg-gradient-to-r from-amber-50 via-yellow-50 to-orange-50 p-3 sm:p-4">
+      {/* Decorative stars */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 overflow-hidden"
+      >
+        <Star className="absolute left-[25%] top-3 h-5 w-5 fill-amber-300 text-amber-300/70" />
+        <Star className="absolute left-[36%] top-5 h-4 w-4 fill-amber-300 text-amber-300/70" />
+        <Star className="absolute left-[49%] top-3 h-5 w-5 fill-amber-300 text-amber-300/70" />
+        <Star className="absolute left-[63%] top-5 h-4 w-4 fill-amber-300 text-amber-300/70" />
+        <Star className="absolute right-[24%] top-3 h-5 w-5 fill-amber-300 text-amber-300/70" />
+        <Star className="absolute right-[10%] top-5 h-4 w-4 fill-amber-300 text-amber-300/70" />
       </div>
 
-      <div className="flex w-full items-center justify-between gap-6 rounded-2xl border border-[#DCEDEF] bg-[#EFFBFC] p-5 max-[768px]:flex-col max-[768px]:items-stretch max-[480px]:p-4">
-        <div className="flex min-w-0 flex-1 flex-col gap-3">
-          <div className="flex flex-wrap items-center">
-            <span className="rounded-full bg-[#172033] px-3 py-1 text-[10px] font-bold tracking-[0.08em] text-white uppercase">
-              {type}
-            </span>
-          </div>
-
-          <div className="flex items-center gap-4">
-            <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#DCEDEF] bg-white p-1 shadow-[0_1px_3px_rgba(0,0,0,0.04)] max-[480px]:h-12 max-[480px]:w-12">
-              <img
-                src={img}
-                alt={title}
-                className="h-full w-full rounded-lg object-cover"
-              />
-            </div>
-
-            <div className="flex min-w-0 flex-col">
-              <h3 className="m-0 truncate text-[17px] font-bold whitespace-nowrap text-[#172033] max-[480px]:text-base">
-                {title}
-              </h3>
-
-              <span className="mt-0.5 text-xs font-medium text-[#5A6E78] max-[480px]:hidden">
-                Interactive phoneme articulation practice
-              </span>
-            </div>
-          </div>
-
-          <div className="flex w-full max-w-[576px] flex-col gap-1.5">
-            <div className="flex items-center justify-between gap-3 text-xs">
-              <span className="font-medium text-[#5A6E78]">Progress</span>
-
-              <span className="font-bold text-[#172033]">
-                {currentCard} / {totalCards} cards ({progressPercent}%)
-              </span>
-            </div>
-
-            <div className="h-2.5 w-full overflow-hidden rounded-full border border-[#DCEDEF] bg-white">
-              <div
-                className="h-full rounded-full bg-[#0EB4C9] transition-[width] duration-500 ease-in-out"
-                style={{
-                  width: `${progressPercent}%`,
-                }}
-              />
-            </div>
-          </div>
+      {/* Header */}
+      <div className="relative z-10 mb-3 flex items-center gap-3">
+        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-orange-100 text-orange-800">
+          <Gamepad2 className="h-6 w-6" />
         </div>
 
-        <div className="flex shrink-0 items-center max-[768px]:w-full">
-            <Button variant="secondary" onClick={onContinuePractice}>
-                Continue Practice →
-            </Button>
-          {/* <button
-            type="button"
-            onClick={onContinuePractice}
-            className="inline-flex items-center justify-center rounded-full border-0 bg-[#0EB4C9] px-7 py-3 text-sm font-bold text-white shadow-[0_4px_14px_rgba(14,180,201,0.25)] transition duration-200 hover:brightness-105 active:scale-[0.98] max-[768px]:w-full"
-          >
-            Continue Practice →
-          </button> */}
+        <div>
+          <h2 className="text-lg font-black leading-tight tracking-tight text-orange-950 sm:text-xl">
+            Continue Practice
+          </h2>
+          <p className="text-[11px] font-medium text-blue-700 sm:text-xs">
+            Pick up where you left off and keep learning!
+          </p>
         </div>
       </div>
+
+      {/* Latest four activities */}
+      {activities.length > 0 ? (
+        <div className="relative z-10 grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-4">
+          {activities.map((item) => {
+            const categoryKey = item.categoryName.toLowerCase();
+            const style =
+              cardStyles[categoryKey] ?? cardStyles.activities;
+
+            const progressPercent =
+              item.totalCards > 0
+                ? Math.min(
+                    100,
+                    Math.round(
+                      (item.currentCard / item.totalCards) * 100
+                    )
+                  )
+                : 0;
+
+            const isReadAloud = item.type === "Read-Out-Loud";
+
+            return (
+              <article
+                key={item.id}
+                className={`flex min-w-0 items-center gap-2 rounded-2xl border p-2 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:shadow-md ${style.card}`}
+              >
+                {/* Category image */}
+                <div className="h-[68px] w-[68px] shrink-0 overflow-hidden rounded-xl border border-white bg-white sm:h-[76px] sm:w-[76px]">
+                  <img
+                    src={item.image}
+                    alt={item.categoryName}
+                    className="h-full w-full object-cover"
+                  />
+                </div>
+
+                {/* Category details */}
+                <div className="flex min-w-0 flex-1 flex-col gap-1">
+                  <span
+                    className={`inline-flex w-fit max-w-full items-center gap-1 rounded-full px-2 py-1 text-[9px] font-bold leading-none ${style.badge}`}
+                  >
+                    {isReadAloud ? (
+                      <BookOpen className="h-3 w-3 shrink-0" />
+                    ) : (
+                      <Mic className="h-3 w-3 shrink-0" />
+                    )}
+                    <span className="truncate">{item.type}</span>
+                  </span>
+
+                  <h3 className="truncate text-sm font-black leading-tight text-blue-800">
+                    {item.categoryName}
+                  </h3>
+
+                  {/* Progress bar */}
+                  <div
+                    className="h-1.5 w-full overflow-hidden rounded-full bg-white"
+                    role="progressbar"
+                    aria-label={`${item.categoryName} practice progress`}
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-valuenow={progressPercent}
+                  >
+                    <div
+                      className={`h-full rounded-full transition-all duration-500 ${style.progress}`}
+                      style={{ width: `${progressPercent}%` }}
+                    />
+                  </div>
+
+                  <p className="truncate text-[9px] font-medium text-slate-500">
+                    {item.currentCard} of {item.totalCards} words completed
+                  </p>
+
+                  <p className="flex items-center gap-1 text-[9px] font-medium text-slate-500">
+                    <Clock className="h-3 w-3" />
+                    {new Date(item.lastPlayedAt).toLocaleDateString(
+                      "en-GB",
+                      {
+                        day: "2-digit",
+                        month: "short",
+                      }
+                    )}
+                  </p>
+                </div>
+
+                {/* Play button */}
+                <button
+                  type="button"
+                  onClick={onContinuePractice}
+                  aria-label={`Continue ${item.categoryName} practice`}
+                  className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-white shadow-sm transition hover:scale-105 ${style.button}`}
+                >
+                  <Play className="ml-0.5 h-4 w-4 fill-current" />
+                </button>
+              </article>
+            );
+          })}
+        </div>
+      ) : (
+        <p className="relative z-10 rounded-xl bg-white/70 p-4 text-sm font-medium text-slate-600">
+          No recent practice yet. Choose an activity to start learning!
+        </p>
+      )}
     </section>
   );
 };
