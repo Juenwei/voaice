@@ -62,7 +62,7 @@ const WeeklySummary: React.FC<WeeklySummaryProps> = ({
     {
       title: "Words practised",
       value: "42",
-      trend: "↑ 12%",
+      trend: "12%",
       icon: BookOpen,
       cardColor: "bg-emerald-50",
       borderColor: "border-emerald-100",
@@ -74,7 +74,7 @@ const WeeklySummary: React.FC<WeeklySummaryProps> = ({
     {
       title: "Practice accuracy",
       value: `${stats.accuracy}%`,
-      trend: "↑ 8%",
+      trend: "8%",
       icon: Target,
       cardColor: "bg-orange-50",
       borderColor: "border-orange-100",
@@ -86,7 +86,7 @@ const WeeklySummary: React.FC<WeeklySummaryProps> = ({
     {
       title: "Sessions this week",
       value: String(stats.sessions),
-      trend: "↑ 2",
+      trend: "2",
       icon: Flame,
       cardColor: "bg-purple-50",
       borderColor: "border-purple-100",
@@ -98,7 +98,7 @@ const WeeklySummary: React.FC<WeeklySummaryProps> = ({
     {
       title: "Total practice time",
       value: `${stats.minutes} min`,
-      trend: "↑ 18%",
+      trend: "18%",
       icon: Clock,
       cardColor: "bg-sky-50",
       borderColor: "border-sky-100",
@@ -214,7 +214,10 @@ const WeeklySummary: React.FC<WeeklySummaryProps> = ({
                   {card.title}
                 </p>
 
-                <p className={`mt-1 flex items-center gap-1 text-[11px] font-bold ${card.trendColor}`}>
+                {/* Single increase arrow */}
+                <p
+                  className={`mt-1 flex items-center gap-1 text-[11px] font-bold ${card.trendColor}`}
+                >
                   <TrendingUp className="h-3 w-3 shrink-0" />
                   <span>{card.trend}</span>
                 </p>

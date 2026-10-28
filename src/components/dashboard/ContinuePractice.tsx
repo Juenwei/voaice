@@ -8,10 +8,13 @@ import {
   Clock,
 } from "lucide-react";
 
-import { CONTINUE_PRACTICE_MOCK_DATA } from "../../data/mock-data-activity";
+import {
+  CONTINUE_PRACTICE_MOCK_DATA,
+  type ContinuePracticeItem,
+} from "../../data/mock-data-activity";
 
 interface ContinuePracticeProps {
-  onContinuePractice: () => void;
+  onContinuePractice: (activity: ContinuePracticeItem) => void;
 }
 
 const cardStyles: Record<
@@ -52,7 +55,6 @@ const cardStyles: Record<
 const ContinuePractice = ({
   onContinuePractice,
 }: ContinuePracticeProps) => {
-  // Sort by most recently played and show up to four games.
   const activities = [...CONTINUE_PRACTICE_MOCK_DATA]
     .sort(
       (a, b) =>
@@ -68,25 +70,26 @@ const ContinuePractice = ({
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 overflow-hidden"
       >
-        <Star className="absolute left-[25%] top-3 h-5 w-5 fill-amber-300 text-amber-300/70" />
-        <Star className="absolute left-[36%] top-5 h-4 w-4 fill-amber-300 text-amber-300/70" />
-        <Star className="absolute left-[49%] top-3 h-5 w-5 fill-amber-300 text-amber-300/70" />
-        <Star className="absolute left-[63%] top-5 h-4 w-4 fill-amber-300 text-amber-300/70" />
-        <Star className="absolute right-[24%] top-3 h-5 w-5 fill-amber-300 text-amber-300/70" />
-        <Star className="absolute right-[10%] top-5 h-4 w-4 fill-amber-300 text-amber-300/70" />
+        <Star className="absolute left-[25%] top-2 h-4 w-4 fill-amber-300 text-amber-300/70" />
+        <Star className="absolute left-[36%] top-4 h-3.5 w-3.5 fill-amber-300 text-amber-300/70" />
+        <Star className="absolute left-[49%] top-2 h-4 w-4 fill-amber-300 text-amber-300/70" />
+        <Star className="absolute left-[63%] top-4 h-3.5 w-3.5 fill-amber-300 text-amber-300/70" />
+        <Star className="absolute right-[24%] top-2 h-4 w-4 fill-amber-300 text-amber-300/70" />
+        <Star className="absolute right-[10%] top-4 h-3.5 w-3.5 fill-amber-300 text-amber-300/70" />
       </div>
 
       {/* Header */}
       <div className="relative z-10 mb-3 flex items-center gap-3">
         <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-orange-100 text-orange-800">
-          <Gamepad2 className="h-6 w-6" />
+          <Gamepad2 className="h-5 w-5" />
         </div>
 
-        <div>
+        <div className="flex min-w-0 flex-col gap-0.5">
           <h2 className="text-lg font-black leading-tight tracking-tight text-orange-950 sm:text-xl">
             Continue Practice
           </h2>
-          <p className="text-[11px] font-medium text-blue-700 sm:text-xs">
+
+          <p className="text-[11px] font-medium leading-tight text-blue-700 sm:text-xs">
             Pick up where you left off and keep learning!
           </p>
         </div>
@@ -118,7 +121,7 @@ const ContinuePractice = ({
                 className={`flex min-w-0 items-center gap-2 rounded-2xl border p-2 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:shadow-md ${style.card}`}
               >
                 {/* Category image */}
-                <div className="h-[68px] w-[68px] shrink-0 overflow-hidden rounded-xl border border-white bg-white sm:h-[76px] sm:w-[76px]">
+                <div className="h-16 w-16 shrink-0 overflow-hidden rounded-xl border border-white bg-white sm:h-[68px] sm:w-[68px]">
                   <img
                     src={item.image}
                     alt={item.categoryName}
@@ -136,6 +139,7 @@ const ContinuePractice = ({
                     ) : (
                       <Mic className="h-3 w-3 shrink-0" />
                     )}
+
                     <span className="truncate">{item.type}</span>
                   </span>
 
@@ -158,12 +162,13 @@ const ContinuePractice = ({
                     />
                   </div>
 
-                  <p className="truncate text-[9px] font-medium text-slate-500">
+                  <p className="truncate text-[9px] font-medium leading-tight text-slate-500">
                     {item.currentCard} of {item.totalCards} words completed
                   </p>
 
-                  <p className="flex items-center gap-1 text-[9px] font-medium text-slate-500">
-                    <Clock className="h-3 w-3" />
+                  <p className="flex items-center gap-1 text-[9px] font-medium leading-tight text-slate-500">
+                    <Clock className="h-3 w-3 shrink-0" />
+
                     {new Date(item.lastPlayedAt).toLocaleDateString(
                       "en-GB",
                       {
@@ -174,12 +179,12 @@ const ContinuePractice = ({
                   </p>
                 </div>
 
-                {/* Play button */}
+                {/* Play selected activity */}
                 <button
                   type="button"
-                  onClick={onContinuePractice}
-                  aria-label={`Continue ${item.categoryName} practice`}
-                  className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-white shadow-sm transition hover:scale-105 ${style.button}`}
+                  onClick={() => onContinuePractice(item)}
+                  aria-label={`Continue ${item.categoryName} ${item.type} practice`}
+                  className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-white shadow-sm transition hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 ${style.button}`}
                 >
                   <Play className="ml-0.5 h-4 w-4 fill-current" />
                 </button>

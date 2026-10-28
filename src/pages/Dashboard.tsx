@@ -17,6 +17,7 @@ import {
 } from "../data/mock-data";
 
 import type { Child } from "../data/mock-data";
+import type { ContinuePracticeItem } from "../data/mock-data-activity";
 
 const DEFAULT_WEEKLY_STATS = {
   accuracy: 78,
@@ -30,6 +31,7 @@ interface DashboardProps {
   parentName: string;
   onViewProfile: () => void;
   onContinuePractice: () => void;
+  onContinueActivity: (activity: ContinuePracticeItem) => void;
 }
 
 export const Dashboard = ({
@@ -37,6 +39,7 @@ export const Dashboard = ({
   parentName,
   onViewProfile,
   onContinuePractice,
+  onContinueActivity,
 }: DashboardProps) => {
   const [selectedDateRange, setSelectedDateRange] = useState(
     DATE_RANGES[0]
@@ -52,7 +55,7 @@ export const Dashboard = ({
 
       {/* Child Profile + Progress Insight */}
       <section
-        className="relative isolate overflow-hidden rounded-[28px] border border-sky-100 bg-cover bg-[center_25%] bg-no-repeat px-4 py-2 shadow-sm sm:px-5 sm:py-3 lg:px-6 lg:py-3"
+        className="relative isolate overflow-hidden rounded-[28px] border border-sky-100 bg-cover bg-[center_57%] bg-no-repeat px-4 py-2 shadow-sm sm:px-5 sm:py-3 lg:px-6 lg:py-3"
         style={{
           backgroundImage: `url(${childProfileBg})`,
         }}
@@ -74,7 +77,7 @@ export const Dashboard = ({
         </div>
       </section>
 
-      {/* Shared Weekly Overview + SODA Analysis */}
+      {/* Weekly Overview + SODA Analysis */}
       <section className="flex flex-col gap-3 rounded-3xl border border-sky-100 bg-white px-4 py-4 shadow-sm sm:px-5">
         <WeeklySummary
           onDateRangeChange={setSelectedDateRange}
@@ -90,9 +93,9 @@ export const Dashboard = ({
         />
       </section>
 
-      {/* Continue Practice - no outer white container */}
+      {/* Continue Practice */}
       <ContinuePractice
-        onContinuePractice={onContinuePractice}
+        onContinuePractice={onContinueActivity}
       />
     </div>
   );
@@ -106,8 +109,43 @@ const DashboardRoute = () => {
     navigate("/profiles");
   };
 
+  // Existing Let's Play button
   const handleContinuePractice = () => {
     navigate("/activity");
+  };
+
+  // Continue a selected mock activity
+  const handleContinueActivity = (
+    activity: ContinuePracticeItem
+  ) => {
+    const categoryMap: Record<number, string> = {
+      1: "animals",
+      2: "transportations",
+      3: "fruits",
+      4: "activities",
+    };
+
+    const categoryId = categoryMap[activity.categoryId];
+
+    if (!categoryId) {
+      console.error(
+        "Unknown category ID:",
+        activity.categoryId
+      );
+      return;
+    }
+
+    const gameId =
+      activity.type === "Read-Out-Loud"
+        ? "reading"
+        : "flashcard";
+
+    navigate("/activity", {
+      state: {
+        categoryId,
+        gameId,
+      },
+    });
   };
 
   if (!child) {
@@ -127,6 +165,7 @@ const DashboardRoute = () => {
         parentName="Mia"
         onViewProfile={handleViewProfile}
         onContinuePractice={handleContinuePractice}
+        onContinueActivity={handleContinueActivity}
       />
     </div>
   );

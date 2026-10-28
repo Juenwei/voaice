@@ -198,13 +198,13 @@ export const INITIAL_CHILDREN: Child[] = [
         accuracy: 78,
         minutes: 48,
         sessions: 5,
-        trendText: "↗ steady phoneme improvement",
+        trendText: "steady phoneme improvement",
       },
       "1 Sep 2025 – 7 Sep 2025": {
         accuracy: 72,
         minutes: 36,
         sessions: 4,
-        trendText: "↗ +6% from the previous week",
+        trendText: "+6% from the previous week",
       },
       "25 Aug 2025 – 31 Aug 2025": {
         accuracy: 66,

@@ -2,6 +2,7 @@
 import { useState } from "react";
 import type { Child } from "../../data/mock-data";
 import {
+  ArrowRight,
   CalendarDays,
   Cake,
   Venus,
@@ -17,6 +18,7 @@ const calculateAge = (dateOfBirth: string): number | null => {
   if (!dateOfBirth) return null;
 
   const birthDate = new Date(`${dateOfBirth.slice(0, 10)}T00:00:00`);
+
   if (Number.isNaN(birthDate.getTime())) return null;
 
   const today = new Date();
@@ -37,6 +39,7 @@ const formatDate = (dateOfBirth: string): string => {
   if (!dateOfBirth) return "Not provided";
 
   const date = new Date(`${dateOfBirth.slice(0, 10)}T00:00:00`);
+
   if (Number.isNaN(date.getTime())) return "Not provided";
 
   return date.toLocaleDateString("en-GB", {
@@ -54,7 +57,7 @@ const ChildProfileSection = ({
   const isFemale = child.gender?.toLowerCase() === "female";
   const isMale = child.gender?.toLowerCase() === "male";
 
-  // Prefer avatarUrl, then use img as a fallback.
+  // Prefer avatarUrl, then fall back to img.
   const imageSources = [
     child.avatarUrl,
     child.img,
@@ -67,7 +70,7 @@ const ChildProfileSection = ({
   const currentImage = imageSources[imageIndex];
 
   return (
-    <section className="relative flex min-w-0 flex-col items-center gap-4 sm:flex-row sm:gap-4">
+    <section className="relative flex min-w-0 flex-col items-center gap-5 sm:flex-row sm:items-center sm:gap-6">
       {/* Child avatar */}
       <div className="relative shrink-0">
         <div className="h-28 w-28 overflow-hidden rounded-full border-4 border-sky-200 bg-white shadow-sm sm:h-32 sm:w-32">
@@ -115,6 +118,7 @@ const ChildProfileSection = ({
 
       {/* Child information */}
       <div className="min-w-0 flex-1 text-center sm:text-left">
+        {/* Name */}
         <h2 className="break-words text-2xl font-extrabold leading-tight tracking-tight text-blue-800 sm:text-3xl">
           {child.name}
         </h2>
@@ -140,34 +144,38 @@ const ChildProfileSection = ({
           </span>
         </div>
 
-        {/* Date of Birth and Age */}
-        <div className="mt-4 grid grid-cols-2 items-center gap-3">
-          <div className="flex min-w-0 items-center gap-2">
+        {/* Date of birth and age */}
+        <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4">
+          {/* Date of birth */}
+          <div className="flex min-w-0 items-center gap-3 text-left">
             <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-sky-100 sm:h-12 sm:w-12">
               <CalendarDays className="h-6 w-6 text-sky-500" />
             </div>
 
             <div className="min-w-0">
-              <p className="whitespace-nowrap text-sm font-bold text-blue-800 sm:text-base">
+              <p className="text-sm font-bold leading-tight text-blue-800 sm:text-base">
                 {formatDate(child.dateOfBirth)}
               </p>
+
               <p className="mt-1 text-sm text-slate-500">
                 Date of Birth
               </p>
             </div>
           </div>
 
-          <div className="flex min-w-0 items-center gap-2 border-l border-blue-200 pl-3">
+          {/* Age */}
+          <div className="flex min-w-0 items-center gap-3 border-t border-blue-200 pt-3 text-left sm:border-l sm:border-t-0 sm:pl-4 sm:pt-0">
             <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-orange-100 sm:h-12 sm:w-12">
               <Cake className="h-6 w-6 text-orange-500" />
             </div>
 
             <div className="min-w-0">
-              <p className="whitespace-nowrap text-sm font-bold text-blue-800 sm:text-base">
+              <p className="text-sm font-bold leading-tight text-blue-800 sm:text-base">
                 {age === null
                   ? "Not provided"
                   : `${age} ${age === 1 ? "year" : "years"} old`}
               </p>
+
               <p className="mt-1 text-sm text-slate-500">
                 Age
               </p>
@@ -175,13 +183,14 @@ const ChildProfileSection = ({
           </div>
         </div>
 
-        {/* View full profile */}
+        {/* View full profile button */}
         <button
           type="button"
           onClick={onViewProfile}
-          className="mt-3 text-sm font-semibold text-blue-700 underline-offset-4 transition hover:text-blue-900 hover:underline"
+          className="mt-4 inline-flex items-center justify-center gap-2 rounded-xl border border-blue-200 bg-white/80 px-4 py-2 text-sm font-semibold text-blue-700 shadow-sm transition hover:border-blue-300 hover:bg-white hover:text-blue-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
         >
-          View full profile
+          View Child full profile
+          <ArrowRight className="h-4 w-4" />
         </button>
       </div>
     </section>

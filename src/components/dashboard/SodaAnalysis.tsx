@@ -1,4 +1,5 @@
-import { Info, Search } from "lucide-react";
+
+import { Search } from "lucide-react";
 
 interface SODAAnalysisProps {
   substitution: number;
@@ -53,21 +54,18 @@ const SODAAnalysis = ({
   ];
 
   return (
-    <section className="w-full rounded-b-[24px] bg-white px-4 pb-4 pt-3 sm:px-6">
+    <section className="w-full rounded-b-[24px] bg-white px-0 pb-4 pt-3">
       {/* Header */}
-      <div className="mb-5 flex items-center gap-3">
-        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-purple-600 text-white">
-          <Search className="h-7 w-7" />
+      <div className="mb-6 flex items-center gap-3">
+        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-purple-600 text-white">
+          <Search className="h-5 w-5" />
         </div>
 
         {/* Heading and subtitle: 2px gap */}
-        <div className="flex flex-col gap-[0.5px]">
-          <div className="flex items-center gap-2">
-            <h2 className="text-2xl font-semibold leading-tight text-slate-950">
-              SODA Analysis
-            </h2>
-
-          </div>
+        <div className="flex flex-col gap-[0px]">
+          <h2 className="text-2xl font-semibold leading-tight text-slate-950">
+            SODA Analysis
+          </h2>
 
           <p className="text-xs leading-tight text-slate-500">
             Latest Speech Analysis Result
@@ -77,48 +75,55 @@ const SODAAnalysis = ({
 
       {/* SODA analysis cards */}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        {analyses.map((item) => (
-          <div
-            key={item.letter}
-            className={`rounded-[24px] border px-4 py-3 ${item.card}`}
-          >
-            <div className="flex items-center gap-3">
-              <div
-                className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-lg font-bold text-white ${item.icon}`}
-              >
-                {item.letter}
-              </div>
+        {analyses.map((item) => {
+          const progressPercent = Math.min(
+            100,
+            Math.max(0, item.value)
+          );
 
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center justify-between gap-2">
-                  <h3 className="truncate text-sm font-bold text-slate-800">
-                    {item.label}
-                  </h3>
-
-                  <span className={`text-sm font-bold ${item.color}`}>
-                    {item.value}%
-                  </span>
+          return (
+            <div
+              key={item.letter}
+              className={`rounded-[24px] border px-4 py-3 ${item.card}`}
+            >
+              <div className="flex items-center gap-3">
+                <div
+                  className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-lg font-bold text-white ${item.icon}`}
+                >
+                  {item.letter}
                 </div>
 
-                <div
-                  className="mt-2 h-2 overflow-hidden rounded-full bg-white"
-                  role="progressbar"
-                  aria-label={`${item.label} percentage`}
-                  aria-valuemin={0}
-                  aria-valuemax={100}
-                  aria-valuenow={Math.min(100, Math.max(0, item.value))}
-                >
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="truncate text-sm font-bold text-slate-800">
+                      {item.label}
+                    </h3>
+
+                    <span className={`text-sm font-bold ${item.color}`}>
+                      {item.value}%
+                    </span>
+                  </div>
+
                   <div
-                    className={`h-full rounded-full ${item.progress}`}
-                    style={{
-                      width: `${Math.min(100, Math.max(0, item.value))}%`,
-                    }}
-                  />
+                    className="mt-2 h-2 overflow-hidden rounded-full bg-white"
+                    role="progressbar"
+                    aria-label={`${item.label} percentage`}
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-valuenow={progressPercent}
+                  >
+                    <div
+                      className={`h-full rounded-full ${item.progress}`}
+                      style={{
+                        width: `${progressPercent}%`,
+                      }}
+                    />
+                  </div>
                 </div>
               </div>
             </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
     </section>
   );
