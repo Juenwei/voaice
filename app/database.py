@@ -8,8 +8,6 @@ from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
 class Settings(BaseSettings):
     DATABASE_URL: str
-    # REMOVE WITH AnalyticsTestDataPanel.tsx; keep disabled outside local testing.
-    ENABLE_ANALYTICS_TEST_WRITES: bool = False
 
     model_config = SettingsConfigDict(
         env_file=".env",

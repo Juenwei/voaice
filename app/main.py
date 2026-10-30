@@ -4,13 +4,10 @@ from sqlalchemy.orm import Session
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.analytics import router as analytics_router
-from app.analytics_test_data import router as analytics_test_data_router
 from app.database import get_db
 
 app = FastAPI(title="Voaice Server")
 app.include_router(analytics_router)
-# REMOVE WITH AnalyticsTestDataPanel.tsx: local-only test-data submission route.
-app.include_router(analytics_test_data_router)
 
 app.add_middleware(
     CORSMiddleware,

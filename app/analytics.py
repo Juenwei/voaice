@@ -243,6 +243,18 @@ def _recommendations(
 
 
 @router.get(
+    "/empty-preview",
+    response_model=AnalyticsResponse,
+    summary="Preview Analytics with no child activity",
+)
+def get_empty_analytics_preview(
+    db: Session = Depends(get_db),
+) -> AnalyticsResponse:
+    """Run the standard analytics queries with a reserved negative child ID."""
+    return get_child_analytics(child_id=-1, db=db)
+
+
+@router.get(
     "/{child_id}",
     response_model=AnalyticsResponse,
     summary="Get development-only child game analytics",
