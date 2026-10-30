@@ -1,7 +1,7 @@
 import json
 from typing import Annotated
 
-from fastapi import FastAPI, Depends, HTTPException, Path, status
+from fastapi import APIRouter, Depends, HTTPException, Path, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session 
 
@@ -13,7 +13,12 @@ from app.models.games.GameContentModel import GameContent, ContentsWord
 from app.components.games.enums.GameStatus import GameContentStatus
 
 
-app = FastAPI(title="voAIce Game Backend", version="1.0.0")
+# app = FastAPI(title="voAIce Game Backend", version="1.0.0")
+router = APIRouter(
+    prefix="/games/metadata",
+    tags=["Handle Game session's Content"],  # Groups these routes together in Swagger UI
+)
+
 
 DbSessionDep = Annotated[Session, Depends(get_db)]
 
@@ -175,9 +180,9 @@ def process_single_game_content_patch(
 
     return game_content
 
-@app.patch(
-    "/api/game-contents",
-    tags=["Level Completion (PATCH)"],
+@router.patch(
+    "/content",
+    # tags=["Level Completion (PATCH)"],
 )
 def patch_game_content(
     payload: GameContentPatchRequest,
@@ -193,9 +198,9 @@ def patch_game_content(
     return GameContentResponse.model_validate(updated_content)
 
 
-@app.patch(
-    "/api/game-contents/batch",
-    tags=["Level Completion (PATCH)"],
+@router.patch(
+    "/content/batch",
+    # tags=["Level Completion (PATCH)"],
 )
 def patch_game_contents_batch(
     payload: GameContentBatchPatchRequest,

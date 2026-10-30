@@ -5,6 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.database import get_db
 from app.routers import ref_category, ref_game
+from app.components.games import GameProgressController, GameController,GameContentPatchingController,GameCompletionController
 
 app = FastAPI(title="Voaice Server")
 
@@ -22,6 +23,12 @@ app.add_middleware(
 # Import API files
 app.include_router(ref_category.router)
 app.include_router(ref_game.router)
+
+# Game Router
+app.include_router(GameController.router)
+app.include_router(GameCompletionController.router)
+app.include_router(GameContentPatchingController.router)
+app.include_router(GameProgressController.router)
 
 
 @app.get("/")

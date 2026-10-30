@@ -1,6 +1,6 @@
 import json
 
-from fastapi import FastAPI, Depends, HTTPException, status, Path,Query
+from fastapi import APIRouter, Depends, HTTPException, status, Path,Query
 from datetime import datetime
 from typing import Annotated
 from sqlalchemy import select
@@ -11,7 +11,8 @@ from app.schemas.games.GameResponse import GameStartResponse, GameResumeResponse
 from app.schemas.games.GameRequest import GameStartRequest
 from app.schemas.games.QuestionParserSchema import RefQuestionPayload, ExtractedWordItem
 
-from app.models.games.Ref_TEMP import RefGame, RefCategory
+from app.models.ref_game import RefGame
+from app.models.ref_category import RefCategory
 from app.models.games.PhonemeModel import Phoneme
 from app.models.games.GameModel import Game,GameProgress
 from app.models.games.GameContentModel import GameContent, ContentsWord, ContentWordPhoneme
@@ -19,13 +20,17 @@ from app.models.games.GameContentModel import GameContent, ContentsWord, Content
 
 from app.components.games.enums.GameStatus import GameContentStatus, GameProgressStatus
 
-app = FastAPI(title = "VoAIce Game Backend")
+# app = FastAPI(title = "VoAIce Game Backend")
 DbSessionDep = Annotated[Session, Depends(get_db)]
+router = APIRouter(
+    prefix="/games",
+    tags=["Handle Game Session"],  # Groups these routes together in Swagger UI
+)
 
-@app.post(
-    "/api/games/start",
+@router.post(
+    "/start",
     status_code=status.HTTP_201_CREATED,
-    tags=["3. Full Game Workflow (POST & GET)"],
+    # tags=["Start New Game (POST & GET)"],
 )
 def start_new_game_full(
     payload: GameStartRequest,
@@ -91,9 +96,9 @@ def start_new_game_full(
     db.refresh(new_game)
     return GameStartResponse.model_validate(new_game)
 
-@app.get(
-    "/api/games/{game_id}/resume",
-    tags=["Resume Game (GET)"],
+@router.get(
+    "/{game_id}/resume",
+    # tags=["Resume Game (GET)"],
 )
 def get_resume_game_session(
     game_id: Annotated[int, Path(gt=0, description="ID of the row in table 'game'")],
@@ -173,9 +178,9 @@ def get_resume_game_session(
         ),
     )
 
-@app.get(
-    "/api/games",
-    tags=["Browse Games (GET)"],
+@router.get(
+    "/",
+    # tags=["Browse Games (GET)"],
 )
 def get_incomplete_games_list(
     db: DbSessionDep,
@@ -215,7 +220,6 @@ def get_phoneme_lookup_map(db: Session) -> dict[tuple[str, int], int]:
     """Loads all 88 phonemes into a dict: (phoneme_value, position) -> phoneme.id"""
     all_phonemes = db.scalars(select(Phoneme)).all()
     return {(p.phoneme_value, p.phoneme_position): p.id for p in all_phonemes}
-
 
 def create_words_and_phonemes_for_content(
     db: Session,
