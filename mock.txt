@@ -1,0 +1,85 @@
+{
+  "id": 12,
+  "ref_game_id": 3,
+  "ref_category_id": 1,
+  "progress": {
+    "id": 11,
+    "game_id": 12,
+    "status": "incomplete",
+    "game_at": "2026-10-28T23:04:48.761688Z",
+    "contents": [
+      {
+        "id": 20,
+        "game_progress_id": 11,
+        "status": "incomplete",
+        "sentence": "Apple",
+        "img_url": "https://images.unsplash.com/photo-1560806887-1e4cd0b6cbd6?auto=format&fit=crop&w=800&q=80",
+        "video_url": "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4",
+        "tried_attempts": 0,
+        "sentence_pcc_score": null,
+        "words": [
+          {
+            "id": 16,
+            "game_content_id": 20,
+            "word": "Apple",
+            "syllabus": "[\"Ap\", \"ple\"]",
+            "substitution": null,
+            "addition": null,
+            "distortion": null,
+            "omission": null,
+            "pcc_score": null,
+            "phonemes": []
+          }
+        ]
+      },
+      {
+        "id": 21,
+        "game_progress_id": 11,
+        "status": "incomplete",
+        "sentence": "Orange",
+        "img_url": "https://images.unsplash.com/photo-1547514701-42782101795e?auto=format&fit=crop&w=800&q=80",
+        "video_url": "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4",
+        "tried_attempts": 0,
+        "sentence_pcc_score": null,
+        "words": [
+          {
+            "id": 17,
+            "game_content_id": 21,
+            "word": "Orange",
+            "syllabus": "[\"Or\", \"ange\"]",
+            "substitution": null,
+            "addition": null,
+            "distortion": null,
+            "omission": null,
+            "pcc_score": null,
+            "phonemes": []
+          }
+        ]
+      },
+      {
+        "id": 22,
+        "game_progress_id": 11,
+        "status": "incomplete",
+        "sentence": "Kiwi",
+        "img_url": "https://images.unsplash.com/photo-1585059895524-72359e06133a?auto=format&fit=crop&w=800&q=80",
+        "video_url": "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerFun.mp4",
+        "tried_attempts": 0,
+        "sentence_pcc_score": null,
+        "words": [
+          {
+            "id": 18,
+            "game_content_id": 22,
+            "word": "Kiwi",
+            "syllabus": "[\"Ki\", \"wi\"]",
+            "substitution": null,
+            "addition": null,
+            "distortion": null,
+            "omission": null,
+            "pcc_score": null,
+            "phonemes": []
+          }
+        ]
+      }
+    ]
+  }
+}
