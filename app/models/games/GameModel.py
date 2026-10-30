@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
-    from app.models.games.Ref_TEMP import RefGame, RefCategory
+    from app.models import RefGame, RefCategory
     from app.models.games.GameContentModel import GameContent
 
 class Game(Base):
@@ -28,15 +28,13 @@ class Game(Base):
         Integer, ForeignKey("ref_category.id", ondelete="RESTRICT"), nullable=True
     )
     created_at: Mapped[datetime | None] = mapped_column(
-        "createdAt", DateTime, server_default=func.current_timestamp()
+        DateTime, server_default=func.current_timestamp()
     )
-    # updated_at: Mapped[datetime | None] = mapped_column(
-    #     DateTime, server_default=func.current_timestamp(), onupdate=func.current_timestamp()
-    # )
+    updated_at: Mapped[datetime | None] = mapped_column(
+        DateTime, server_default=func.current_timestamp(), onupdate=func.current_timestamp()
+    )
 
     # Relationships
-    ref_game: Mapped["RefGame | None"] = relationship("RefGame", back_populates="games")
-    category: Mapped["RefCategory | None"] = relationship("RefCategory", back_populates="games")
     progress: Mapped["GameProgress | None"] = relationship(
         "GameProgress",
         back_populates="game",

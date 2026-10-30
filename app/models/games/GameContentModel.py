@@ -30,12 +30,12 @@ class GameContent(Base):
         SmallInteger, default=0, server_default="0"
     )
     sentence_pcc_score: Mapped[float | None] = mapped_column(Numeric(5,2 ,asdecimal=False), nullable=True)
-    # created_at: Mapped[datetime | None] = mapped_column(
-    #     DateTime, server_default=func.current_timestamp()
-    # )
-    # updated_at: Mapped[datetime | None] = mapped_column(
-    #     DateTime, server_default=func.current_timestamp(), onupdate=func.current_timestamp()
-    # )
+    created_at: Mapped[datetime | None] = mapped_column(
+        DateTime, server_default=func.current_timestamp()
+    )
+    updated_at: Mapped[datetime | None] = mapped_column(
+        DateTime, server_default=func.current_timestamp(), onupdate=func.current_timestamp()
+    )
 
     # Relationships
     progress: Mapped["GameProgress"] = relationship("GameProgress", back_populates="contents")
@@ -62,12 +62,12 @@ class ContentsWord(Base):
     distortion: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True, default=None)
     omission: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True, default=None)
     pcc_score: Mapped[int | None] = mapped_column(Integer, nullable=True, default=None)
-    # created_at: Mapped[datetime | None] = mapped_column(
-    #     DateTime, server_default=func.current_timestamp()
-    # )
-    # updated_at: Mapped[datetime | None] = mapped_column(
-    #     DateTime, server_default=func.current_timestamp(), onupdate=func.current_timestamp()
-    # )
+    created_at: Mapped[datetime | None] = mapped_column(
+        DateTime, server_default=func.current_timestamp()
+    )
+    updated_at: Mapped[datetime | None] = mapped_column(
+        DateTime, server_default=func.current_timestamp(), onupdate=func.current_timestamp()
+    )
 
     # Relationships
     game_content: Mapped["GameContent"] = relationship("GameContent", back_populates="words")
