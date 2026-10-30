@@ -16,20 +16,20 @@ class Game(Base):
     __table_args__ = (
         Index("idx_game_ref_game_id", "ref_game_id"),
         Index("idx_game_ref_category_id", "ref_category_id"),
-        # Index("idx_game_child_id", "child_id"),
+        Index("idx_game_child_id", "child_id"),
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
-    # child_id: Mapped[int] = mapped_column(Integer, nullable=False)
+    child_id: Mapped[int] = mapped_column(Integer, nullable=False)
     ref_game_id: Mapped[int | None] = mapped_column(
         Integer, ForeignKey("ref_game.id", ondelete="RESTRICT"), nullable=True
     )
     ref_category_id: Mapped[int | None] = mapped_column(
         Integer, ForeignKey("ref_category.id", ondelete="RESTRICT"), nullable=True
     )
-    # created_at: Mapped[datetime | None] = mapped_column(
-    #     DateTime, server_default=func.current_timestamp()
-    # )
+    created_at: Mapped[datetime | None] = mapped_column(
+        "createdAt", DateTime, server_default=func.current_timestamp()
+    )
     # updated_at: Mapped[datetime | None] = mapped_column(
     #     DateTime, server_default=func.current_timestamp(), onupdate=func.current_timestamp()
     # )
@@ -82,11 +82,11 @@ class GameProgress(Base):
 class GameCompletion(Base):
     __tablename__ = "game_completions"
     __table_args__ = (
-        Index("idx_game_completions_progress_id", "game_progresses_id"),
+        Index("idx_game_completions_progress_id", "game_progress_id"),
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
-    game_progresses_id: Mapped[int] = mapped_column(
+    game_progress_id: Mapped[int] = mapped_column(
         Integer, ForeignKey("game_progresses.id", ondelete="CASCADE"), unique=True, nullable=False
     )
     avg_substitution: Mapped[float | None] = mapped_column(
@@ -103,12 +103,6 @@ class GameCompletion(Base):
     )
     avg_score: Mapped[float | None] = mapped_column(
         Numeric(5,2 ,asdecimal=False), default=float("0"), server_default="0"
-    )
-    created_at: Mapped[datetime | None] = mapped_column(
-        DateTime, server_default=func.current_timestamp()
-    )
-    updated_at: Mapped[datetime | None] = mapped_column(
-        DateTime, server_default=func.current_timestamp(), onupdate=func.current_timestamp()
     )
 
     # Relationships

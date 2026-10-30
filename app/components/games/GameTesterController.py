@@ -82,7 +82,7 @@ def test_create_game_and_progress(
     category_id = payload.ref_category or extracted.ref_category_id
 
     new_game = Game(
-        # child_id=payload.child_id,
+        child_id=payload.child_id,
         ref_game_id=ref_game.id,
         ref_category_id=category_id,
     )
@@ -156,7 +156,7 @@ def test_create_words_and_phonemes(
     db: Session = Depends(get_db),
 ):
     """
-    STEP C TEST: Inserts words into `contents_word` (with NULL SODA & score)
+    STEP C TEST: Inserts words into `contents_word` (with NULL SODA & pcc score)
     and maps their phonemes into `contentword_phoneme` for a specific `game_content_id`.
     """
     content = db.get(GameContent, game_content_id)
@@ -187,7 +187,7 @@ def create_words_and_phonemes_for_content(
     words_list: list[ExtractedWordItem],
     phoneme_lookup: dict[tuple[str, int], int],
 ) -> list[ContentsWord]:
-    """Inserts rows into `contents_word` (NULL SODA/score) and `contentword_phoneme`."""
+    """Inserts rows into `contents_word` (NULL SODA/pcc_score) and `contentword_phoneme`."""
     created_words: list[ContentsWord] = []
 
     for word_item in words_list:
@@ -202,7 +202,7 @@ def create_words_and_phonemes_for_content(
             addition=None,
             distortion=None,
             omission=None,
-            score=None,
+            pcc_score=None,
         )
         db.add(new_word)
         db.flush()  # Generates new_word.id

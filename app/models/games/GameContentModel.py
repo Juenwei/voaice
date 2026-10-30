@@ -3,8 +3,9 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy import (Index, Integer, ForeignKey, SmallInteger, DateTime, String, Numeric, Boolean)
 from sqlalchemy import func
 from sqlalchemy import CheckConstraint
+from sqlalchemy.dialects.postgresql import JSONB
 from datetime import datetime
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
     from app.models.games.PhonemeModel import Phoneme
@@ -56,19 +57,11 @@ class ContentsWord(Base):
     )
     word: Mapped[str] = mapped_column(String(30), nullable=False)
     syllabus: Mapped[list[str] | None] = mapped_column(String(100), nullable=True)
-    substitution: Mapped[bool | None] = mapped_column(
-        Boolean, nullable=True, default=None
-    )
-    addition: Mapped[bool | None] = mapped_column(
-        Boolean, nullable=True, default=None
-    )
-    distortion: Mapped[bool | None] = mapped_column(
-        Boolean, nullable=True, default=None
-    )
-    omission: Mapped[bool | None] = mapped_column(
-        Boolean, nullable=True, default=None
-    )
-    score: Mapped[int | None] = mapped_column(Integer, nullable=True, default=None)
+    substitution: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True, default=None)
+    addition: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True, default=None)
+    distortion: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True, default=None)
+    omission: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True, default=None)
+    pcc_score: Mapped[int | None] = mapped_column(Integer, nullable=True, default=None)
     # created_at: Mapped[datetime | None] = mapped_column(
     #     DateTime, server_default=func.current_timestamp()
     # )
@@ -85,7 +78,6 @@ class ContentsWord(Base):
         order_by="ContentWordPhoneme.phoneme_seq_order",
     )
 
-
 class ContentWordPhoneme(Base):
     __tablename__ = "contentword_phoneme"
     __table_args__ = (
@@ -96,13 +88,15 @@ class ContentWordPhoneme(Base):
     contents_word_id: Mapped[int] = mapped_column(
         Integer, ForeignKey("contents_word.id", ondelete="CASCADE"), primary_key=True
     )
-    phoneme_seq_order: Mapped[int] = mapped_column(SmallInteger, primary_key=True)
     phoneme_id: Mapped[int] = mapped_column(
         Integer, ForeignKey("phonemes.id", ondelete="RESTRICT"), nullable=False
     )
+    phoneme_seq_order: Mapped[int] = mapped_column(SmallInteger, primary_key=True)
 
     # Relationships
     contents_word: Mapped["ContentsWord"] = relationship(
         "ContentsWord", back_populates="phoneme_links"
     )
     phoneme: Mapped["Phoneme"] = relationship("Phoneme", back_populates="word_links")
+
+
