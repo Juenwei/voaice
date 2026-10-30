@@ -3,9 +3,11 @@ import { Lock } from "lucide-react";
 import SectionIcon from "../../../../assets/analysis/section-icon.svg";
 import InfoTooltip from "../InfoTooltip";
 import AnalysisBlockedTab from "./AnalysisBlockedTab";
+import type { SodaMetrics } from "@/src/types/analytics";
 
 export interface SodaMatrixComponentProps {
   isUnlock: boolean;
+  metrics: SodaMetrics;
   className?: string;
 }
 
@@ -16,8 +18,8 @@ const CARD_STYLE_CLASS =
 // TO-DO: This shall move to the config for localization
 const MOCK_MODULE_NAME = "SODA Articulation Matrix";
 const MOCK_MODULE_LOCK_DESCRIPTION =
-  "Complete calibration lessons to unlock granular SODA phonological scoring.";
-const MOCK_TOOLTIP_TITLE = "Overall SODA Articulation Score for you childs";
+  "Complete 10 games to unlock SODA error percentages.";
+const MOCK_TOOLTIP_TITLE = "Overall SODA error percentages";
 const MOCK_TOOLTIP_BADGE = "Diagnostic Framework";
 const MOCK_TOOLTIP_DESC =
   "A clinical diagnostic standard assessing four categorical speech sound error patterns observed across multi-syllabic vocal trials.";
@@ -51,6 +53,7 @@ const renderProgressSubComponent = (
 
 const SodaMatrixComponent = ({
   isUnlock,
+  metrics,
   className = "",
 }: SodaMatrixComponentProps) => (
   <div className={`${CARD_STYLE_CLASS} ${className}`}>
@@ -92,16 +95,32 @@ const SodaMatrixComponent = ({
       /* UNLOCKED UI: 2x2 SODA Metrics Grid */
       <div className="grid grid-cols-1 gap-x-8 gap-y-5 pt-1 sm:grid-cols-2">
         {/* Substitution (S) */}
-        <div>{renderProgressSubComponent("Subtitution", "#f59e0b", 18)}</div>
+        <div>
+          {renderProgressSubComponent(
+            "Substitution",
+            "#f59e0b",
+            metrics.substitution
+          )}
+        </div>
 
         {/* Omission (O) */}
-        <div>{renderProgressSubComponent("Omission", "#007a8c", 4)}</div>
+        <div>
+          {renderProgressSubComponent("Omission", "#007a8c", metrics.omission)}
+        </div>
 
         {/* Distortion (D) */}
-        <div>{renderProgressSubComponent("Distortion", "#0284c7", 12)}</div>
+        <div>
+          {renderProgressSubComponent(
+            "Distortion",
+            "#0284c7",
+            metrics.distortion
+          )}
+        </div>
 
         {/* Addition (A) */}
-        <div>{renderProgressSubComponent("Addition", "#059669", 2)}</div>
+        <div>
+          {renderProgressSubComponent("Addition", "#059669", metrics.addition)}
+        </div>
       </div>
     ) : (
       /* LOCKED BLOCKER UI: Obscured Ghost Matrix with Frosted Glass Overlay */

@@ -3,31 +3,36 @@ import { ArrowRight, CheckCircle2, Lock } from "lucide-react";
 import SectionIcon from "../../../../assets/analysis/section-icon.svg";
 import InfoTooltip from "../InfoTooltip";
 import AnalysisBlockedTab from "./AnalysisBlockedTab";
+import type { PhonemeMetric } from "@/src/types/analytics";
 
 // TO-DO: This Code shall be Replaced with shared component in future
 const CARD_STYLE_CLASS =
   "bg-white rounded-2xl p-4 sm:p-6 shadow-xs border border-slate-100 relative overflow-hidden flex flex-col gap-4";
 
 const MOCK_UNLOCK_CONDITION_VALUE =
-  "Complete calibration lessons to unlock vocabulary articulation breakdown and sound waveforms.";
+  "Complete 10 games to unlock vocabulary articulation breakdown.";
 const MOCK_MODULE_NAME = "Phoneme Breakdown";
-const MOCK_TOOLTIP_TITLE = "Phoneme Articulation Breakdown";
-const MOCK_TOOLTIP_BADGE = "Clinical Milestones";
+const MOCK_TOOLTIP_TITLE = "Phoneme articulation breakdown";
+const MOCK_TOOLTIP_BADGE = "Game Analytics";
 const MOCK_TOOLTIP_DESC =
-  "Tracks child pronunciation accuracy across developmental phoneme target sounds. Clinicians determine therapeutic focus based on whether phonemes reach the clinical mastery benchmark.";
+  "Tracks consonant PCC across target phoneme occurrences in completed games. Each occurrence contributes equally to the percentage.";
 const MOCK_TOOLTIP_BULLET_DESC = [
-  "60% Passing Benchmark: Standard threshold for developmental phoneme stabilization.",
-  'Detailed View: Click "Check Details" to view all 7 clinical categories, 70 words, and IPA sound waveforms.',
+  "PCC is calculated as correct consonant occurrences divided by attempted consonant occurrences.",
+  'Click "Check Details" to view attempts grouped by syllable count or by consonant phoneme, with recorded error flags.',
 ];
 
 export interface PhonemeArticulationComponentProps {
   isUnlock: boolean;
+  overallPcc: number | null;
+  phonemes: PhonemeMetric[];
   onNavigate?: (destination: string) => void;
   className?: string;
 }
 
 const PhonemeArticulationComponent = ({
   isUnlock,
+  overallPcc,
+  phonemes,
   onNavigate,
   className = "",
 }: PhonemeArticulationComponentProps) => (
@@ -72,7 +77,12 @@ const PhonemeArticulationComponent = ({
       <div className="flex flex-col justify-between gap-4 pt-1 sm:flex-row sm:items-center">
         <div className="inline-flex items-center gap-1.5 self-start rounded-full border border-[#a7f3d0] bg-[#ecfdf5] px-3 py-1 text-xs font-semibold text-[#065f46]">
           <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
-          <span>3 of 5 Phonemes Passed (≥60% Threshold)</span>
+          <span>
+            {phonemes.length} Target Phonemes
+            {overallPcc === null
+              ? " · No PCC data"
+              : ` · ${overallPcc.toFixed(1)}% Overall PCC`}
+          </span>
         </div>
 
         <button

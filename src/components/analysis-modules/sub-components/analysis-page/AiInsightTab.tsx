@@ -8,12 +8,10 @@ import {
   Repeat,
   Sparkles,
 } from "lucide-react";
-import type React from "react";
 import { useState } from "react";
 
 import SectionIcon from "../../../../assets/analysis/section-icon.svg";
-import { MOCK_NEXT_STEPS } from "../../../../data/analysis_mock/mock_recommedation_data";
-import type { NextStep } from "../../../../data/analysis_mock/mock_recommedation_data";
+import type { NextStep } from "@/src/types/analytics";
 import InfoTooltip from "../InfoTooltip";
 import AnalysisBlockedTab from "./AnalysisBlockedTab";
 import AnalysisToastMessage from "./AnalysisToastMessage";
@@ -23,31 +21,16 @@ const CARD_STYLE_CLASS =
   "bg-white rounded-2xl p-4 sm:p-6 shadow-xs border border-slate-100 relative overflow-hidden flex flex-col gap-4";
 
 // TO-DO: This shall move to the config for localization
-const MOCK_MODULE_NAME = "AI Insight";
-const MOCK_MODULE_LOCK_DESCRIPTION = "Insufficient of data to use AI Insight";
-const MOCK_TOOLTIP_TITLE = "Insight & Recommendations for you";
+const MOCK_MODULE_NAME = "Practice Insights";
+const MOCK_MODULE_LOCK_DESCRIPTION =
+  "Complete 10 games to unlock practice insights.";
+const MOCK_TOOLTIP_TITLE = "Practice insights and recommendations";
 const MOCK_TOOLTIP_BADGE = "Synthesized Narrative";
 const MOCK_TOOLTIP_DESC =
-  "Automated clinical telemetry synthesized by speech-language pathology models highlighting developmental strengths, recurring substitution errors, and personalized practice queues.";
+  "A rule-based summary of completed-game PCC and SODA patterns, with practice suggestions based on the most frequent errors.";
 const MOCK_TOOLTIP_BULLET_DESC = [
-  "Requirement: 10 vocal trials needed before AI telemetry activates.",
+  "Insights are derived from game data and are not AI-generated or a clinical assessment.",
 ];
-
-const MockAiDescription = () => (
-  <div className="rounded-xl border border-slate-100 bg-[#f8fafc] p-4 text-xs leading-relaxed text-slate-600 sm:text-sm">
-    “Aisyah demonstrates{" "}
-    <strong className="font-bold text-[#059669]">
-      robust phonetic control in the initial position (88% accuracy)
-    </strong>
-    . However, she repeatedly substitutes{" "}
-    <strong className="font-bold text-[#d97706]">
-      final /s/ with dental /t/
-    </strong>{" "}
-    during multi-syllabic phrases like ;glasses; and &apos;horse&apos;.
-    Reinforcing terminal consonant releases will secure complete phonological
-    stabilization.”
-  </div>
-);
 
 const STEP_ICON_MAP = {
   Activity,
@@ -116,8 +99,8 @@ const StepList = ({ steps, addedSteps, onToggleStep }: StepListProps) => {
 
 export interface AiInsightComponentProps {
   isUnlock: boolean;
-  getDescriptionAction?: () => React.JSX.Element;
-  nextSteps?: NextStep[];
+  description: string;
+  nextSteps: NextStep[];
   onExport?: () => void;
   className?: string;
 }
@@ -125,8 +108,8 @@ export interface AiInsightComponentProps {
 const AiInsightComponent = ({
   isUnlock,
   onExport,
-  getDescriptionAction = MockAiDescription,
-  nextSteps = MOCK_NEXT_STEPS,
+  description,
+  nextSteps,
   className = "",
 }: AiInsightComponentProps) => {
   const [toastMessage, setToastMessage] = useState<string | null>(null);
@@ -163,7 +146,7 @@ const AiInsightComponent = ({
               isUnlock ? "text-slate-700" : "text-slate-500"
             }`}
           >
-            AI Insight
+            Practice Insights
           </div>
           <InfoTooltip
             title={MOCK_TOOLTIP_TITLE}
@@ -186,7 +169,9 @@ const AiInsightComponent = ({
       {isUnlock ? (
         <div className="flex flex-col gap-4">
           {/* Clinical Narrative Quote Box */}
-          {getDescriptionAction()}
+          <div className="rounded-xl border border-slate-100 bg-[#f8fafc] p-4 text-xs leading-relaxed text-slate-600 sm:text-sm">
+            {description}
+          </div>
 
           {/* Targeted Next Steps */}
           <div>

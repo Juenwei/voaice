@@ -1,22 +1,20 @@
 import {
     ChevronLeft,
-    Flame,
+    Star,
     Activity,
     CheckCircle2,
     ShieldCheck,
     ShieldAlert,
     Info,
     Play,
-    Lock,
-    Unlock,
 } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 
-import { MOCK_USER_DATA } from "../../data/analysis_mock/mock_child_profile_data";
-import type { UserClinicalProfile } from "../../data/analysis_mock/mock_child_profile_data";
-import { MOCK_NEXT_STEPS } from "../../data/analysis_mock/mock_recommedation_data";
-import type { NextStep } from "../../data/analysis_mock/mock_recommedation_data";
+import type { ChildAnalytics, ChildProfileRow } from "@/src/types/analytics";
+import { checkBackend } from "@/src/services/api";
+// REMOVE WITH AnalyticsTestDataPanel.tsx: temporary local test-data entry UI.
+import AnalyticsTestDataPanel from "./AnalyticsTestDataPanel";
 import AiInsightComponent from "./sub-components/analysis-page/AiInsightTab";
 import PhonemeArticulationComponent from "./sub-components/analysis-page/PhonemeArticulationTab";
 import SodaMatrixComponent from "./sub-components/analysis-page/SodaMatrixTab";
@@ -24,18 +22,45 @@ import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 
 export interface AnalysisPageProps {
-    user?: UserClinicalProfile;
-    isUnlock?: boolean;
+    user: ChildProfileRow;
+    analytics: ChildAnalytics;
     onNavigate: (destination: string) => void;
     onContinueLesson: (categories: string) => void;
-    onToggleLock: () => void;
-    nextSteps?: NextStep[];
+    // REMOVE WITH AnalyticsTestDataPanel.tsx.
+    onAnalyticsUpdated: () => void;
 }
+
+const getAgeLabel = (dateOfBirth: string) => {
+    const birthDate = new Date(dateOfBirth);
+    if (Number.isNaN(birthDate.getTime())) {
+        return "Age unavailable";
+    }
+
+    const now = new Date();
+    let years = now.getFullYear() - birthDate.getFullYear();
+    let months = now.getMonth() - birthDate.getMonth();
+    if (now.getDate() < birthDate.getDate()) {
+        months -= 1;
+    }
+    if (months < 0) {
+        years -= 1;
+        months += 12;
+    }
+    return `${years} yrs ${months} mos`;
+};
+
+const formatDate = (value: string) =>
+    new Date(value).toLocaleDateString(undefined, {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+    });
 
 const renderChildProfile = (
     userImgLink: string,
     userName: string,
-    dayStreakValue: number,
+    accumulatedStars: number,
+    gender: string,
     userAge: string,
     userEnrolledDate: string,
 ) => (
@@ -62,18 +87,14 @@ const renderChildProfile = (
                         <div className="font-heading text-3xl font-bold tracking-tight text-slate-700">
                             {userName}
                         </div>
-                        {/* <div className="flex items-center gap-1 rounded-full border border-[#fde68a] bg-[#fef3c7] px-2.5 py-0.5 text-xs font-semibold text-[#92400e]">
-                <Flame className="h-3.5 w-3.5 fill-amber-500 text-amber-500" />
-                <span>{dayStreakValue} Days</span>
-            </div> */}
                         <Badge variant="streak" className="gap-0.5">
-                            <Flame className="size-3.5 fill-current" />
-                            {dayStreakValue} Days
+                            <Star className="size-3.5 fill-current" />
+                            {accumulatedStars} Stars
                         </Badge>
                     </div>
                     <div className="mt-1 flex flex-wrap items-center gap-2">
                         <span className="text-xs text-slate-500 sm:text-sm">
-                            {userAge} · Enrolled {userEnrolledDate}
+                            {gender} · {userAge} · Enrolled {userEnrolledDate}
                         </span>
                     </div>
                 </div>
@@ -94,27 +115,26 @@ const renderChildProfile = (
 const renderUserProgressionTab = (
     userEnrolledAmount: number,
     totalProgramCount: number,
-    basicCourseCompletionAmount: number,
-    totalBasicCourseAmount: number,
+    completedGames: number,
+    totalGames: number,
+    completionRate: number,
 ) => {
-    const basicCourseCompletionValue =
-        basicCourseCompletionAmount / totalBasicCourseAmount;
     return (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             {/* Enrolled Programme */}
             <div className="flex flex-col justify-between rounded-2xl border border-slate-100 bg-white p-4 shadow-xs sm:p-5">
                 <div className="flex items-center justify-between text-xs font-medium text-slate-500">
-                    <span>Enrolled Programme</span>
+                    <span>Categories Played</span>
                     <div className="flex h-7 w-7 items-center justify-center rounded-full bg-cyan-50 text-cyan-600">
                         <Activity className="h-4 w-4" />
                     </div>
                 </div>
                 <div className="mt-3">
                     <div className="font-heading text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
-                        {userEnrolledAmount} Programmes
+                        {userEnrolledAmount} Categories
                     </div>
                     <p className="mt-0.5 text-xs text-slate-400">
-                        out of {totalProgramCount} available
+                        out of {totalProgramCount} available categories
                     </p>
                 </div>
             </div>
@@ -122,7 +142,7 @@ const renderUserProgressionTab = (
             {/* Syllabus Completion */}
             <div className="flex flex-col justify-between rounded-2xl border border-slate-100 bg-white p-4 shadow-xs sm:p-5">
                 <div className="flex items-center justify-between text-xs font-medium text-slate-500">
-                    <span>Syllabus Completion</span>
+                    <span>Game Completion</span>
                     <div className="flex h-7 w-7 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
                         <CheckCircle2 className="h-4 w-4" />
                     </div>
@@ -130,11 +150,10 @@ const renderUserProgressionTab = (
                 <div className="mt-3">
                     <div className="flex items-baseline justify-between">
                         <span className="font-heading text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
-                            {basicCourseCompletionValue * 100}%
+                            {completionRate.toFixed(1)}%
                         </span>
                         <span className="text-xs font-semibold text-slate-400 tabular-nums">
-                            {basicCourseCompletionAmount}/
-                            {totalBasicCourseAmount} Lessons
+                            {completedGames}/{totalGames} Games
                         </span>
                     </div>
                     {/* Progress bar */}
@@ -142,7 +161,7 @@ const renderUserProgressionTab = (
                         <div
                             className="h-full rounded-full bg-[#006875] transition-all duration-700 ease-out"
                             style={{
-                                width: `${basicCourseCompletionValue * 100}%`,
+                                width: `${completionRate}%`,
                             }}
                         />
                     </div>
@@ -155,7 +174,7 @@ const renderUserProgressionTab = (
 const renderLockedMessageTab = (
     userName: string,
     minUnlockCount: number,
-    currentUserUnlockCount: number,
+    completedGameCount: number,
     navigateCallback: (des: string) => void,
 ) => (
     <div className="flex flex-col gap-3 rounded-2xl border border-sky-100 bg-[#f0f9ff] p-4 shadow-xs sm:p-6">
@@ -168,12 +187,8 @@ const renderLockedMessageTab = (
                     Why is this report locked?
                 </h2>
                 <p className="mt-1 text-xs leading-relaxed text-slate-600 sm:text-sm">
-                    voAIce speech engines require at least {minUnlockCount}{" "}
-                    balanced vocal sample trials across varied phonetic
-                    environments (initial, medial, and final blends) to
-                    eliminate acoustic anomalies and prevent premature
-                    diagnostic bias. Currently recorded:{" "}
-                    {currentUserUnlockCount} trials.
+                    Complete at least {minUnlockCount} games to unlock detailed
+                    analytics. Currently completed: {completedGameCount} games.
                 </p>
             </div>
         </div>
@@ -209,16 +224,36 @@ const renderDisclaimerDisplay = () => (
 );
 
 const AnalysisPage = ({
-    user = MOCK_USER_DATA,
-    isUnlock: isUnlockProp,
+    user,
+    analytics,
     onNavigate,
     onContinueLesson,
-    onToggleLock,
-    nextSteps = MOCK_NEXT_STEPS,
+    onAnalyticsUpdated,
 }: AnalysisPageProps) => {
-    // If `isUnlockProp` is provided externally, use it; otherwise read from user data
-    const isUnlock = isUnlockProp === undefined ? user.isUnlock : isUnlockProp;
+    const isUnlock = analytics.unlocked;
     const [showExportToast, setShowExportToast] = useState<boolean>(false);
+    const [databaseStatus, setDatabaseStatus] = useState<
+        "idle" | "checking" | "connected" | "failed"
+    >("idle");
+    const [databaseMessage, setDatabaseMessage] = useState("");
+
+    const handleCheckDatabase = async () => {
+        setDatabaseStatus("checking");
+        setDatabaseMessage("");
+        try {
+            const result = await checkBackend();
+            if (!result.database_connected) {
+                throw new Error("The health endpoint did not confirm a database connection.");
+            }
+            setDatabaseStatus("connected");
+            setDatabaseMessage("Database connected");
+        } catch (error) {
+            setDatabaseStatus("failed");
+            setDatabaseMessage(
+                error instanceof Error ? error.message : "Database check failed"
+            );
+        }
+    };
 
     const handleExport = () => {
         setShowExportToast(true);
@@ -241,32 +276,28 @@ const AnalysisPage = ({
                     </button> */}
 
                     <div className="flex items-center gap-2">
-                        {/* Live Toggle for Mock User Lock State */}
-                        {onToggleLock && (
-                            <button
-                                type="button"
-                                onClick={onToggleLock}
-                                className="flex cursor-pointer items-center gap-1.5 rounded-full border border-slate-200 bg-white/90 px-3 py-1.5 text-xs font-medium text-slate-700 shadow-2xs transition-all hover:border-slate-300 hover:bg-white"
-                                title={`Click to switch between Unlocked and Locked state (currently: ${
-                                    isUnlock ? "Unlocked" : "Locked"
-                                })`}
+                        <button
+                            type="button"
+                            onClick={handleCheckDatabase}
+                            disabled={databaseStatus === "checking"}
+                            className="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 shadow-2xs transition-colors hover:bg-slate-50 disabled:cursor-wait disabled:opacity-60"
+                        >
+                            {databaseStatus === "checking"
+                                ? "Checking DB..."
+                                : "Check DB"}
+                        </button>
+                        {databaseMessage && (
+                            <span
+                                role="status"
+                                className={`text-xs ${
+                                    databaseStatus === "connected"
+                                        ? "text-emerald-700"
+                                        : "text-rose-700"
+                                }`}
                             >
-                                {isUnlock ? (
-                                    <>
-                                        <Unlock className="h-3.5 w-3.5 text-emerald-600" />
-                                        <span>User Data: Unlocked</span>
-                                        <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-500" />
-                                    </>
-                                ) : (
-                                    <>
-                                        <Lock className="h-3.5 w-3.5 text-amber-600" />
-                                        <span>User Data: Locked</span>
-                                        <span className="h-2 w-2 rounded-full bg-amber-400" />
-                                    </>
-                                )}
-                            </button>
+                                {databaseMessage}
+                            </span>
                         )}
-
                         {/* voAIce Clinical System Badge */}
                         <div className="flex items-center gap-1.5 rounded-full border border-[#bae6fd] bg-[#e0f2fe] px-3 py-1 text-xs font-semibold text-[#0369a1] shadow-2xs">
                             <ShieldCheck className="h-3.5 w-3.5 text-[#0284c7]" />
@@ -275,45 +306,55 @@ const AnalysisPage = ({
                     </div>
                 </div>
 
+                {/* REMOVE WITH AnalyticsTestDataPanel.tsx: local-only test insertion panel. */}
+                <AnalyticsTestDataPanel
+                    onAnalyticsUpdated={onAnalyticsUpdated}
+                />
+
                 {/* Child Profile Card */}
                 {renderChildProfile(
-                    user.avatarUrl,
+                    user.avatar,
                     user.name,
-                    user.streakDays,
-                    user.age,
-                    user.enrolledDate,
+                    user.acumulatedStars,
+                    user.gender,
+                    getAgeLabel(user.dateOfBirth),
+                    formatDate(user.createdAt),
                 )}
 
                 {/* 2-Card Row: Enrolled Programme & Syllabus Completion */}
                 {renderUserProgressionTab(
-                    user.enrolledProgramsCount,
-                    user.totalProgramsCount,
-                    user.completedBasicLessons,
-                    user.totalBasicLessons,
+                    analytics.enrolled_programs,
+                    analytics.total_programs,
+                    analytics.completed_games,
+                    analytics.total_games,
+                    analytics.completion_rate,
                 )}
 
                 {/* Why is this report locked? Notice Card (Rendered when isUnlock is false) */}
                 {!isUnlock &&
                     renderLockedMessageTab(
                         user.name,
-                        user.requiredTrialsCount,
-                        user.vocalTrialsCount,
+                        analytics.unlock_threshold,
+                        analytics.completed_games,
                         onContinueLesson,
                     )}
 
                 {/* 1. SODA Articulation Matrix Component */}
-                <SodaMatrixComponent isUnlock={isUnlock} />
+                <SodaMatrixComponent isUnlock={isUnlock} metrics={analytics.soda} />
 
                 {/* 2. Phoneme Articulation Breakdown Component */}
                 <PhonemeArticulationComponent
                     isUnlock={isUnlock}
+                    overallPcc={analytics.overall_pcc}
+                    phonemes={analytics.phonemes}
                     onNavigate={onNavigate}
                 />
 
                 {/* 3. AI Insight & Recommendations Component */}
                 <AiInsightComponent
                     isUnlock={isUnlock}
-                    nextSteps={nextSteps}
+                    description={analytics.insight}
+                    nextSteps={analytics.recommendations}
                     onExport={handleExport}
                 />
 
