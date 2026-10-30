@@ -58,13 +58,6 @@ const Analysis = () => {
     }
   };
 
-  // REMOVE WITH AnalyticsTestDataPanel.tsx: refetch analytics after a test insert.
-  const refreshAnalyticsAfterTestInsert = () => {
-    setLoading(true);
-    setError(null);
-    setRetryCount((count) => count + 1);
-  };
-
   const handleContinueLesson = (category?: string) => {
     if (category) {
       const matched = categories.find(
@@ -125,8 +118,6 @@ const Analysis = () => {
           analytics={analytics}
           onContinueLesson={handleContinueLesson}
           onNavigate={handleNavigate}
-          // REMOVE WITH AnalyticsTestDataPanel.tsx.
-          onAnalyticsUpdated={refreshAnalyticsAfterTestInsert}
           user={MOCK_CHILD_DATA}
         />
       )}

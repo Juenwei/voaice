@@ -3,22 +3,18 @@ import {
   CheckCircle2,
   FileDown,
   GitFork,
-  Lock,
   Plus,
   Repeat,
   Sparkles,
 } from "lucide-react";
 import { useState } from "react";
 
-import SectionIcon from "../../../../assets/analysis/section-icon.svg";
 import type { NextStep } from "@/src/types/analytics";
-import InfoTooltip from "../InfoTooltip";
+import teachingMascot from "@/src/assets/mascot/mascot-video/speaking.gif";
 import AnalysisBlockedTab from "./AnalysisBlockedTab";
+import AnalyticsPanel from "./AnalyticsPanel";
+import AnalyticsSectionHeader from "./AnalyticsSectionHeader";
 import AnalysisToastMessage from "./AnalysisToastMessage";
-
-// TO-DO: This Code shall be Replaced with shared component in future
-const CARD_STYLE_CLASS =
-  "bg-white rounded-2xl p-4 sm:p-6 shadow-xs border border-slate-100 relative overflow-hidden flex flex-col gap-4";
 
 // TO-DO: This shall move to the config for localization
 const MOCK_MODULE_NAME = "Practice Insights";
@@ -52,7 +48,7 @@ interface StepListProps {
 const StepList = ({ steps, addedSteps, onToggleStep }: StepListProps) => {
   if (steps.length === 0) {
     return (
-      <div className="rounded-xl border border-slate-100 bg-slate-50 p-4 text-center text-xs text-slate-400">
+      <div className="rounded-2xl border border-sky-100 bg-sky-50 p-4 text-center text-xs font-medium text-slate-500">
         No targeted next steps assigned yet.
       </div>
     );
@@ -69,17 +65,19 @@ const StepList = ({ steps, addedSteps, onToggleStep }: StepListProps) => {
             type="button"
             key={step.id}
             onClick={() => onToggleStep(step)}
-            className="flex w-full cursor-pointer items-center justify-between rounded-xl border border-amber-100/60 bg-amber-50/40 p-3.5 text-left transition-all hover:bg-amber-50/80"
+            className="group flex w-full cursor-pointer items-center justify-between rounded-2xl border border-amber-100 bg-amber-50/60 p-3.5 text-left transition hover:-translate-y-0.5 hover:border-amber-200 hover:bg-amber-50 hover:shadow-sm"
           >
             <div className="flex min-w-0 items-center gap-3 pr-2">
-              <IconComponent className="h-4 w-4 shrink-0 text-amber-500" />
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-amber-100 text-amber-700">
+                <IconComponent className="h-4 w-4" />
+              </span>
               <span className="text-xs leading-snug font-medium text-slate-800 sm:text-sm">
                 {step.title}
               </span>
             </div>
 
             <div
-              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-cyan-50 text-cyan-600 transition-colors hover:bg-cyan-100"
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white text-amber-700 shadow-sm transition group-hover:bg-amber-100"
               title={
                 isAdded ? "Added to student queue" : "Add to student queue"
               }
@@ -131,51 +129,46 @@ const AiInsightComponent = ({
   };
 
   return (
-    <div className={`${CARD_STYLE_CLASS} ${className}`}>
+    <AnalyticsPanel className={className}>
       {/* Header Row: Round Icon, Title, Info Tooltip, and Locked Status Badge if locked */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2.5">
-          <img
-            src={SectionIcon}
-            alt=""
-            className="h-6 w-6 shrink-0 rounded-full"
-            referrerPolicy="no-referrer"
-          />
-          <div
-            className={`font-heading text-base font-bold tracking-tight sm:text-lg ${
-              isUnlock ? "text-slate-700" : "text-slate-500"
-            }`}
-          >
-            Practice Insights
-          </div>
-          <InfoTooltip
-            title={MOCK_TOOLTIP_TITLE}
-            badge={MOCK_TOOLTIP_BADGE}
-            description={MOCK_TOOLTIP_DESC}
-            bullets={MOCK_TOOLTIP_BULLET_DESC}
-            align="left"
-          />
-        </div>
-
-        {!isUnlock && (
-          <div className="flex shrink-0 items-center gap-1 rounded-full border border-slate-200 bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-500">
-            <Lock className="h-3 w-3" />
-            <span>Locked</span>
-          </div>
-        )}
-      </div>
+      <AnalyticsSectionHeader
+        title="Practice Insights"
+        icon={<Sparkles className="h-5 w-5" />}
+        iconClassName="bg-gradient-to-br from-amber-400 to-orange-500 text-white"
+        isUnlocked={isUnlock}
+        tooltip={{
+          title: MOCK_TOOLTIP_TITLE,
+          badge: MOCK_TOOLTIP_BADGE,
+          description: MOCK_TOOLTIP_DESC,
+          bullets: MOCK_TOOLTIP_BULLET_DESC,
+        }}
+      />
 
       {/* Dynamic Content: Unlocked UI vs Locked Blocker UI */}
       {isUnlock ? (
         <div className="flex flex-col gap-4">
           {/* Clinical Narrative Quote Box */}
-          <div className="rounded-xl border border-slate-100 bg-[#f8fafc] p-4 text-xs leading-relaxed text-slate-600 sm:text-sm">
-            {description}
+          <div className="flex flex-col-reverse items-center gap-3 rounded-2xl border border-sky-100 bg-gradient-to-br from-sky-50 to-white p-4 text-xs leading-relaxed text-slate-700 shadow-sm sm:flex-row sm:p-5 sm:text-sm">
+            <p className="min-w-0 flex-1">{description}</p>
+            <div className="flex shrink-0 flex-col items-center">
+              <img
+                src={teachingMascot}
+                alt="voAIce mascot demonstrating a sound"
+                className="h-24 w-24 object-contain"
+                width={96}
+                height={96}
+                loading="lazy"
+                decoding="async"
+              />
+              <span className="rounded-full bg-white/90 px-2.5 py-1 text-[11px] font-bold text-sky-800 shadow-sm">
+                Keep practising!
+              </span>
+            </div>
           </div>
 
           {/* Targeted Next Steps */}
           <div>
-            <h3 className="font-heading mb-2.5 text-xs font-semibold text-slate-800 sm:text-sm">
+            <h3 className="mb-2.5 text-sm font-black text-blue-900 sm:text-base">
               Targeted Next Steps
             </h3>
             <StepList
@@ -189,7 +182,7 @@ const AiInsightComponent = ({
           <button
             type="button"
             onClick={onExport}
-            className="mt-1 flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-slate-200 px-4 py-3 text-xs font-medium text-slate-700 transition-colors hover:border-slate-300 hover:text-slate-900 sm:text-sm"
+            className="mt-1 flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-blue-200 bg-white px-4 py-3 text-xs font-bold text-blue-700 shadow-sm transition hover:border-blue-300 hover:bg-blue-50 hover:text-blue-900 sm:text-sm"
           >
             <FileDown className="h-4 w-4 text-slate-500" />
             <span>Export to PDF Report</span>
@@ -204,7 +197,7 @@ const AiInsightComponent = ({
 
       {/* Action Toast Notification */}
       {toastMessage && <AnalysisToastMessage toastMessage={toastMessage} />}
-    </div>
+    </AnalyticsPanel>
   );
 };
 

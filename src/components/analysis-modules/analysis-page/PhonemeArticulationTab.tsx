@@ -1,13 +1,9 @@
-import { ArrowRight, CheckCircle2, Lock } from "lucide-react";
+import { Activity, ArrowRight, CheckCircle2 } from "lucide-react";
 
-import SectionIcon from "../../../../assets/analysis/section-icon.svg";
-import InfoTooltip from "../InfoTooltip";
 import AnalysisBlockedTab from "./AnalysisBlockedTab";
+import AnalyticsPanel from "./AnalyticsPanel";
+import AnalyticsSectionHeader from "./AnalyticsSectionHeader";
 import type { PhonemeMetric } from "@/src/types/analytics";
-
-// TO-DO: This Code shall be Replaced with shared component in future
-const CARD_STYLE_CLASS =
-  "bg-white rounded-2xl p-4 sm:p-6 shadow-xs border border-slate-100 relative overflow-hidden flex flex-col gap-4";
 
 const MOCK_UNLOCK_CONDITION_VALUE =
   "Complete 10 games to unlock vocabulary articulation breakdown.";
@@ -36,46 +32,25 @@ const PhonemeArticulationComponent = ({
   onNavigate,
   className = "",
 }: PhonemeArticulationComponentProps) => (
-  <div className={`${CARD_STYLE_CLASS} ${className}`}>
-    {/* Tabs Header */}
-    <div className="flex items-center justify-between">
-      <div className="flex flex-wrap items-center gap-2">
-        <img
-          src={SectionIcon}
-          alt=""
-          className="h-6 w-6 shrink-0 rounded-full"
-          referrerPolicy="no-referrer"
-        />
-        <div
-          className={`font-heading text-base font-bold tracking-tight sm:text-lg ${
-            isUnlock ? "text-slate-700" : "text-slate-500"
-          }`}
-        >
-          Phoneme Articulation Breakdown
-        </div>
-        <InfoTooltip
-          title={MOCK_TOOLTIP_TITLE}
-          badge={MOCK_TOOLTIP_BADGE}
-          description={MOCK_TOOLTIP_DESC}
-          bullets={MOCK_TOOLTIP_BULLET_DESC}
-          align="left"
-        />
-      </div>
-
-      {/* // Spawn Locked Icon */}
-      {!isUnlock && (
-        <div className="flex shrink-0 items-center gap-1 rounded-full border border-slate-200 bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-500">
-          <Lock className="h-3 w-3" />
-          <span>Locked</span>
-        </div>
-      )}
-    </div>
+  <AnalyticsPanel className={className}>
+    <AnalyticsSectionHeader
+      title="Phoneme Articulation Breakdown"
+      icon={<Activity className="h-5 w-5" />}
+      iconClassName="bg-gradient-to-br from-sky-500 to-blue-600 text-white"
+      isUnlocked={isUnlock}
+      tooltip={{
+        title: MOCK_TOOLTIP_TITLE,
+        badge: MOCK_TOOLTIP_BADGE,
+        description: MOCK_TOOLTIP_DESC,
+        bullets: MOCK_TOOLTIP_BULLET_DESC,
+      }}
+    />
 
     {/* Dynamic Content: Unlocked UI vs Locked Blocker UI */}
     {isUnlock ? (
       /* UNLOCKED UI: Badge + Check Details CTA */
       <div className="flex flex-col justify-between gap-4 pt-1 sm:flex-row sm:items-center">
-        <div className="inline-flex items-center gap-1.5 self-start rounded-full border border-[#a7f3d0] bg-[#ecfdf5] px-3 py-1 text-xs font-semibold text-[#065f46]">
+        <div className="inline-flex items-center gap-1.5 self-start rounded-full border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-bold text-emerald-800 sm:text-sm">
           <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
           <span>
             {phonemes.length} Target Phonemes
@@ -88,7 +63,7 @@ const PhonemeArticulationComponent = ({
         <button
           type="button"
           onClick={() => onNavigate?.("lesson-score")}
-          className="flex shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-[#0097a7] px-5 py-2.5 text-sm font-medium text-white shadow-xs transition-colors hover:bg-[#00838f]"
+          className="flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full bg-gradient-to-r from-amber-300 to-orange-300 px-5 py-3 text-sm font-extrabold text-orange-950 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:ring-offset-2"
         >
           <span>Check Details</span>
           <ArrowRight className="h-4 w-4" />
@@ -101,7 +76,7 @@ const PhonemeArticulationComponent = ({
         lockedConditionDesc={MOCK_UNLOCK_CONDITION_VALUE}
       />
     )}
-  </div>
+  </AnalyticsPanel>
 );
 
 export default PhonemeArticulationComponent;

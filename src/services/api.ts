@@ -37,3 +37,16 @@ export async function getChildAnalytics(
 
   return (await response.json()) as ChildAnalytics;
 }
+
+export async function getEmptyAnalyticsPreview(): Promise<ChildAnalytics> {
+  if (!API_BASE_URL) {
+    throw new Error("VITE_API_BASE_URL must be configured to preview empty analytics.");
+  }
+
+  const response = await fetch(`${API_BASE_URL}/analytics/empty-preview`);
+  if (!response.ok) {
+    throw new Error(`Empty Analytics preview failed: ${response.status}`);
+  }
+
+  return (await response.json()) as ChildAnalytics;
+}
