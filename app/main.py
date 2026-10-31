@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.components.tts.ttsController import router as tts_router
-from app.routers import ref_category, ref_game
+from app.routers import RefCategoryApi, RefGameApi, WordGeneratedApi
 from app.components.games import (
     GameProgressController,
     GameController,
@@ -33,8 +33,9 @@ app.add_middleware(
 
 
 # CATEGORY AND GAME ROUTERS
-app.include_router(ref_category.router)
-app.include_router(ref_game.router)
+app.include_router(RefCategoryApi.router)
+app.include_router(RefGameApi.router)
+app.include_router(WordGeneratedApi.router)
 
 
 # GAME ROUTERS
