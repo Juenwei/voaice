@@ -7,6 +7,7 @@ import WeeklySummary from "../components/dashboard/WeeklySummary";
 import WelcomeSection from "../components/dashboard/WelcomeSection";
 import { DATE_RANGES, INITIAL_CHILDREN } from "../data/mock-data";
 import type { Child } from "../types";
+import { Button } from "@/components/ui/button";
 
 const DEFAULT_WEEKLY_STATS = {
     accuracy: 78,
@@ -28,6 +29,7 @@ export const Dashboard = ({
     onViewProfile,
     onContinuePractice,
 }: DashboardProps) => {
+    const navigate = useNavigate();
     const [selectedDateRange, setSelectedDateRange] = useState(DATE_RANGES[0]);
 
     const currentWeekStats =
@@ -36,6 +38,14 @@ export const Dashboard = ({
     return (
         <div className="flex flex-col gap-8 text-slate-700">
             <WelcomeSection parentName={parentName} />
+
+            {/* <Button
+                onClick={() =>
+                    navigate("/activity?categoryId=animals&gameId=flashcard")
+                }
+            >
+                Flashcard - Animals
+            </Button> */}
 
             {/* Child Section */}
             <div className="flex flex-col gap-4 px-7 py-5 bg-white rounded-3xl shadow-md">
