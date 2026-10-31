@@ -1,14 +1,25 @@
+
 from fastapi import Depends, FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 from sqlalchemy.orm import Session
-from fastapi.middleware.cors import CORSMiddleware
 
 from app.database import get_db
+from app.components.tts.ttsController import router as tts_router
 from app.routers import ref_category, ref_game
-from app.components.games import GameProgressController, GameController,GameContentPatchingController,GameCompletionController
+from app.components.games import (
+    GameProgressController,
+    GameController,
+    GameContentPatchingController,
+    GameCompletionController,
+)
 
+
+# CREATE FASTAPI APPLICATION
 app = FastAPI(title="Voaice Server")
 
+
+# CORS CONFIGURATION
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
@@ -20,24 +31,35 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Import API files
+
+# CATEGORY AND GAME ROUTERS
 app.include_router(ref_category.router)
 app.include_router(ref_game.router)
 
-# Game Router
+
+# GAME ROUTERS
 app.include_router(GameController.router)
 app.include_router(GameCompletionController.router)
 app.include_router(GameContentPatchingController.router)
 app.include_router(GameProgressController.router)
 
 
+# TTS ROUTER
+app.include_router(tts_router)
+
+
+# ROOT ENDPOINT
 @app.get("/")
 def read_root() -> dict[str, str]:
     return {"message": "Hello, FastAPI!"}
 
+
+# DATABASE HEALTH CHECK
 @app.get("/db-health")
 def check_database(db: Session = Depends(get_db)):
-    result = db.execute(text("SELECT 1")).scalar_one()
+    result = db.execute(
+        text("SELECT 1")
+    ).scalar_one()
 
     return {
         "database_connected": True,
