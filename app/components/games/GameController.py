@@ -1,0 +1,274 @@
+import json
+
+from fastapi import APIRouter, Depends, HTTPException, status, Path,Query
+from datetime import datetime
+from typing import Annotated
+from sqlalchemy import select
+from sqlalchemy.orm import Session, joinedload
+
+from app.database import get_db
+from app.schemas.games.GameResponse import GameStartResponse, GameResumeResponse, GameContentResponse, GameProgressResponse, GameListOverviewResponse
+from app.schemas.games.GameRequest import GameStartRequest
+from app.schemas.games.QuestionParserSchema import RefQuestionPayload, ExtractedWordItem
+
+from app.models.ref_game import RefGame
+from app.models.ref_category import RefCategory
+from app.models.games.PhonemeModel import Phoneme
+from app.models.games.GameModel import Game,GameProgress
+from app.models.games.GameContentModel import GameContent, ContentsWord, ContentWordPhoneme
+
+
+from app.components.games.enums.GameStatus import GameContentStatus, GameProgressStatus
+
+# app = FastAPI(title = "VoAIce Game Backend")
+DbSessionDep = Annotated[Session, Depends(get_db)]
+router = APIRouter(
+    prefix="/games",
+    tags=["Handle Game Session"],  # Groups these routes together in Swagger UI
+)
+
+@router.post(
+    "/start",
+    status_code=status.HTTP_201_CREATED,
+    # tags=["Start New Game (POST & GET)"],
+)
+def start_new_game_full(
+    payload: GameStartRequest,
+    db: DbSessionDep,
+) -> GameStartResponse:
+    """
+    Creates a new game from the master `ref_game` template (`game` -> `game_progresses`
+    -> `game_contents` -> `contents_word` -> `contentword_phoneme`) and returns
+    `game_content_ids` (ordered: incomplete first, then skipped, excluding completed)
+    so the frontend can immediately launch the first and subsequent levels.
+    """
+    ref_game = db.get(RefGame, payload.ref_game_id)
+    if not ref_game:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"ref_game id={payload.ref_game_id} not found",
+        )
+
+    extracted_data = RefQuestionPayload.model_validate(ref_game.questions)
+    category_id = payload.ref_category or extracted_data.ref_category_id
+    phoneme_lookup = get_phoneme_lookup_map(db)
+
+    # 1. Create `game`
+    new_game = Game(
+        child_id=payload.child_id,
+        ref_game_id=ref_game.id,
+        ref_category_id=category_id,
+    )
+    db.add(new_game)
+    db.flush()
+
+    # 2. Create `game_progresses`
+    new_progress = GameProgress(
+        game_id=new_game.id,
+        status=GameProgressStatus.INCOMPLETE.value,
+        game_at=datetime.now(),
+    )
+    db.add(new_progress)
+    db.flush()
+
+    # 3. Create `game_contents`, `contents_word`, and `contentword_phoneme`
+    for level_item in extracted_data.levels:
+        new_content = GameContent(
+            game_progress_id=new_progress.id,
+            status=GameContentStatus.INCOMPLETE.value,
+            sentence=level_item.sentence,
+            img_url=level_item.img_url,
+            video_url=level_item.video_url,
+            tried_attempts=0,
+            sentence_pcc_score=None,
+        )
+        db.add(new_content)
+        db.flush()
+
+        create_words_and_phonemes_for_content(
+            db=db,
+            game_content_id=new_content.id,
+            words_list=level_item.words,
+            phoneme_lookup=phoneme_lookup,
+        )
+
+    db.commit()
+    db.refresh(new_game)
+    return GameStartResponse.model_validate(new_game)
+
+@router.get(
+    "/{game_id}/resume",
+    # tags=["Resume Game (GET)"],
+)
+def get_resume_game_session(
+    game_id: Annotated[int, Path(gt=0, description="ID of the row in table 'game'")],
+    db: DbSessionDep,
+) -> GameResumeResponse:
+    """
+    Retrieves related data across all 6 tables:
+    `game` -> `game_progresses` -> `game_contents` -> `contents_word`
+    -> `contentword_phoneme` -> `phonemes`.
+
+    - Orders `game_contents` so 'incomplete' rows are resumed first, followed by 'skipped' rows at the end.
+    - Returns all levels along with `resume_game_content_id`.
+    - Raises 400 Bad Request if all levels in the game are already 'completed'.
+    """
+    stmt = (
+        select(Game)
+        .options(
+            joinedload(Game.progress)
+            .selectinload(GameProgress.contents)
+            .selectinload(GameContent.words)
+            .selectinload(ContentsWord.phoneme_links)
+            .joinedload(ContentWordPhoneme.phoneme)
+        )
+        .where(Game.id == game_id)
+    )
+
+    game = db.scalar(stmt)
+    if not game or not game.progress:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Game session with id={game_id} (or its game_progresses record) not found.",
+        )
+
+    all_contents = sorted(game.progress.contents, key=lambda c: c.id)
+    if not all_contents:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"No game_contents found for game_id={game_id}.",
+        )
+
+    # Separate rows by status (preserving id ASC order within each group)
+    completed_rows = [
+        c for c in all_contents if c.status == GameContentStatus.COMPLETED.value
+    ]
+    incomplete_rows = [
+        c for c in all_contents if c.status == GameContentStatus.INCOMPLETE.value
+    ]
+    skipped_rows = [
+        c for c in all_contents if c.status == GameContentStatus.SKIPPED.value
+    ]
+
+    # Rule 3: If all levels are already 'completed' (no incomplete and no skipped), raise 400
+    remaining_queue = incomplete_rows + skipped_rows
+    if not remaining_queue:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Game id={game_id} is already fully completed; no incomplete or skipped levels remain.",
+        )
+
+    # Rule 2: Resume all 'incomplete' rows first, then 'skipped' rows after all incomplete rows
+    resume_target_id = remaining_queue[0].id
+    ordered_contents = completed_rows + incomplete_rows + skipped_rows
+
+    # Rule 1: Return all levels (ordered with skipped at the back) + resume_game_content_id
+    return GameResumeResponse(
+        id=game.id,
+        child_id=game.child_id,
+        ref_game_id=game.ref_game_id,
+        ref_category_id=game.ref_category_id,
+        resume_game_content_id=resume_target_id,
+        progress=GameProgressResponse(
+            id=game.progress.id,
+            game_id=game.progress.game_id,
+            status=game.progress.status,
+            game_at=game.progress.game_at,
+            contents=[GameContentResponse.model_validate(c) for c in ordered_contents],
+        ),
+    )
+
+@router.get(
+    "/",
+    # tags=["Browse Games (GET)"],
+)
+def get_incomplete_games_list(
+    db: DbSessionDep,
+    child_id: Annotated[
+        int | None,
+        Query(gt=0, description="Optional child_id to filter incomplete games"),
+    ] = None,
+) -> list[GameListOverviewResponse]:
+    """
+    Retrieves all incomplete game sessions (joined with `game_progresses`),
+    ordered by newest first (`created_at DESC, id DESC`).
+    Excludes `game_contents`, `contents_word`, and `phonemes` for fast browsing.
+    """
+    stmt = (
+        select(
+            Game.id.label("game_id"),
+            Game.child_id,
+            Game.ref_game_id,
+            Game.ref_category_id,
+            Game.created_at,
+            GameProgress.id.label("progress_id"),
+            GameProgress.status.label("progress_status"),
+            GameProgress.game_at,
+        )
+        .join(GameProgress, GameProgress.game_id == Game.id)
+        .where(GameProgress.status == GameProgressStatus.INCOMPLETE.value)
+        .order_by(Game.created_at.desc(), Game.id.desc())
+    )
+
+    if child_id is not None:
+        stmt = stmt.where(Game.child_id == child_id)
+
+    rows = db.execute(stmt).mappings().all()
+    return [GameListOverviewResponse.model_validate(row) for row in rows]
+
+def get_phoneme_lookup_map(db: Session) -> dict[tuple[str, int], int]:
+    """Loads all 88 phonemes into a dict: (phoneme_value, position) -> phoneme.id"""
+    all_phonemes = db.scalars(select(Phoneme)).all()
+    return {(p.phoneme_value, p.phoneme_position): p.id for p in all_phonemes}
+
+def create_words_and_phonemes_for_content(
+    db: Session,
+    game_content_id: int,
+    words_list: list[ExtractedWordItem],
+    phoneme_lookup: dict[tuple[str, int], int],
+) -> list[ContentsWord]:
+    """Inserts rows into `contents_word` (NULL SODA/pcc_score) and `contentword_phoneme`."""
+    created_words: list[ContentsWord] = []
+
+    for word_item in words_list:
+        # Format syllabus list ["Ap", "ple"] into string for VARCHAR(100) column
+        syllabus_str = json.dumps(word_item.syllabus)
+
+        new_word = ContentsWord(
+            game_content_id=game_content_id,
+            word=word_item.word,
+            syllabus=syllabus_str,
+            substitution=None,
+            addition=None,
+            distortion=None,
+            omission=None,
+            pcc_score=None,
+        )
+        db.add(new_word)
+        db.flush()  # Generates new_word.id
+
+        for p_item in word_item.phonemes:
+            resolved_phoneme_id = p_item.phoneme_id
+            if resolved_phoneme_id is None:
+                key = (p_item.phoneme_value or "", p_item.phoneme_position or 0)
+                resolved_phoneme_id = phoneme_lookup.get(key)
+
+            if resolved_phoneme_id is None:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail=(
+                        f"Phoneme '{p_item.phoneme_value}' at position {p_item.phoneme_position} "
+                        f"for word '{word_item.word}' not found in 'phonemes' table."
+                    ),
+                )
+
+            new_word_phoneme = ContentWordPhoneme(
+                contents_word_id=new_word.id,
+                phoneme_seq_order=p_item.phoneme_seq_order,
+                phoneme_id=resolved_phoneme_id,
+            )
+            db.add(new_word_phoneme)
+
+        created_words.append(new_word)
+
+    return created_words

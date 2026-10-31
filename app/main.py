@@ -6,6 +6,13 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.components.tts.ttsController import router as tts_router
+from app.routers import ref_category, ref_game
+from app.components.games import (
+    GameProgressController,
+    GameController,
+    GameContentPatchingController,
+    GameCompletionController,
+)
 
 
 # CREATE FASTAPI APPLICATION
@@ -25,6 +32,22 @@ app.add_middleware(
 )
 
 
+# CATEGORY AND GAME ROUTERS
+app.include_router(ref_category.router)
+app.include_router(ref_game.router)
+
+
+# GAME ROUTERS
+app.include_router(GameController.router)
+app.include_router(GameCompletionController.router)
+app.include_router(GameContentPatchingController.router)
+app.include_router(GameProgressController.router)
+
+
+# TTS ROUTER
+app.include_router(tts_router)
+
+
 # ROOT ENDPOINT
 @app.get("/")
 def read_root() -> dict[str, str]:
@@ -42,7 +65,3 @@ def check_database(db: Session = Depends(get_db)):
         "database_connected": True,
         "result": result,
     }
-
-
-# REGISTER TTS ROUTER
-app.include_router(tts_router)
