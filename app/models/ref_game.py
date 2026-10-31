@@ -28,13 +28,11 @@ class RefGame(Base):
     )
 
     created_at: Mapped[datetime] = mapped_column(
-        "createdAt",
         DateTime(timezone=True),
         server_default=func.now(),
     )
 
     updated_at: Mapped[datetime] = mapped_column(
-        "updatedAt",
         DateTime(timezone=True),
         server_default=func.now(),
         onupdate=func.now(),

@@ -24,14 +24,12 @@ class RefCategory(Base):
     )
 
     create_at: Mapped[datetime] = mapped_column(
-        "createAt",
         DateTime(timezone=True),
         server_default=func.now(),
         deferred=True,
     )
 
     updated_at: Mapped[datetime] = mapped_column(
-        "updatedAt",
         DateTime(timezone=True),
         server_default=func.now(),
         onupdate=func.now(),
