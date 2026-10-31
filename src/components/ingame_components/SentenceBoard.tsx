@@ -4,10 +4,9 @@
  */
 
 import React, { useState, useRef, useEffect, useMemo } from 'react';
-import { GameContent } from '../../types/GameModels';
+import { GameContent, parseWordSyllabus } from '../../types/GameModels';
 import type { GameState } from '../../data/state/GameStateMachine';
 import { playTapSound, speakTherapyWord } from '../../utils/SoundEffects';
-import { COMMON_WORD_PHONEMES } from '../../data/game_mock/MockData';
 import {
   BoardVisual,
   SingleSyllablesVisual,
@@ -15,7 +14,6 @@ import {
   WHITE_HINT_THEME
 } from './SyllablesBoard';
 import { VectorIcon } from '../../data/game_mock/SampleIllustration';
-
 
 export interface SentenceBoardProps {
   levelData: GameContent;
@@ -49,9 +47,24 @@ export const SentenceBoard: React.FC<SentenceBoardProps> = ({
     };
   }, []);
 
-  // Split sentence answer into words and derive combined phonemes
+  // Split sentence answer into words and derive combined phonemes from FastAPI words / syllables
   const words: SentenceWordItem[] = useMemo(() => {
-    const rawWords = levelData.answer.trim().split(/\s+/).filter(Boolean);
+    if (levelData.words && levelData.words.length > 0) {
+      return levelData.words.map((wordObj) => {
+        const parsedSyllables = parseWordSyllabus(wordObj.syllabus);
+        const joinedSyllabus =
+          parsedSyllables.length > 0
+            ? `/${parsedSyllables.map((s) => s.toLowerCase()).join('·')}/`
+            : `/${wordObj.word.toLowerCase()}/`;
+
+        return {
+          text: wordObj.word.toUpperCase(),
+          phoneme: joinedSyllabus
+        };
+      });
+    }
+
+    const rawWords = levelData.sentence.trim().split(/\s+/).filter(Boolean);
     const syllables = levelData.syllables || [];
 
     // If syllables count matches words count, map directly
@@ -62,16 +75,9 @@ export const SentenceBoard: React.FC<SentenceBoardProps> = ({
       }));
     }
 
-    // Otherwise, generate combined phonemes using lookup or syllable combinations
+    // Otherwise, generate combined phonemes using syllable combinations
     return rawWords.map((word) => {
       const lower = word.toLowerCase().replace(/[^a-z]/g, '');
-      const lookupPhoneme = COMMON_WORD_PHONEMES[lower];
-      if (lookupPhoneme) {
-        return {
-          text: word.toUpperCase(),
-          phoneme: lookupPhoneme
-        };
-      }
 
       // Try matching syllables that start with or form part of this word
       const matchingSyllables = syllables.filter((s) =>
@@ -90,7 +96,7 @@ export const SentenceBoard: React.FC<SentenceBoardProps> = ({
         phoneme: `/${lower}/`
       };
     });
-  }, [levelData.answer, levelData.syllables]);
+  }, [levelData.sentence, levelData.syllables, levelData.words]);
 
   const handleWordClick = (wordText: string, index: number) => {
     // Only interactable in Idle state and starting from second play attempt (attemptsCount >= 1)

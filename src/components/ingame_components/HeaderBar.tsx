@@ -8,7 +8,6 @@ import { ChildUser, CourseData } from '../../types/GameModels';
 import { playTapSound } from '../../utils/SoundEffects';
 import { VectorIcon } from '../../data/game_mock/SampleIllustration';
 
-
 interface HeaderBarProps {
   childUser: ChildUser;
   courseData: CourseData;
@@ -22,8 +21,9 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
   onPauseClick,
   starBounce
 }) => {
-  const currentIdx = courseData.current_progress;
-  const totalLevels = courseData.levels.length;
+  const allLevels = courseData.levels;
+  const totalLevels = allLevels.length;
+  const currentLevel = courseData.getCurrentLevel();
 
   // Blobbing animation state for ChildProfileSnippet and floating +1 indicators for StarCount
   const [isBlobbing, setIsBlobbing] = useState<boolean>(false);
@@ -62,7 +62,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
 
   // Max 8 dots
   const maxDots = 8;
-  const dotsCount = Math.min(totalLevels, maxDots);
+  const visibleLevels = allLevels.slice(0, maxDots);
   const overflow = totalLevels > maxDots ? totalLevels - maxDots : 0;
 
   return (
@@ -114,39 +114,56 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
       {/* Top-Center: Level Dots (8 max + overflow counter pill) */}
       <div className="flex items-center gap-1.5 sm:gap-2 bg-[#e6f6ff]/80 px-3 sm:px-4 py-1 sm:py-1.5 rounded-full border border-[#d6ebf7]/40 shadow-sm">
         <div className="flex items-center gap-1.5 sm:gap-2">
-          {Array.from({ length: dotsCount }).map((_, index) => {
-            const isCompleted = index < currentIdx;
-            const isCurrent = index === currentIdx;
+          {visibleLevels.map((level, index) => {
+            const isCurrent = currentLevel.id !== 0 && level.id === currentLevel.id;
+            const isCompleted = !isCurrent && level.status === 'completed';
+            const isSkipped = !isCurrent && level.status === 'skipped';
 
+            // 1. Completed Level Visual (Green Check)
             if (isCompleted) {
               return (
                 <div
-                  key={index}
+                  key={level.id || index}
                   className="w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-[#10b981] text-white flex items-center justify-center shadow-sm"
-                  title={`Level ${index + 1} Complete`}
+                  title={`Level ${index + 1}: "${level.sentence}" (Completed)`}
                 >
                   <VectorIcon name="check" className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                 </div>
               );
             }
 
+            // 2. Current Playing Level Visual (Pulsing Amber Play Arrow — status is incomplete)
             if (isCurrent) {
               return (
                 <div
-                  key={index}
+                  key={level.id || index}
                   className="relative w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-[#fea619] text-[#331c00] flex items-center justify-center shadow-md anim-amber-pulse"
-                  title={`Current Mission: Level ${index + 1}`}
+                  title={`Current Mission: Level ${index + 1} "${level.sentence}" (Incomplete)`}
                 >
                   <VectorIcon name="play_arrow" className="w-3.5 h-3.5 sm:w-4 sm:h-4 translate-x-[0.5px]" />
                 </div>
               );
             }
 
+            // 3. Skipped Level Visual (Amber-Tinted Skip Arrow Badge)
+            if (isSkipped) {
+              return (
+                <div
+                  key={level.id || index}
+                  className="w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-[#fef3c7] text-[#b45309] border border-[#f59e0b]/70 flex items-center justify-center shadow-xs"
+                  title={`Level ${index + 1}: "${level.sentence}" (Skipped)`}
+                >
+                  <VectorIcon name="arrow_forward" className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                </div>
+              );
+            }
+
+            // 4. Upcoming Incomplete Level Visual (Numbered Grey-Sky Circle)
             return (
               <div
-                key={index}
+                key={level.id || index}
                 className="w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-[#d0e6f1] flex items-center justify-center border border-[#d6ebf7] text-[11px] font-bold text-[#3c494b]"
-                title={`Level ${index + 1}`}
+                title={`Level ${index + 1}: "${level.sentence}" (Incomplete)`}
               >
                 {index + 1}
               </div>

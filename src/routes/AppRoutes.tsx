@@ -9,6 +9,7 @@ import Dashboard from "@/src/pages/Dashboard";
 import Settings from "../pages/Settings";
 import Profile from "../pages/Profile";
 import InGame from "../pages/GamePage";
+import TEMP_SelectGame from "../pages/TEMP_SelectGame";
 import BackendConnection from "../pages/BackendConnection";
 
 
@@ -29,6 +30,7 @@ export default function AppRoutes() {
                 <Route path="/profiles" element={<Profile />} />
                 <Route path="/settings" element={<Settings />} />
                 {/* TEMP */}
+                <Route path="/select-game" element={<TEMP_SelectGame />} />
                 <Route path="/ingame" element={<InGame />} />
             </Route>
         </Routes>

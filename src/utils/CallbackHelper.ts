@@ -3,9 +3,8 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React from 'react';
+import type React from 'react';
 import { CourseData, GameContent } from '../types/GameModels';
-import type { SpeechEvaluationOption, RecordingPeriodOption } from '../components/ingame_components/sub_components/DeveloperFeature';
 import { runUniversalLoading } from '../components/ingame_components/sub_components/UniversalLoadingPanel';
 import { playFlyingStarsAnimation } from '../components/ingame_components/sub_components/FlyingStarsAnimation';
 import { speakTherapyWord } from './SoundEffects';
@@ -24,7 +23,7 @@ export type OverlayState =
 export type TimerHandle = ReturnType<typeof setInterval>;
 
 export interface VideoCompleteParams {
-  answer: string;
+  sentence: string;
   clearHintTimer: () => void;
   setIsKaraokeHighlighted: (value: boolean) => void;
   isPlayingSpeechRef: ReturnType<typeof React.useRef<boolean>>;
@@ -39,37 +38,6 @@ export interface StartHintSequenceParams {
   setHintTimeElapsed: (value: number) => void;
   hintIntervalRef: ReturnType<typeof React.useRef<ReturnType<typeof setInterval> | null>>;
   onVideoComplete: () => void;
-}
-
-export interface MicrophoneTeardownParams {
-  animFrameRef: ReturnType<typeof React.useRef<number | null>>;
-  mediaStreamRef: ReturnType<typeof React.useRef<MediaStream | null>>;
-  audioContextRef: ReturnType<typeof React.useRef<AudioContext | null>>;
-  recordingTimerRef: ReturnType<typeof React.useRef<ReturnType<typeof setInterval> | null>>;
-  simIntervalRef: ReturnType<typeof React.useRef<ReturnType<typeof setInterval> | null>>;
-  setMicAudioLevel: (level: number) => void;
-}
-
-export interface StartAudioAnalysisParams {
-  stream: MediaStream;
-  sessionId: number;
-  effectiveDuration: number;
-  recordingSessionIdRef: ReturnType<typeof React.useRef<number>>;
-  isFinishingRecordingRef: ReturnType<typeof React.useRef<boolean>>;
-  silenceTimerRef: ReturnType<typeof React.useRef<number>>;
-  animFrameRef: ReturnType<typeof React.useRef<number | null>>;
-  audioContextRef: ReturnType<typeof React.useRef<AudioContext | null>>;
-  analyserRef: ReturnType<typeof React.useRef<AnalyserNode | null>>;
-  setMicAudioLevel: (level: number) => void;
-  onFinishRecording: () => void;
-}
-
-export interface SimulationFallbackParams {
-  sessionId: number;
-  recordingSessionIdRef: ReturnType<typeof React.useRef<number>>;
-  isFinishingRecordingRef: ReturnType<typeof React.useRef<boolean>>;
-  simIntervalRef: ReturnType<typeof React.useRef<ReturnType<typeof setInterval> | null>>;
-  setMicAudioLevel: (level: number) => void;
 }
 
 export interface LevelPreparationParams {
@@ -110,40 +78,10 @@ export interface SkipLevelFlowParams {
 }
 
 export interface BackToDashboardFlowParams {
-  courseData: CourseData;
   setOverlayState: (state: OverlayState) => void;
-  lastLoadedLevelIdRef: ReturnType<typeof React.useRef<number | null>>;
-  setCourseData: (course: CourseData) => void;
-  setAttemptsCount: (attempts: number) => void;
-  triggerNextLevel: () => void;
-  prepareAndLoadLevel: (level: GameContent) => void;
-}
-
-/* ========================================================================= */
-/* GROUP 1: EVALUATION & TIMING HELPERS                                      */
-/* ========================================================================= */
-
-/**
- * Calculates effective recording duration in seconds based on Developer Feature setting.
- */
-export function calculateEffectiveRecordingTime(
-  recordingPeriod: RecordingPeriodOption,
-  defaultMaxTime: number
-): number {
-  if (recordingPeriod === '1s') return 1;
-  if (recordingPeriod === '3s') return 3;
-  return defaultMaxTime;
-}
-
-/**
- * Computes pass/fail speech assessment based on Developer Feature speech evaluation settings.
- */
-export function evaluateSpeechScore(speechEvaluation: SpeechEvaluationOption): boolean {
-  if (speechEvaluation === 'always_right') return true;
-  if (speechEvaluation === 'always_wrong') return false;
-  // Default: Alternates or evaluates simulated score >= 60%
-  const simulatedScore = Math.random() > 0.35 ? 85 : 45;
-  return simulatedScore >= 60;
+  stopMicrophone: () => void;
+  clearHintTimer: () => void;
+  navigate: (to: string) => void;
 }
 
 /* ========================================================================= */
@@ -156,7 +94,7 @@ export function evaluateSpeechScore(speechEvaluation: SpeechEvaluationOption): b
  */
 export function executeVideoCompleteHelper(params: VideoCompleteParams): void {
   const {
-    answer,
+    sentence,
     clearHintTimer,
     setIsKaraokeHighlighted,
     isPlayingSpeechRef,
@@ -167,9 +105,9 @@ export function executeVideoCompleteHelper(params: VideoCompleteParams): void {
   if (isPlayingSpeechRef.current) return;
   isPlayingSpeechRef.current = true;
 
-  // Speak target answer with yellow karaoke highlight
+  // Speak target sentence with yellow karaoke highlight
   setIsKaraokeHighlighted(true);
-  speakTherapyWord(answer, () => {
+  speakTherapyWord(sentence, () => {
     isPlayingSpeechRef.current = false;
     // Audio complete: remove highlight & auto change to Idle when the hint is done
     setIsKaraokeHighlighted(false);
@@ -196,8 +134,8 @@ export function executeStartHintSequence(params: StartHintSequenceParams): void 
   setHintProgress(0);
   setHintTimeElapsed(0);
 
-  // If video_link is undefined, ItemSplashCard calls onVideoComplete directly
-  if (!level.video_link) {
+  // If video_url is null or empty, ItemSplashCard calls onVideoComplete directly
+  if (!level.video_url) {
     return;
   }
 
@@ -215,132 +153,6 @@ export function executeStartHintSequence(params: StartHintSequenceParams): void 
       onVideoComplete();
     }
   }, stepMs);
-}
-
-/* ========================================================================= */
-/* GROUP 3: AUDIO & MICROPHONE LIFECYCLE CALLBACKS                           */
-/* ========================================================================= */
-
-/**
- * Stops and tears down active Web Audio analyzers, media streams, and timers.
- */
-export function stopMicrophoneHelper(params: MicrophoneTeardownParams): void {
-  const {
-    animFrameRef,
-    mediaStreamRef,
-    audioContextRef,
-    recordingTimerRef,
-    simIntervalRef,
-    setMicAudioLevel
-  } = params;
-
-  if (animFrameRef.current) {
-    cancelAnimationFrame(animFrameRef.current);
-    animFrameRef.current = null;
-  }
-  if (mediaStreamRef.current) {
-    mediaStreamRef.current.getTracks().forEach((track) => track.stop());
-    mediaStreamRef.current = null;
-  }
-  if (audioContextRef.current && audioContextRef.current.state !== 'closed') {
-    audioContextRef.current.close().catch(() => {});
-    audioContextRef.current = null;
-  }
-  if (recordingTimerRef.current) {
-    clearInterval(recordingTimerRef.current);
-    recordingTimerRef.current = null;
-  }
-  if (simIntervalRef.current) {
-    clearInterval(simIntervalRef.current);
-    simIntervalRef.current = null;
-  }
-  setMicAudioLevel(0);
-}
-
-/**
- * Initializes Web Audio API AnalyserNode, calculates normalized volume, and monitors VAD silence.
- */
-export function startMicrophoneAudioAnalysis(params: StartAudioAnalysisParams): void {
-  const {
-    stream,
-    sessionId,
-    effectiveDuration,
-    recordingSessionIdRef,
-    isFinishingRecordingRef,
-    silenceTimerRef,
-    animFrameRef,
-    audioContextRef,
-    analyserRef,
-    setMicAudioLevel,
-    onFinishRecording
-  } = params;
-
-  const AudioCtxClass =
-    window.AudioContext ||
-    (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-  const ctx = new AudioCtxClass();
-  audioContextRef.current = ctx;
-
-  const analyser = ctx.createAnalyser();
-  analyser.fftSize = 256;
-  analyserRef.current = analyser;
-
-  const source = ctx.createMediaStreamSource(stream);
-  source.connect(analyser);
-
-  const dataArray = new Uint8Array(analyser.frequencyBinCount);
-
-  const updateAudio = () => {
-    if (recordingSessionIdRef.current !== sessionId || isFinishingRecordingRef.current) return;
-    if (!analyserRef.current) return;
-    analyserRef.current.getByteFrequencyData(dataArray);
-
-    let sum = 0;
-    for (let i = 0; i < dataArray.length; i++) {
-      sum += dataArray[i];
-    }
-    const avg = sum / dataArray.length;
-    const normalized = Math.min(1, avg / 128);
-    setMicAudioLevel(normalized);
-
-    // Voice Activity Detection (VAD) silence counter
-    if (normalized < 0.08) {
-      silenceTimerRef.current = (silenceTimerRef.current ?? 0) + 0.016;
-    } else {
-      silenceTimerRef.current = 0;
-    }
-
-    // Auto-stop if 3.0 consecutive seconds of silence detected (or silence exceeds duration)
-    if ((silenceTimerRef.current ?? 0) >= Math.min(3.0, effectiveDuration)) {
-      onFinishRecording();
-      return;
-    }
-
-    animFrameRef.current = requestAnimationFrame(updateAudio);
-  };
-
-  animFrameRef.current = requestAnimationFrame(updateAudio);
-}
-
-/**
- * Graceful fallback audio simulation when browser microphone is blocked or unavailable.
- */
-export function startMicrophoneSimulationFallback(params: SimulationFallbackParams): void {
-  const {
-    sessionId,
-    recordingSessionIdRef,
-    isFinishingRecordingRef,
-    simIntervalRef,
-    setMicAudioLevel
-  } = params;
-
-  let tick = 0;
-  simIntervalRef.current = setInterval(() => {
-    if (recordingSessionIdRef.current !== sessionId || isFinishingRecordingRef.current) return;
-    tick++;
-    const simulatedLevel = 0.2 + Math.abs(Math.sin(tick * 0.4)) * 0.6;
-    setMicAudioLevel(simulatedLevel);
-  }, 100);
 }
 
 /* ========================================================================= */
@@ -370,7 +182,7 @@ export async function executeLevelPreparationLoading(params: LevelPreparationPar
   // Trigger UniversalLoadingPanel during Preparing
   await runUniversalLoading({
     title: 'Preparing Mission...',
-    subtitle: `Fetching speech challenges for "${level.answer}"`,
+    subtitle: `Fetching speech challenges for "${level.sentence}"`,
     mascotIcon: '🐿️',
     enableSound: false,
     checkpoints: [
@@ -438,7 +250,18 @@ export function executeNextLevelHelper(params: NextLevelFlowParams): void {
     courseData.advance();
     const nextLevel = courseData.getCurrentLevel();
     lastLoadedLevelIdRef.current = nextLevel.id;
-    setCourseData(new CourseData([...courseData.levels], courseData.current_progress));
+    setCourseData(
+      new CourseData(
+        [...courseData.levels],
+        courseData.current_progress,
+        courseData.id,
+        courseData.child_id,
+        courseData.ref_game_id,
+        courseData.ref_category_id,
+        courseData.progress,
+        courseData.game_content_ids
+      )
+    );
     setAttemptsCount(0);
     // From Evaluating: User Trigger "Next level" -> transitions to Preparing
     triggerNextLevel();
@@ -471,7 +294,18 @@ export function executeSkipLevelHelper(params: SkipLevelFlowParams): void {
   courseData.advance();
   const nextLevel = courseData.getCurrentLevel();
   lastLoadedLevelIdRef.current = nextLevel.id;
-  setCourseData(new CourseData([...courseData.levels], courseData.current_progress));
+  setCourseData(
+    new CourseData(
+      [...courseData.levels],
+      courseData.current_progress,
+      courseData.id,
+      courseData.child_id,
+      courseData.ref_game_id,
+      courseData.ref_category_id,
+      courseData.progress,
+      courseData.game_content_ids
+    )
+  );
   setAttemptsCount(0);
   // From Idle: User Trigger "Skip" -> transitions to Preparing
   triggerSkip();
@@ -479,25 +313,13 @@ export function executeSkipLevelHelper(params: SkipLevelFlowParams): void {
 }
 
 /**
- * Handles restarting course from the beginning and resetting progress.
+ * Handles tearing down audio/timers and navigating back to `/dashboard`.
  */
 export function executeBackToDashboardHelper(params: BackToDashboardFlowParams): void {
-  const {
-    courseData,
-    setOverlayState,
-    lastLoadedLevelIdRef,
-    setCourseData,
-    setAttemptsCount,
-    triggerNextLevel,
-    prepareAndLoadLevel
-  } = params;
+  const { setOverlayState, stopMicrophone, clearHintTimer, navigate } = params;
 
+  stopMicrophone();
+  clearHintTimer();
   setOverlayState('none');
-  courseData.reset();
-  const firstLevel = courseData.levels[0];
-  lastLoadedLevelIdRef.current = firstLevel.id;
-  setCourseData(new CourseData([...courseData.levels], 0));
-  setAttemptsCount(0);
-  triggerNextLevel();
-  prepareAndLoadLevel(firstLevel);
+  navigate('/dashboard');
 }

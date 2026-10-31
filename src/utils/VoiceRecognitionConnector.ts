@@ -1,7 +1,8 @@
-import React from 'react';
+import type React from 'react';
 import type { SpeechEvaluationOption } from '../components/ingame_components/sub_components/DeveloperFeature';
 import { runUniversalLoading } from '../components/ingame_components/sub_components/UniversalLoadingPanel';
-import { evaluateSpeechScore, type OverlayState } from './CallbackHelper';
+import { type OverlayState } from './CallbackHelper';
+import { evaluateSpeechScore } from './EvaluationRules';
 import { playCelebrationFanfare, playGentleRetrySound } from './SoundEffects';
 
 export interface VoiceEvaluationParams {
@@ -9,8 +10,11 @@ export interface VoiceEvaluationParams {
   stopMicrophone: () => void;
   isFinishingRecordingRef: ReturnType<typeof React.useRef<boolean>>;
   recordingSessionIdRef: ReturnType<typeof React.useRef<number>>;
+  recordedAudioBlobRef?: ReturnType<typeof React.useRef<Blob | null>>;
   onRecordingFinished: () => void;
   setOverlayState: (state: OverlayState) => void;
+  onLevelCompleted?: () => Promise<void>;
+  onSubmissionFailed?: () => void;
 }
 
 export type VoiceProcessingDelegate = (params: VoiceEvaluationParams) => Promise<void>;
@@ -25,7 +29,8 @@ export class NotImplementedException extends Error {
 
 /**
  * Local voice recognition & evaluation flow (stops mic, transitions to Evaluating,
- * runs UniversalLoadingPanel checkpoints, evaluates score, and triggers result overlay).
+ * runs UniversalLoadingPanel checkpoints, evaluates score, awaits backend result submission
+ * on pass, and triggers result overlay).
  */
 export async function localVoiceProcessing(params: VoiceEvaluationParams): Promise<void> {
   const {
@@ -34,7 +39,9 @@ export async function localVoiceProcessing(params: VoiceEvaluationParams): Promi
     isFinishingRecordingRef,
     recordingSessionIdRef,
     onRecordingFinished,
-    setOverlayState
+    setOverlayState,
+    onLevelCompleted,
+    onSubmissionFailed
   } = params;
 
   // Concurrency guard: avoid re-entry if already finishing
@@ -71,11 +78,20 @@ export async function localVoiceProcessing(params: VoiceEvaluationParams): Promi
   const isPass = evaluateSpeechScore(speechEvaluation);
 
   if (isPass) {
-    // High Score (Pass / Excellence)
+    // High Score (Pass / Excellence): await backend PATCH before showing result overlay
+    if (onLevelCompleted) {
+      try {
+        await onLevelCompleted();
+      } catch {
+        // Block transitioning to the result overlay if the PATCH request fails
+        onSubmissionFailed?.();
+        return;
+      }
+    }
     playCelebrationFanfare();
     setOverlayState('flashcard_complete_menu');
   } else {
-    // Low Score (Try Again)
+    // Low Score (Try Again): do not PATCH since backend only accepts "completed" | "skipped"
     playGentleRetrySound();
     setOverlayState('flashcard_retry');
   }

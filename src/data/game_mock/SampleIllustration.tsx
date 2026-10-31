@@ -9,97 +9,97 @@ import React from 'react';
 /* 1. LEVEL FLASHCARD & MASCOT VECTOR ILLUSTRATIONS                          */
 /* ========================================================================= */
 
-export const AppleIllustration: React.FC<{ className?: string }> = ({ className = 'w-72 h-72' }) => (
-  <div className={`relative flex items-center justify-center ${className}`}>
-    <div className="absolute inset-0 bg-[#e11d48]/20 rounded-full blur-3xl pointer-events-none anim-apple-glow" />
-    <svg className="w-full h-full drop-shadow-[0_18px_24px_rgba(225,29,72,0.22)]" fill="none" viewBox="0 0 240 240" xmlns="http://www.w3.org/2000/svg">
-      {/* Leaf */}
-      <path d="M125 50C122 28 138 12 156 8C157 24 146 41 125 50Z" fill="#10B981" />
-      <path d="M132 38C140 28 148 20 156 8" stroke="#006C49" strokeLinecap="round" strokeWidth="2.5" />
-      {/* Stem */}
-      <path d="M120 72C118 44 127 24 140 16" stroke="#684000" strokeLinecap="round" strokeWidth="7" />
-      {/* Apple Body */}
-      <path
-        d="M120 74C108 52 80 58 64 74C44 94 42 130 48 158C56 194 82 220 114 222C120 222.4 122 217 126 217C130 217 132 222.4 138 222C170 220 196 194 204 158C210 130 208 94 188 74C172 58 144 52 132 74C126 82 122 82 120 74Z"
-        fill="#E11D48"
-      />
-      {/* Highlight Crescent */}
-      <path d="M76 88C62 104 60 132 64 152C66 160 70 166 73 164C75 162 72 150 74 136C76 114 86 96 98 88C103 84 94 82 76 88Z" fill="#FFA5B5" opacity="0.65" />
-      {/* Soft Shine Dots */}
-      <circle cx="164" cy="116" fill="#FFFFFF" opacity="0.85" r="7" />
-      <circle cx="173" cy="130" fill="#FFFFFF" opacity="0.75" r="3.5" />
-    </svg>
-  </div>
-);
+// export const AppleIllustration: React.FC<{ className?: string }> = ({ className = 'w-72 h-72' }) => (
+//   <div className={`relative flex items-center justify-center ${className}`}>
+//     <div className="absolute inset-0 bg-[#e11d48]/20 rounded-full blur-3xl pointer-events-none anim-apple-glow" />
+//     <svg className="w-full h-full drop-shadow-[0_18px_24px_rgba(225,29,72,0.22)]" fill="none" viewBox="0 0 240 240" xmlns="http://www.w3.org/2000/svg">
+//       {/* Leaf */}
+//       <path d="M125 50C122 28 138 12 156 8C157 24 146 41 125 50Z" fill="#10B981" />
+//       <path d="M132 38C140 28 148 20 156 8" stroke="#006C49" strokeLinecap="round" strokeWidth="2.5" />
+//       {/* Stem */}
+//       <path d="M120 72C118 44 127 24 140 16" stroke="#684000" strokeLinecap="round" strokeWidth="7" />
+//       {/* Apple Body */}
+//       <path
+//         d="M120 74C108 52 80 58 64 74C44 94 42 130 48 158C56 194 82 220 114 222C120 222.4 122 217 126 217C130 217 132 222.4 138 222C170 220 196 194 204 158C210 130 208 94 188 74C172 58 144 52 132 74C126 82 122 82 120 74Z"
+//         fill="#E11D48"
+//       />
+//       {/* Highlight Crescent */}
+//       <path d="M76 88C62 104 60 132 64 152C66 160 70 166 73 164C75 162 72 150 74 136C76 114 86 96 98 88C103 84 94 82 76 88Z" fill="#FFA5B5" opacity="0.65" />
+//       {/* Soft Shine Dots */}
+//       <circle cx="164" cy="116" fill="#FFFFFF" opacity="0.85" r="7" />
+//       <circle cx="173" cy="130" fill="#FFFFFF" opacity="0.75" r="3.5" />
+//     </svg>
+//   </div>
+// );
 
-export const BananaIllustration: React.FC<{ className?: string }> = ({ className = 'w-72 h-72' }) => (
-  <div className={`relative flex items-center justify-center ${className}`}>
-    <div className="absolute inset-0 bg-[#f59e0b]/20 rounded-full blur-3xl pointer-events-none" />
-    <svg className="w-full h-full drop-shadow-[0_18px_24px_rgba(245,158,11,0.25)]" fill="none" viewBox="0 0 240 240" xmlns="http://www.w3.org/2000/svg">
-      <path d="M40 160C50 190 120 215 175 185C195 174 210 145 205 105C202 85 190 60 178 50C170 42 160 48 165 60C175 85 180 120 155 150C125 185 75 170 55 145C45 132 35 145 40 160Z" fill="#FBBF24" />
-      <path d="M178 50C182 38 185 24 190 18C194 14 200 16 198 22C195 32 192 42 188 52" stroke="#78350F" strokeWidth="6" strokeLinecap="round" />
-      <path d="M40 160C36 166 32 172 28 178" stroke="#78350F" strokeWidth="6" strokeLinecap="round" />
-      <path d="M70 145C100 170 145 160 168 135" stroke="#FDE68A" strokeWidth="5" strokeLinecap="round" opacity="0.7" />
-      <circle cx="150" cy="110" fill="#FFFFFF" opacity="0.6" r="6" />
-    </svg>
-  </div>
-);
+// export const BananaIllustration: React.FC<{ className?: string }> = ({ className = 'w-72 h-72' }) => (
+//   <div className={`relative flex items-center justify-center ${className}`}>
+//     <div className="absolute inset-0 bg-[#f59e0b]/20 rounded-full blur-3xl pointer-events-none" />
+//     <svg className="w-full h-full drop-shadow-[0_18px_24px_rgba(245,158,11,0.25)]" fill="none" viewBox="0 0 240 240" xmlns="http://www.w3.org/2000/svg">
+//       <path d="M40 160C50 190 120 215 175 185C195 174 210 145 205 105C202 85 190 60 178 50C170 42 160 48 165 60C175 85 180 120 155 150C125 185 75 170 55 145C45 132 35 145 40 160Z" fill="#FBBF24" />
+//       <path d="M178 50C182 38 185 24 190 18C194 14 200 16 198 22C195 32 192 42 188 52" stroke="#78350F" strokeWidth="6" strokeLinecap="round" />
+//       <path d="M40 160C36 166 32 172 28 178" stroke="#78350F" strokeWidth="6" strokeLinecap="round" />
+//       <path d="M70 145C100 170 145 160 168 135" stroke="#FDE68A" strokeWidth="5" strokeLinecap="round" opacity="0.7" />
+//       <circle cx="150" cy="110" fill="#FFFFFF" opacity="0.6" r="6" />
+//     </svg>
+//   </div>
+// );
 
-export const StarIllustration: React.FC<{ className?: string }> = ({ className = 'w-72 h-72' }) => (
-  <div className={`relative flex items-center justify-center ${className}`}>
-    <div className="absolute inset-0 bg-[#fbbf24]/30 rounded-full blur-3xl pointer-events-none" />
-    <svg className="w-full h-full drop-shadow-[0_18px_28px_rgba(251,191,36,0.35)]" fill="none" viewBox="0 0 240 240" xmlns="http://www.w3.org/2000/svg">
-      <polygon
-        points="120,20 148,82 216,88 164,134 180,202 120,166 60,202 76,134 24,88 92,82"
-        fill="url(#starGrad)"
-      />
-      {/* Cute Star Face */}
-      <circle cx="102" cy="118" fill="#78350F" r="6" />
-      <circle cx="138" cy="118" fill="#78350F" r="6" />
-      <circle cx="104" cy="116" fill="#FFFFFF" r="2" />
-      <circle cx="140" cy="116" fill="#FFFFFF" r="2" />
-      {/* Rosy Cheeks */}
-      <ellipse cx="90" cy="126" rx="6" ry="4" fill="#F87171" opacity="0.7" />
-      <ellipse cx="150" cy="126" rx="6" ry="4" fill="#F87171" opacity="0.7" />
-      {/* Big Smile */}
-      <path d="M112 128C116 136 124 136 128 128" stroke="#78350F" strokeWidth="4" strokeLinecap="round" />
-      <defs>
-        <linearGradient id="starGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#FDE68A" />
-          <stop offset="50%" stopColor="#F59E0B" />
-          <stop offset="100%" stopColor="#D97706" />
-        </linearGradient>
-      </defs>
-    </svg>
-  </div>
-);
+// export const StarIllustration: React.FC<{ className?: string }> = ({ className = 'w-72 h-72' }) => (
+//   <div className={`relative flex items-center justify-center ${className}`}>
+//     <div className="absolute inset-0 bg-[#fbbf24]/30 rounded-full blur-3xl pointer-events-none" />
+//     <svg className="w-full h-full drop-shadow-[0_18px_28px_rgba(251,191,36,0.35)]" fill="none" viewBox="0 0 240 240" xmlns="http://www.w3.org/2000/svg">
+//       <polygon
+//         points="120,20 148,82 216,88 164,134 180,202 120,166 60,202 76,134 24,88 92,82"
+//         fill="url(#starGrad)"
+//       />
+//       {/* Cute Star Face */}
+//       <circle cx="102" cy="118" fill="#78350F" r="6" />
+//       <circle cx="138" cy="118" fill="#78350F" r="6" />
+//       <circle cx="104" cy="116" fill="#FFFFFF" r="2" />
+//       <circle cx="140" cy="116" fill="#FFFFFF" r="2" />
+//       {/* Rosy Cheeks */}
+//       <ellipse cx="90" cy="126" rx="6" ry="4" fill="#F87171" opacity="0.7" />
+//       <ellipse cx="150" cy="126" rx="6" ry="4" fill="#F87171" opacity="0.7" />
+//       {/* Big Smile */}
+//       <path d="M112 128C116 136 124 136 128 128" stroke="#78350F" strokeWidth="4" strokeLinecap="round" />
+//       <defs>
+//         <linearGradient id="starGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+//           <stop offset="0%" stopColor="#FDE68A" />
+//           <stop offset="50%" stopColor="#F59E0B" />
+//           <stop offset="100%" stopColor="#D97706" />
+//         </linearGradient>
+//       </defs>
+//     </svg>
+//   </div>
+// );
 
-export const PuppyIllustration: React.FC<{ className?: string }> = ({ className = 'w-72 h-72' }) => (
-  <div className={`relative flex items-center justify-center ${className}`}>
-    <div className="absolute inset-0 bg-[#ea580c]/15 rounded-full blur-3xl pointer-events-none" />
-    <svg className="w-full h-full drop-shadow-[0_18px_24px_rgba(234,88,12,0.22)]" fill="none" viewBox="0 0 240 240" xmlns="http://www.w3.org/2000/svg">
-      {/* Ears */}
-      <ellipse cx="60" cy="110" rx="24" ry="44" fill="#9A3412" transform="rotate(-15 60 110)" />
-      <ellipse cx="180" cy="110" rx="24" ry="44" fill="#9A3412" transform="rotate(15 180 110)" />
-      {/* Head */}
-      <circle cx="120" cy="120" r="68" fill="#FDBA74" />
-      {/* Snout */}
-      <ellipse cx="120" cy="138" rx="34" ry="24" fill="#FFEDD5" />
-      {/* Nose */}
-      <ellipse cx="120" cy="128" rx="10" ry="7" fill="#431407" />
-      {/* Smile */}
-      <path d="M112 140C116 148 124 148 128 140" stroke="#431407" strokeWidth="3" strokeLinecap="round" />
-      {/* Eyes */}
-      <circle cx="96" cy="108" r="8" fill="#431407" />
-      <circle cx="144" cy="108" r="8" fill="#431407" />
-      <circle cx="94" cy="105" r="3" fill="#FFFFFF" />
-      <circle cx="142" cy="105" r="3" fill="#FFFFFF" />
-      {/* Rosy cheeks */}
-      <circle cx="82" cy="128" r="7" fill="#F87171" opacity="0.6" />
-      <circle cx="158" cy="128" r="7" fill="#F87171" opacity="0.6" />
-    </svg>
-  </div>
-);
+// export const PuppyIllustration: React.FC<{ className?: string }> = ({ className = 'w-72 h-72' }) => (
+//   <div className={`relative flex items-center justify-center ${className}`}>
+//     <div className="absolute inset-0 bg-[#ea580c]/15 rounded-full blur-3xl pointer-events-none" />
+//     <svg className="w-full h-full drop-shadow-[0_18px_24px_rgba(234,88,12,0.22)]" fill="none" viewBox="0 0 240 240" xmlns="http://www.w3.org/2000/svg">
+//       {/* Ears */}
+//       <ellipse cx="60" cy="110" rx="24" ry="44" fill="#9A3412" transform="rotate(-15 60 110)" />
+//       <ellipse cx="180" cy="110" rx="24" ry="44" fill="#9A3412" transform="rotate(15 180 110)" />
+//       {/* Head */}
+//       <circle cx="120" cy="120" r="68" fill="#FDBA74" />
+//       {/* Snout */}
+//       <ellipse cx="120" cy="138" rx="34" ry="24" fill="#FFEDD5" />
+//       {/* Nose */}
+//       <ellipse cx="120" cy="128" rx="10" ry="7" fill="#431407" />
+//       {/* Smile */}
+//       <path d="M112 140C116 148 124 148 128 140" stroke="#431407" strokeWidth="3" strokeLinecap="round" />
+//       {/* Eyes */}
+//       <circle cx="96" cy="108" r="8" fill="#431407" />
+//       <circle cx="144" cy="108" r="8" fill="#431407" />
+//       <circle cx="94" cy="105" r="3" fill="#FFFFFF" />
+//       <circle cx="142" cy="105" r="3" fill="#FFFFFF" />
+//       {/* Rosy cheeks */}
+//       <circle cx="82" cy="128" r="7" fill="#F87171" opacity="0.6" />
+//       <circle cx="158" cy="128" r="7" fill="#F87171" opacity="0.6" />
+//     </svg>
+//   </div>
+// );
 
 export const SquirrelMascotSvg: React.FC<{ className?: string }> = ({ className = 'w-16 h-16' }) => (
   <svg className={className} fill="none" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
@@ -139,19 +139,19 @@ export const SquirrelMascotSvg: React.FC<{ className?: string }> = ({ className 
   </svg>
 );
 
-export const LevelIllustrationPicker: React.FC<{ imageName: string; className?: string }> = ({ imageName, className }) => {
-  switch (imageName.toLowerCase()) {
-    case 'banana':
-      return <BananaIllustration className={className} />;
-    case 'star':
-      return <StarIllustration className={className} />;
-    case 'puppy':
-      return <PuppyIllustration className={className} />;
-    case 'apple':
-    default:
-      return <AppleIllustration className={className} />;
-  }
-};
+// export const LevelIllustrationPicker: React.FC<{ imageName: string; className?: string }> = ({ imageName, className }) => {
+//   switch (imageName.toLowerCase()) {
+//     case 'banana':
+//       return <BananaIllustration className={className} />;
+//     case 'star':
+//       return <StarIllustration className={className} />;
+//     case 'puppy':
+//       return <PuppyIllustration className={className} />;
+//     case 'apple':
+//     default:
+//       return <AppleIllustration className={className} />;
+//   }
+// };
 
 /* ========================================================================= */
 /* 2. REWARD, OVERLAY & STAGE VECTOR GRAPHICS                                */
