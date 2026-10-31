@@ -14,7 +14,7 @@ from app.models.games.GameModel import GameProgress
 # =============================================================================
 
 router = APIRouter(
-    prefix="/games/progress",
+    prefix="/api/games/progress",
     tags=["Handle Game session's Completion"], 
 )
 DbSessionDep = Annotated[Session, Depends(get_db)]

@@ -13,7 +13,7 @@ from app.models.games.GameContentModel import GameContent
 
 # app = FastAPI(title="voAIce Game Backend", version="1.0.0")
 router = APIRouter(
-    prefix="/games/completion",
+    prefix="/api/games/completion",
     tags=["Handle Game Progress and Completion"],  # Groups these routes together in Swagger UI
 )
 DbSessionDep = Annotated[Session, Depends(get_db)]
