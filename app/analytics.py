@@ -103,7 +103,7 @@ SUMMARY_QUERY = text(
 SODA_QUERY = text(
     """
     SELECT
-        AVG(completion.avg_subtitution) AS substitution,
+        AVG(completion.avg_substitution) AS substitution,
         AVG(completion.avg_omission) AS omission,
         AVG(completion.avg_distortion) AS distortion,
         AVG(completion.avg_addition) AS addition
