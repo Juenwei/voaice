@@ -15,7 +15,7 @@ from app.components.games.enums.GameStatus import GameContentStatus
 
 # app = FastAPI(title="voAIce Game Backend", version="1.0.0")
 router = APIRouter(
-    prefix="/api/games/metadata",
+    prefix="/api/games",
     tags=["Handle Game session's Content"],  # Groups these routes together in Swagger UI
 )
 

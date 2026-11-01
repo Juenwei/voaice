@@ -37,14 +37,6 @@ class ContentsWordResponse(BaseModel):
     phonemes: list[ContentsWord_PhonemesResponse] = []
     model_config = ConfigDict(from_attributes=True)
 
-# Optional Request Schema: For updating a word's SODA result when child speaks
-class ContentsWordSodaUpdate(BaseModel):
-    substitution: SodaErrorDetail = Field(default_factory=SodaErrorDetail)
-    addition: SodaErrorDetail = Field(default_factory=SodaErrorDetail)
-    distortion: SodaErrorDetail = Field(default_factory=SodaErrorDetail)
-    omission: SodaErrorDetail = Field(default_factory=SodaErrorDetail)
-    score: int = Field(..., ge=0, le=100)
-
 #GameContentRead
 class GameContentResponse(BaseModel): 
     id : int
@@ -101,27 +93,6 @@ class GameStartResponse(BaseModel):
 
     model_config = ConfigDict(from_attributes=True)
 
-#RefGameRead
-class RefGameResponse(BaseModel):
-    id: int
-    name: str
-    description: str | None = None
-    questions: dict[str, Any] | list[Any]
-    created_at: datetime | None = None
-
-    model_config = ConfigDict(from_attributes=True)
-
-class GameResumeResponse(BaseModel):
-    id: int
-    child_id: int
-    ref_game_id: int | None = None
-    ref_category_id: int | None = None
-    created_at: datetime | None = None
-    resume_game_content_id: int
-    progress: GameProgressResponse
-
-    model_config = ConfigDict(from_attributes=True)
-
 class GameCompletionResponse(BaseModel):
     id: int
     game_progress_id: int
@@ -135,7 +106,6 @@ class GameCompletionResponse(BaseModel):
 
     model_config = ConfigDict(from_attributes=True)
 
-
 class GameListOverviewResponse(BaseModel):
     game_id: int
     child_id: int
@@ -145,3 +115,24 @@ class GameListOverviewResponse(BaseModel):
     progress_id: int
     progress_status: str
     game_at: datetime | None = None
+
+
+
+#RefGameRead
+# class RefGameResponse(BaseModel):
+#     id: int
+#     name: str
+#     description: str | None = None
+#     questions: dict[str, Any] | list[Any]
+#     created_at: datetime | None = None
+
+#     model_config = ConfigDict(from_attributes=True)
+
+
+# Optional Request Schema: For updating a word's SODA result when child speaks
+# class ContentsWordSodaUpdate(BaseModel):
+#     substitution: SodaErrorDetail = Field(default_factory=SodaErrorDetail)
+#     addition: SodaErrorDetail = Field(default_factory=SodaErrorDetail)
+#     distortion: SodaErrorDetail = Field(default_factory=SodaErrorDetail)
+#     omission: SodaErrorDetail = Field(default_factory=SodaErrorDetail)
+#     score: int = Field(..., ge=0, le=100)
