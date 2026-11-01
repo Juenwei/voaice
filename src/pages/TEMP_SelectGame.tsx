@@ -5,19 +5,51 @@
 
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import axios from 'axios';
 import { initialChildUser } from '../data/game_mock/MockData';
-import { resumeGame } from '../services/gameApi';
+import { apiClient } from '../services/gameApi';
 import type { GameProgress, GameStartRequest, GameStartResponse } from '../types/GameModels';
 
 export type GameLauncherNavigationState =
   | ({
       mode: 'start';
+      initialSessionResponse?: GameStartResponse;
     } & GameStartRequest)
   | {
       mode: 'resume';
       game_id: number;
       initialSessionResponse?: GameStartResponse;
     };
+
+/**
+ * Checks whether the server HTTP status code is in the 200s range (HTTP 200 to 208).
+ */
+function isHttp200Range(status: number | undefined | null): boolean {
+  return typeof status === 'number' && status >= 200 && status <= 208;
+}
+
+/**
+ * Extracts a descriptive error message from the response data when status is not 200-208.
+ */
+function getErrorMessageFromData(status: number, data: unknown): string {
+  if (data && typeof data === 'object') {
+    const raw = data as Record<string, unknown>;
+    if (typeof raw.detail === 'string' && raw.detail.trim()) {
+      return `[HTTP ${status}] ${raw.detail}`;
+    }
+    if (Array.isArray(raw.detail) && raw.detail.length > 0) {
+      const messages = (raw.detail as Array<{ loc?: Array<string | number>; msg?: string }>).map((item) => {
+        const loc = item.loc ? item.loc.join('.') : '';
+        return loc ? `${loc}: ${item.msg}` : item.msg;
+      });
+      return `Validation Error (HTTP ${status}): ${messages.join('; ')}`;
+    }
+    if (typeof raw.message === 'string' && raw.message.trim()) {
+      return `[HTTP ${status}] ${raw.message}`;
+    }
+  }
+  return `Request failed with HTTP status ${status} (expected 200 to 208).`;
+}
 
 /**
  * Checks whether the returned `GameStartResponse` (and its `GameProgress`) has `status === "completed"`.
@@ -57,6 +89,8 @@ export default function TEMP_SelectGame() {
     ref_category?: string;
     ref_game_id?: string;
   }>({});
+  const [startGameError, setStartGameError] = useState<string | undefined>(undefined);
+  const [isStartingGame, setIsStartingGame] = useState<boolean>(false);
 
   // Section 2: Resume Game input (game_id: int)
   const [gameIdInput, setGameIdInput] = useState<string>('1');
@@ -75,7 +109,7 @@ export default function TEMP_SelectGame() {
     return undefined;
   };
 
-  const handleStartGameSubmit = (e: React.SubmitEvent<HTMLFormElement>) => {
+  const handleStartGameSubmit = async (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
 
     const categoryErr = validateIntField(refCategoryInput, 'ref_category');
@@ -92,26 +126,75 @@ export default function TEMP_SelectGame() {
     const parsedCategory = parseInt(refCategoryInput.trim(), 10);
     const parsedGameId = parseInt(refGameIdInput.trim(), 10);
 
-    // Map directly to GameStartRequest with child_id from mock data (1)
     const startRequestPayload: GameStartRequest = {
       ref_game_id: parsedGameId,
       child_id: childId,
       ref_category: parsedCategory
     };
 
-    const navState: GameLauncherNavigationState = {
-      mode: 'start',
-      ...startRequestPayload
-    };
+    setStartGameError(undefined);
+    setIsStartingGame(true);
 
-    const search = new URLSearchParams({
-      mode: 'start',
-      ref_game_id: String(startRequestPayload.ref_game_id),
-      ref_category: String(startRequestPayload.ref_category),
-      child_id: String(startRequestPayload.child_id)
-    }).toString();
+    const endpoint = '/api/games/start';
 
-    navigate(`/ingame?${search}`, { state: navState });
+    try {
+      console.log(`[TEMP_SelectGame] POST ${endpoint} payload:`, startRequestPayload);
+
+      const response = await apiClient.post<GameStartResponse>(endpoint, startRequestPayload, {
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        validateStatus: () => true
+      });
+
+      const httpStatus = response.status;
+
+      // Check if status is in HTTP 200 to 208 range
+      if (!isHttp200Range(httpStatus)) {
+        const errorMsg = getErrorMessageFromData(httpStatus, response.data);
+        console.error(`[TEMP_SelectGame] POST ${endpoint} failed with HTTP status ${httpStatus}:`, {
+          status: response.status,
+          statusText: response.statusText,
+          data: response.data
+        });
+        setStartGameError(errorMsg);
+        return; // Do NOT route to /ingame
+      }
+
+      console.log(`[TEMP_SelectGame] POST ${endpoint} success (HTTP ${httpStatus}):`, response.data);
+
+      const navState: GameLauncherNavigationState = {
+        mode: 'start',
+        ...startRequestPayload,
+        initialSessionResponse: response.data
+      };
+
+      const search = new URLSearchParams({
+        mode: 'start',
+        ref_game_id: String(startRequestPayload.ref_game_id),
+        ref_category: String(startRequestPayload.ref_category),
+        child_id: String(startRequestPayload.child_id)
+      }).toString();
+
+      navigate(`/ingame?${search}`, { state: navState });
+    } catch (error: unknown) {
+      const errStatus = axios.isAxiosError(error) ? error.response?.status : undefined;
+      const errData = axios.isAxiosError(error) ? error.response?.data : undefined;
+      console.error(`[TEMP_SelectGame] POST ${endpoint} error:`, {
+        status: errStatus,
+        error,
+        data: errData
+      });
+      const message =
+        errStatus !== undefined
+          ? getErrorMessageFromData(errStatus, errData)
+          : error instanceof Error
+          ? error.message
+          : 'Network error occurred while contacting game server.';
+      setStartGameError(message);
+    } finally {
+      setIsStartingGame(false);
+    }
   };
 
   const handleResumeGameSubmit = async (e: React.SubmitEvent<HTMLFormElement>) => {
@@ -127,22 +210,43 @@ export default function TEMP_SelectGame() {
     setResumeError(undefined);
     setIsCheckingResume(true);
 
+    const endpoint = `/api/games/${encodeURIComponent(parsedResumeGameId)}/resume`;
+
     try {
-      // Fetch Game and GameProgress via GET /api/games/{game_id}/resume (reusing GameStartResponse)
-      const sessionResponse = await resumeGame(parsedResumeGameId);
+      console.log(`[TEMP_SelectGame] GET ${endpoint} (game_id: ${parsedResumeGameId})`);
+
+      const response = await apiClient.get<GameStartResponse>(endpoint, {
+        validateStatus: () => true
+      });
+
+      const httpStatus = response.status;
+
+      // Check if status is in HTTP 200 to 208 range
+      if (!isHttp200Range(httpStatus)) {
+        const errorMsg = getErrorMessageFromData(httpStatus, response.data);
+        console.error(`[TEMP_SelectGame] GET ${endpoint} failed with HTTP status ${httpStatus}:`, {
+          status: response.status,
+          statusText: response.statusText,
+          data: response.data
+        });
+        setResumeError(errorMsg);
+        return; // Do NOT route to /ingame
+      }
 
       // Check if GameProgress status is "completed"; if so, do not navigate and show error
-      if (isGameSessionCompleted(sessionResponse)) {
-        setResumeError(
-          `Game session (game_id: ${parsedResumeGameId}) is already completed and cannot be resumed.`
-        );
-        return;
+      if (isGameSessionCompleted(response.data)) {
+        const completedMsg = `Game session (game_id: ${parsedResumeGameId}) is already completed and cannot be resumed.`;
+        console.error('[TEMP_SelectGame] Resume rejected: session is already completed:', response.data);
+        setResumeError(completedMsg);
+        return; // Do NOT route to /ingame
       }
+
+      console.log(`[TEMP_SelectGame] GET ${endpoint} success (HTTP ${httpStatus}):`, response.data);
 
       const navState: GameLauncherNavigationState = {
         mode: 'resume',
         game_id: parsedResumeGameId,
-        initialSessionResponse: sessionResponse
+        initialSessionResponse: response.data
       };
 
       const search = new URLSearchParams({
@@ -152,8 +256,17 @@ export default function TEMP_SelectGame() {
 
       navigate(`/ingame?${search}`, { state: navState });
     } catch (error: unknown) {
+      const errStatus = axios.isAxiosError(error) ? error.response?.status : undefined;
+      const errData = axios.isAxiosError(error) ? error.response?.data : undefined;
+      console.error(`[TEMP_SelectGame] GET ${endpoint} error:`, {
+        status: errStatus,
+        error,
+        data: errData
+      });
       const message =
-        error instanceof Error
+        errStatus !== undefined
+          ? getErrorMessageFromData(errStatus, errData)
+          : error instanceof Error
           ? error.message
           : `Failed to fetch game session (game_id: ${parsedResumeGameId}).`;
       setResumeError(message);
@@ -234,6 +347,9 @@ export default function TEMP_SelectGame() {
                       if (startErrors.ref_category) {
                         setStartErrors((prev) => ({ ...prev, ref_category: undefined }));
                       }
+                      if (startGameError) {
+                        setStartGameError(undefined);
+                      }
                     }}
                     onBlur={(e) => {
                       const err = validateIntField(e.target.value, 'ref_category');
@@ -279,6 +395,9 @@ export default function TEMP_SelectGame() {
                       if (startErrors.ref_game_id) {
                         setStartErrors((prev) => ({ ...prev, ref_game_id: undefined }));
                       }
+                      if (startGameError) {
+                        setStartGameError(undefined);
+                      }
                     }}
                     onBlur={(e) => {
                       const err = validateIntField(e.target.value, 'ref_game_id');
@@ -299,11 +418,22 @@ export default function TEMP_SelectGame() {
                 </div>
               </fieldset>
 
+              {startGameError && (
+                <div
+                  role="alert"
+                  className="p-3 bg-rose-50 border-2 border-rose-300 rounded-xl flex items-start gap-2.5 text-rose-700 text-xs sm:text-sm font-semibold animate-in fade-in duration-200"
+                >
+                  <span className="text-base leading-none">⚠️</span>
+                  <span className="flex-1">{startGameError}</span>
+                </div>
+              )}
+
               <button
                 type="submit"
-                className="w-full min-h-[48px] py-3.5 px-6 rounded-2xl bg-[#13ba82] hover:bg-[#0e9f6e] active:scale-98 text-white font-extrabold text-base shadow-[0_10px_24px_rgba(19,186,130,0.35)] transition-all cursor-pointer"
+                disabled={isStartingGame}
+                className="w-full min-h-[48px] py-3.5 px-6 rounded-2xl bg-[#13ba82] hover:bg-[#0e9f6e] active:scale-98 text-white font-extrabold text-base shadow-[0_10px_24px_rgba(19,186,130,0.35)] transition-all cursor-pointer disabled:opacity-60 disabled:pointer-events-none"
               >
-                Start Game
+                {isStartingGame ? 'Starting Game...' : 'Start Game'}
               </button>
             </form>
           </section>
@@ -378,6 +508,16 @@ export default function TEMP_SelectGame() {
                   </div>
                 </div>
               </fieldset>
+
+              {resumeError && (
+                <div
+                  role="alert"
+                  className="p-3 bg-rose-50 border-2 border-rose-300 rounded-xl flex items-start gap-2.5 text-rose-700 text-xs sm:text-sm font-semibold animate-in fade-in duration-200"
+                >
+                  <span className="text-base leading-none">⚠️</span>
+                  <span className="flex-1">{resumeError}</span>
+                </div>
+              )}
 
               <button
                 type="submit"

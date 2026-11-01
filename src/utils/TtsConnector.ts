@@ -99,7 +99,11 @@ export class TTSConnector {
       this.delegate(word, onEnd);
     } catch (error) {
       console.warn('[TTSConnector] Active TTS delegate failed, falling back to localTTS:', error);
-      // localTTS(word, onEnd);
+      try {
+        localTTS(word, onEnd);
+      } catch {
+        if (onEnd) onEnd();
+      }
     }
   }
 }

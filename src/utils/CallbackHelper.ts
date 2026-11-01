@@ -4,7 +4,7 @@
  */
 
 import type React from 'react';
-import { CourseData, GameContent } from '../types/GameModels';
+import { CourseData, GameContent, type GameStartResponse } from '../types/GameModels';
 import { runUniversalLoading } from '../components/ingame_components/sub_components/UniversalLoadingPanel';
 import { playFlyingStarsAnimation } from '../components/ingame_components/sub_components/FlyingStarsAnimation';
 import { speakTherapyWord } from './SoundEffects';
@@ -32,21 +32,37 @@ export interface VideoCompleteParams {
 
 export interface StartHintSequenceParams {
   level: GameContent;
+  skipHint?: boolean;
   clearHintTimer: () => void;
   stopMicrophone: () => void;
   setHintProgress: (value: number) => void;
   setHintTimeElapsed: (value: number) => void;
   hintIntervalRef: ReturnType<typeof React.useRef<ReturnType<typeof setInterval> | null>>;
   onVideoComplete: () => void;
+  onHintFinished?: () => void;
 }
 
-export interface LevelPreparationParams {
-  level: GameContent;
+export interface SkipHintParams {
+  clearHintTimer: () => void;
+  setIsKaraokeHighlighted: (value: boolean) => void;
+  isPlayingSpeechRef: ReturnType<typeof React.useRef<boolean>>;
+  setHintProgress: (value: number) => void;
+  setHintTimeElapsed: (value: number) => void;
+  onHintFinished: () => void;
+}
+
+export interface SessionPreparationParams {
+  mode: 'start' | 'resume';
+  fetchSession: () => Promise<GameStartResponse>;
   sessionId: number;
   preparingSessionIdRef: ReturnType<typeof React.useRef<number>>;
+  lastLoadedLevelIdRef: ReturnType<typeof React.useRef<number | null>>;
   clearHintTimer: () => void;
   stopMicrophone: () => void;
   setIsKaraokeHighlighted: (value: boolean) => void;
+  setCourseData: (course: CourseData) => void;
+  setAttemptsCount: (attempts: number) => void;
+  triggerPrepare: () => void;
   onDataReceived: () => void;
   startHintSequence: (level: GameContent) => void;
 }
@@ -57,12 +73,13 @@ export interface NextLevelFlowParams {
   setOverlayState: (state: OverlayState) => void;
   stopMicrophone: () => void;
   clearHintTimer: () => void;
+  setIsKaraokeHighlighted: (value: boolean) => void;
   setStarBounce: (bounce: boolean) => void;
   lastLoadedLevelIdRef: ReturnType<typeof React.useRef<number | null>>;
   setCourseData: (course: CourseData) => void;
   setAttemptsCount: (attempts: number) => void;
   triggerNextLevel: () => void;
-  prepareAndLoadLevel: (level: GameContent) => void;
+  startHintSequence: (level: GameContent) => void;
 }
 
 export interface SkipLevelFlowParams {
@@ -70,11 +87,12 @@ export interface SkipLevelFlowParams {
   setOverlayState: (state: OverlayState) => void;
   stopMicrophone: () => void;
   clearHintTimer: () => void;
+  setIsKaraokeHighlighted: (value: boolean) => void;
   lastLoadedLevelIdRef: ReturnType<typeof React.useRef<number | null>>;
   setCourseData: (course: CourseData) => void;
   setAttemptsCount: (attempts: number) => void;
   triggerSkip: () => void;
-  prepareAndLoadLevel: (level: GameContent) => void;
+  startHintSequence: (level: GameContent) => void;
 }
 
 export interface BackToDashboardFlowParams {
@@ -105,14 +123,56 @@ export function executeVideoCompleteHelper(params: VideoCompleteParams): void {
   if (isPlayingSpeechRef.current) return;
   isPlayingSpeechRef.current = true;
 
+  let hasFinished = false;
+  const finishTts = () => {
+    if (hasFinished) return;
+    hasFinished = true;
+    isPlayingSpeechRef.current = false;
+    setIsKaraokeHighlighted(false);
+    onHintFinished();
+  };
+
+  // Safety fallback timeout: if TTS hangs or fails to fire callback, advance to Idle after 3.5s
+  const safetyTimeout = setTimeout(finishTts, 3500);
+
   // Speak target sentence with yellow karaoke highlight
   setIsKaraokeHighlighted(true);
   speakTherapyWord(sentence, () => {
-    isPlayingSpeechRef.current = false;
-    // Audio complete: remove highlight & auto change to Idle when the hint is done
-    setIsKaraokeHighlighted(false);
-    onHintFinished();
+    clearTimeout(safetyTimeout);
+    finishTts();
   });
+}
+
+/**
+ * Executes immediate skip of the hinting state and clinician demonstration video:
+ * - Cancels speech synthesis if running
+ * - Clears hint timers and resets progress
+ * - Resets karaoke highlights
+ * - Calls onHintFinished to transition immediately to Idle state
+ */
+export function executeSkipHintHelper(params: SkipHintParams): void {
+  const {
+    clearHintTimer,
+    setIsKaraokeHighlighted,
+    isPlayingSpeechRef,
+    setHintProgress,
+    setHintTimeElapsed,
+    onHintFinished
+  } = params;
+
+  clearHintTimer();
+  if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+    try {
+      window.speechSynthesis.cancel();
+    } catch {
+      // Ignore
+    }
+  }
+  isPlayingSpeechRef.current = false;
+  setIsKaraokeHighlighted(false);
+  setHintProgress(0);
+  setHintTimeElapsed(0);
+  onHintFinished();
 }
 
 /**
@@ -120,13 +180,12 @@ export function executeVideoCompleteHelper(params: VideoCompleteParams): void {
  */
 export function executeStartHintSequence(params: StartHintSequenceParams): void {
   const {
-    level,
+    skipHint,
     clearHintTimer,
     stopMicrophone,
     setHintProgress,
     setHintTimeElapsed,
-    hintIntervalRef,
-    onVideoComplete
+    onHintFinished
   } = params;
 
   clearHintTimer();
@@ -134,43 +193,50 @@ export function executeStartHintSequence(params: StartHintSequenceParams): void 
   setHintProgress(0);
   setHintTimeElapsed(0);
 
-  // If video_url is null or empty, ItemSplashCard calls onVideoComplete directly
-  if (!level.video_url) {
+  // If developer selected skip hint mode, skip video/hinting immediately and transition to Idle
+  if (skipHint) {
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      try {
+        window.speechSynthesis.cancel();
+      } catch {
+        // Ignore
+      }
+    }
+    onHintFinished?.();
     return;
   }
 
-  const videoDuration = 5.0; // 5 seconds demonstration video
-  const stepMs = 100;
-  let elapsed = 0;
-
-  hintIntervalRef.current = setInterval(() => {
-    elapsed += stepMs / 1000;
-    setHintTimeElapsed(elapsed);
-    setHintProgress(Math.min(1, elapsed / videoDuration));
-
-    if (elapsed >= videoDuration) {
-      clearHintTimer();
-      onVideoComplete();
-    }
-  }, stepMs);
+  // Await the video done playing in ItemSplashCard (ReactPlayer onEnded),
+  // which will invoke onVideoComplete to proceed to the TTS connector and transition to Idle.
+  // If video_url is null or empty, ItemSplashCard invokes onVideoComplete directly.
 }
 
 /* ========================================================================= */
-/* GROUP 4: LOADING & ASYNC STATE MACHINE CHECKPOINTS                        */
+/* GROUP 4: ONE-TIME SESSION PREPARATION (PREPARING -> HINTING)              */
 /* ========================================================================= */
 
 /**
- * Manages the Preparing state: runs UniversalLoadingPanel checkpoints, verifies
- * session freshness, and transitions to Hinting upon data reception.
+ * Manages the one-time Preparing state on game start:
+ * - Enters `Preparing` state
+ * - Displays `UniversalLoadingPanel` while awaiting `startNewGame()` or `resumeGame()` from backend
+ * - Refreshes UI (`courseData`, `attemptsCount`) when response returns
+ * - Transitions from `Preparing` -> `Hinting` (`onDataReceived()`) and starts the first level's hint
  */
-export async function executeLevelPreparationLoading(params: LevelPreparationParams): Promise<void> {
+export async function executeSessionPreparationLoading(
+  params: SessionPreparationParams
+): Promise<void> {
   const {
-    level,
+    mode,
+    fetchSession,
     sessionId,
     preparingSessionIdRef,
+    lastLoadedLevelIdRef,
     clearHintTimer,
     stopMicrophone,
     setIsKaraokeHighlighted,
+    setCourseData,
+    setAttemptsCount,
+    triggerPrepare,
     onDataReceived,
     startHintSequence
   } = params;
@@ -178,34 +244,50 @@ export async function executeLevelPreparationLoading(params: LevelPreparationPar
   clearHintTimer();
   stopMicrophone();
   setIsKaraokeHighlighted(false);
+  triggerPrepare();
 
-  // Trigger UniversalLoadingPanel during Preparing
+  let response: GameStartResponse | null = null;
+
   await runUniversalLoading({
-    title: 'Preparing Mission...',
-    subtitle: `Fetching speech challenges for "${level.sentence}"`,
+    title: mode === 'resume' ? 'Resuming Mission...' : 'Preparing Mission...',
+    subtitle:
+      mode === 'resume'
+        ? 'Loading saved game progress from therapy server...'
+        : 'Generating new speech challenges from therapy server...',
     mascotIcon: '🐿️',
     enableSound: false,
     checkpoints: [
       { label: 'Connecting to therapy server...', percent: 45, icon: 'cloud_sync' },
       { label: 'Loading sound cards & clinician demo...', percent: 90, icon: 'video_library' },
-      { label: 'Level ready!', percent: 100, icon: 'check_circle' }
+      { label: 'Mission ready!', percent: 100, icon: 'check_circle' }
     ],
     task: async (progressNext) => {
-      // Dummy async process using setTimeout for auto change
-      await new Promise((r) => setTimeout(r, 400));
       progressNext();
-      await new Promise((r) => setTimeout(r, 350));
+      response = await fetchSession();
       progressNext();
-      await new Promise((r) => setTimeout(r, 150));
     }
   });
 
   // Discard stale responses if a newer preparation session was initiated
-  if (preparingSessionIdRef.current !== sessionId) return;
+  if (preparingSessionIdRef.current !== sessionId || !response) return;
 
-  // From Preparing : Auto change to Hinting when level data is received
-  onDataReceived();
-  startHintSequence(level);
+  const nextCourseData = CourseData.fromGameStartResponse(response);
+  setCourseData(nextCourseData);
+
+  const firstLevelId =
+    (response as GameStartResponse)?.game_content_ids?.[0] ??
+    nextCourseData.game_content_ids?.[0];
+  const firstLevel =
+    (firstLevelId !== undefined ? nextCourseData.getLevelById(firstLevelId) : undefined) ??
+    nextCourseData.getCurrentLevel();
+
+  if (firstLevel && firstLevel.id !== 0) {
+    lastLoadedLevelIdRef.current = firstLevel.id;
+    setAttemptsCount((firstLevel.tried_attempts ?? 0) > 0 ? firstLevel.tried_attempts : 0);
+    // From Preparing: Auto change to Hinting when session data is received
+    onDataReceived();
+    startHintSequence(firstLevel);
+  }
 }
 
 /* ========================================================================= */
@@ -214,6 +296,7 @@ export async function executeLevelPreparationLoading(params: LevelPreparationPar
 
 /**
  * Handles progressing to the next level or course completion overlay with flying stars.
+ * Transitions directly from `Evaluating` -> `Hinting` without re-entering `Preparing`.
  */
 export function executeNextLevelHelper(params: NextLevelFlowParams): void {
   const {
@@ -222,12 +305,13 @@ export function executeNextLevelHelper(params: NextLevelFlowParams): void {
     setOverlayState,
     stopMicrophone,
     clearHintTimer,
+    setIsKaraokeHighlighted,
     setStarBounce,
     lastLoadedLevelIdRef,
     setCourseData,
     setAttemptsCount,
     triggerNextLevel,
-    prepareAndLoadLevel
+    startHintSequence
   } = params;
 
   const isFromLevelComplete = overlayState === 'flashcard_complete_menu';
@@ -235,6 +319,7 @@ export function executeNextLevelHelper(params: NextLevelFlowParams): void {
   setOverlayState('none');
   stopMicrophone();
   clearHintTimer();
+  setIsKaraokeHighlighted(false);
 
   if (isFromLevelComplete) {
     playFlyingStarsAnimation(4);
@@ -262,15 +347,16 @@ export function executeNextLevelHelper(params: NextLevelFlowParams): void {
         courseData.game_content_ids
       )
     );
-    setAttemptsCount(0);
-    // From Evaluating: User Trigger "Next level" -> transitions to Preparing
+    setAttemptsCount((nextLevel.tried_attempts ?? 0) > 0 ? nextLevel.tried_attempts : 0);
+    // From Evaluating: User Trigger "Next level" -> transitions directly to Hinting
     triggerNextLevel();
-    prepareAndLoadLevel(nextLevel);
+    startHintSequence(nextLevel);
   }
 }
 
 /**
  * Handles skipping current level to the next level.
+ * Transitions directly from `Idle` -> `Hinting` without re-entering `Preparing`.
  */
 export function executeSkipLevelHelper(params: SkipLevelFlowParams): void {
   const {
@@ -278,11 +364,12 @@ export function executeSkipLevelHelper(params: SkipLevelFlowParams): void {
     setOverlayState,
     stopMicrophone,
     clearHintTimer,
+    setIsKaraokeHighlighted,
     lastLoadedLevelIdRef,
     setCourseData,
     setAttemptsCount,
     triggerSkip,
-    prepareAndLoadLevel
+    startHintSequence
   } = params;
 
   if (courseData.isLastLevel()) {
@@ -291,6 +378,7 @@ export function executeSkipLevelHelper(params: SkipLevelFlowParams): void {
   }
   stopMicrophone();
   clearHintTimer();
+  setIsKaraokeHighlighted(false);
   courseData.advance();
   const nextLevel = courseData.getCurrentLevel();
   lastLoadedLevelIdRef.current = nextLevel.id;
@@ -306,10 +394,10 @@ export function executeSkipLevelHelper(params: SkipLevelFlowParams): void {
       courseData.game_content_ids
     )
   );
-  setAttemptsCount(0);
-  // From Idle: User Trigger "Skip" -> transitions to Preparing
+  setAttemptsCount((nextLevel.tried_attempts ?? 0) > 0 ? nextLevel.tried_attempts : 0);
+  // From Idle: User Trigger "Skip" -> transitions directly to Hinting
   triggerSkip();
-  prepareAndLoadLevel(nextLevel);
+  startHintSequence(nextLevel);
 }
 
 /**

@@ -7,10 +7,12 @@ import {
   voiceRecognitionConnector
 } from '../../../utils/VoiceRecognitionConnector';
 import { VectorIcon } from '../../../data/game_mock/SampleIllustration';
+import type { GameState } from '../../../utils/GameStateMachine';
 
 export type SpeechEvaluationOption = 'default' | 'always_right' | 'always_wrong';
 export type RecordingPeriodOption = 'default' | '1s' | '3s';
 export type BoardModeOption = 'auto' | 'syllables' | 'sentence';
+export type HintModeOption = 'default' | 'skip';
 
 export interface DeveloperFeatureProps {
   speechEvaluation: SpeechEvaluationOption;
@@ -19,6 +21,10 @@ export interface DeveloperFeatureProps {
   onRecordingPeriodChange: (option: RecordingPeriodOption) => void;
   boardMode?: BoardModeOption;
   onBoardModeChange?: (option: BoardModeOption) => void;
+  hintMode?: HintModeOption;
+  onHintModeChange?: (option: HintModeOption) => void;
+  onSkipCurrentHint?: () => void;
+  currentGameState?: GameState;
   ttsConnectorType?: TTSConnectorType;
   onTtsConnectorChange?: (option: TTSConnectorType) => void;
   voiceConnectorType?: VoiceRecognitionConnectorType;
@@ -32,6 +38,10 @@ export const DeveloperFeature: React.FC<DeveloperFeatureProps> = ({
   onRecordingPeriodChange,
   boardMode = 'auto',
   onBoardModeChange,
+  hintMode = 'default',
+  onHintModeChange,
+  onSkipCurrentHint,
+  currentGameState,
   ttsConnectorType = 'localTTS',
   onTtsConnectorChange,
   voiceConnectorType = 'localVoiceProcessing',
@@ -87,6 +97,11 @@ export const DeveloperFeature: React.FC<DeveloperFeatureProps> = ({
     sentence: 'Sentence'
   };
 
+  const hintLabels: Record<HintModeOption, string> = {
+    default: 'Default',
+    skip: 'Skip Hint'
+  };
+
   const ttsLabels: Record<TTSConnectorType, string> = {
     localTTS: 'Local TTS',
     serverTTS: 'Server TTS'
@@ -111,6 +126,7 @@ export const DeveloperFeature: React.FC<DeveloperFeatureProps> = ({
     speechEvaluation !== 'default' ||
     recordingPeriod !== 'default' ||
     boardMode !== 'auto' ||
+    hintMode !== 'default' ||
     ttsConnectorType !== 'localTTS' ||
     voiceConnectorType !== 'localVoiceProcessing';
 
@@ -124,7 +140,7 @@ export const DeveloperFeature: React.FC<DeveloperFeatureProps> = ({
         <div
           role="region"
           aria-label="Developer Controls Panel"
-          className="mb-2 w-72 sm:w-80 bg-[#1e293b]/95 backdrop-blur-md text-white rounded-2xl p-4 shadow-2xl border border-white/20 animate-in fade-in slide-in-from-bottom-2 duration-200"
+          className="mb-2 w-72 sm:w-80 max-h-[85vh] overflow-y-auto bg-[#1e293b]/95 backdrop-blur-md text-white rounded-2xl p-4 shadow-2xl border border-white/20 animate-in fade-in slide-in-from-bottom-2 duration-200"
         >
           {/* Header */}
           <div className="flex items-center justify-between pb-3 border-b border-white/10">
@@ -247,7 +263,67 @@ export const DeveloperFeature: React.FC<DeveloperFeatureProps> = ({
               </div>
             </div>
 
-            {/* Option 4: TTS Connector Delegate (localTTS vs serverTTS) */}
+            {/* Option 4: Hinting & Video Demonstration (Skip Hinting state & video player) */}
+            <div>
+              <div className="flex items-center justify-between mb-1.5">
+                <label className="text-xs font-bold text-slate-300 uppercase tracking-wider flex items-center gap-1.5">
+                  <VectorIcon name="video_library" className="w-3.5 h-3.5 text-orange-400" />
+                  Hinting & Video
+                </label>
+                <span className="text-[10px] px-1.5 py-0.5 rounded bg-white/10 text-slate-300 font-mono">
+                  {hintLabels[hintMode]}
+                </span>
+              </div>
+              <div className="grid grid-cols-2 gap-1.5 bg-black/30 p-1 rounded-xl">
+                {(['default', 'skip'] as HintModeOption[]).map((opt) => {
+                  const isSelected = hintMode === opt;
+                  return (
+                    <button
+                      key={opt}
+                      type="button"
+                      onClick={() => onHintModeChange?.(opt)}
+                      className={`text-xs py-1.5 px-1 rounded-lg font-bold transition-all text-center cursor-pointer ${
+                        isSelected
+                          ? opt === 'skip'
+                            ? 'bg-[#f97316] text-white shadow-md'
+                            : 'bg-[#38bdf8] text-[#0f172a] shadow-md'
+                          : 'text-slate-300 hover:text-white hover:bg-white/10'
+                      }`}
+                    >
+                      {opt === 'skip' ? '⚡ Skip Always' : '🎬 Play Hint'}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Instant Skip Current Hint / Video Action */}
+              {onSkipCurrentHint && (
+                <button
+                  type="button"
+                  onClick={onSkipCurrentHint}
+                  disabled={currentGameState !== 'Hinting'}
+                  className={`mt-2 w-full text-xs py-1.5 px-2.5 rounded-lg font-bold transition-all flex items-center justify-center gap-1.5 ${
+                    currentGameState === 'Hinting'
+                      ? 'bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-md ring-2 ring-amber-300/60 animate-pulse cursor-pointer'
+                      : 'bg-white/5 text-slate-400 border border-white/10 opacity-70 cursor-not-allowed'
+                  }`}
+                  title={
+                    currentGameState === 'Hinting'
+                      ? 'Stop clinician demonstration video immediately and jump to Idle'
+                      : `Hint is inactive (Game is in "${currentGameState ?? 'Idle'}" state)`
+                  }
+                >
+                  <VectorIcon name="arrow_forward" className="w-3.5 h-3.5" />
+                  <span>
+                    {currentGameState === 'Hinting'
+                      ? 'Skip Active Hint & Video ⏭️'
+                      : `Hint Inactive (${currentGameState ?? 'Idle'})`}
+                  </span>
+                </button>
+              )}
+            </div>
+
+            {/* Option 5: TTS Connector Delegate (localTTS vs serverTTS) */}
             <div>
               <div className="flex items-center justify-between mb-1.5">
                 <label className="text-xs font-bold text-slate-300 uppercase tracking-wider flex items-center gap-1.5">
@@ -358,20 +434,23 @@ export const DeveloperFeature: React.FC<DeveloperFeatureProps> = ({
           </div>
 
           {/* Quick status summary footer */}
-          <div className="mt-3.5 pt-2.5 border-t border-white/10 flex items-center justify-between text-[11px] text-slate-400">
+          <div className="mt-3.5 pt-2.5 border-t border-white/10 flex flex-wrap items-center justify-between gap-1 text-[11px] text-slate-400">
             <span>
               {speechEvaluation === 'always_right'
-                ? '🟢 Force Pass (100%)'
+                ? '🟢 Force Pass'
                 : speechEvaluation === 'always_wrong'
-                ? '🔴 Force Try Again'
-                : '⚪ Normal Evaluation'}
+                ? '🔴 Force Retry'
+                : '⚪ Normal Eval'}
+            </span>
+            <span className="font-mono text-slate-300">
+              {hintMode === 'skip' ? '⚡ Skip Hint' : '🎬 Play Hint'}
             </span>
             <span className="font-mono text-slate-300">
               {recordingPeriod === '1s'
                 ? 'Limit: 1s'
                 : recordingPeriod === '3s'
                 ? 'Limit: 3s'
-                : 'Level Default'}
+                : 'Default'}
             </span>
           </div>
         </div>

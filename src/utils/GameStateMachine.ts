@@ -14,6 +14,7 @@ export type GameState = 'Preparing' | 'Hinting' | 'Idle' | 'Recording' | 'Evalua
  * GameEvent - Supported transition events
  */
 export type GameEvent =
+  | { type: 'TRIGGER_PREPARE' }
   | { type: 'DATA_RECEIVED' }
   | { type: 'HINT_FINISHED' }
   | { type: 'TRIGGER_RECORD' }
@@ -25,11 +26,17 @@ export type GameEvent =
 
 /**
  * Pure state machine transition reducer
+ * - Preparing is only entered once at game start before receiving session data from backend.
+ * - Switching to next level (TRIGGER_NEXT_LEVEL or TRIGGER_SKIP) transitions directly to Hinting.
  */
 export function gameStateMachineReducer(state: GameState, event: GameEvent): GameState {
+  if (event.type === 'TRIGGER_PREPARE') {
+    return 'Preparing';
+  }
+
   switch (state) {
     case 'Preparing':
-      // From Preparing : Auto change to Hinting when level data is received
+      // From Preparing: Auto change to Hinting when initial session data is received from backend
       if (event.type === 'DATA_RECEIVED') {
         return 'Hinting';
       }
@@ -48,9 +55,9 @@ export function gameStateMachineReducer(state: GameState, event: GameEvent): Gam
       if (event.type === 'TRIGGER_RECORD') {
         return 'Recording';
       }
-      // User Trigger "Skip" -> transitions to Preparing
+      // User Trigger "Skip" -> transitions directly to Hinting (does not re-enter Preparing)
       if (event.type === 'TRIGGER_SKIP') {
-        return 'Preparing';
+        return 'Hinting';
       }
       // User Trigger "Hinting" -> transitions to Hinting
       if (event.type === 'TRIGGER_HINT') {
@@ -71,9 +78,9 @@ export function gameStateMachineReducer(state: GameState, event: GameEvent): Gam
       if (event.type === 'TRIGGER_TRY_AGAIN') {
         return 'Idle';
       }
-      // User Trigger "Next level" -> transitions to Preparing
+      // User Trigger "Next level" -> transitions directly to Hinting (does not re-enter Preparing)
       if (event.type === 'TRIGGER_NEXT_LEVEL') {
-        return 'Preparing';
+        return 'Hinting';
       }
       return state;
 
@@ -89,6 +96,10 @@ export function useGameStateMachine(initialState: GameState = 'Preparing') {
   const [gameState, dispatch] = useReducer(gameStateMachineReducer, initialState);
 
   // Transition trigger callbacks
+  const triggerPrepare = useCallback(() => {
+    dispatch({ type: 'TRIGGER_PREPARE' });
+  }, []);
+
   const onDataReceived = useCallback(() => {
     dispatch({ type: 'DATA_RECEIVED' });
   }, []);
@@ -131,6 +142,7 @@ export function useGameStateMachine(initialState: GameState = 'Preparing') {
     isRecording: gameState === 'Recording',
     isEvaluating: gameState === 'Evaluating',
     // Triggers
+    triggerPrepare,
     onDataReceived,
     onHintFinished,
     triggerRecord,

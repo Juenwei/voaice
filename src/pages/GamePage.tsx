@@ -31,7 +31,8 @@ import {
   DeveloperFeature,
   type SpeechEvaluationOption,
   type RecordingPeriodOption,
-  type BoardModeOption
+  type BoardModeOption,
+  type HintModeOption
 } from '../components/ingame_components/sub_components/DeveloperFeature';
 import { type TTSConnectorType, ttsConnector } from '../utils/TtsConnector';
 import {
@@ -43,13 +44,14 @@ import {
   UniversalLoadingPanel,
   runUniversalLoading
 } from '../components/ingame_components/sub_components/UniversalLoadingPanel';
-import { useGameStateMachine } from '../data/state/GameStateMachine';
+import { useGameStateMachine } from '../utils/GameStateMachine';
 import {
   type OverlayState,
   type TimerHandle,
   executeVideoCompleteHelper,
   executeStartHintSequence,
-  executeLevelPreparationLoading,
+  executeSkipHintHelper,
+  executeSessionPreparationLoading,
   executeNextLevelHelper,
   executeSkipLevelHelper,
   executeBackToDashboardHelper
@@ -95,6 +97,7 @@ export default function InGame() {
   // State Machine (Preparing | Hinting | Idle | Recording | Evaluating)
   const {
     gameState,
+    triggerPrepare,
     onDataReceived,
     onHintFinished,
     triggerRecord,
@@ -114,6 +117,9 @@ export default function InGame() {
   const [speechEvaluation, setSpeechEvaluation] = useState<SpeechEvaluationOption>('default');
   const [recordingPeriod, setRecordingPeriod] = useState<RecordingPeriodOption>('default');
   const [boardModeSetting, setBoardModeSetting] = useState<BoardModeOption>('auto');
+  const [hintMode, setHintMode] = useState<HintModeOption>('default');
+  const hintModeRef = useRef<HintModeOption>('default');
+  hintModeRef.current = hintMode;
   const [ttsConnectorType, setTtsConnectorType] = useState<TTSConnectorType>(() =>
     ttsConnector.getConnectorType()
   );
@@ -285,70 +291,76 @@ export default function InGame() {
     });
   }, [clearHintTimer, onHintFinished]);
 
+  // Group 2: Instant skip active hint sequence & video demonstration
+  const handleSkipCurrentHint = useCallback(() => {
+    executeSkipHintHelper({
+      clearHintTimer,
+      setIsKaraokeHighlighted,
+      isPlayingSpeechRef,
+      setHintProgress,
+      setHintTimeElapsed,
+      onHintFinished
+    });
+  }, [clearHintTimer, onHintFinished]);
+
+  // Group 2: Handle hint mode option changes (auto-skips active hint if switched to 'skip' while Hinting)
+  const handleHintModeChange = useCallback(
+    (mode: HintModeOption) => {
+      setHintMode(mode);
+      hintModeRef.current = mode;
+      if (mode === 'skip' && gameState === 'Hinting') {
+        handleSkipCurrentHint();
+      }
+    },
+    [gameState, handleSkipCurrentHint]
+  );
+
   // Group 2: Start Hinting demonstration flow (video + TTS)
   const startHintSequence = useCallback(
     (level: GameContent) => {
       currentLevelSentenceRef.current = level.sentence;
       executeStartHintSequence({
         level,
+        skipHint: hintModeRef.current === 'skip',
         clearHintTimer,
         stopMicrophone,
         setHintProgress,
         setHintTimeElapsed,
         hintIntervalRef,
-        onVideoComplete: handleVideoComplete
+        onVideoComplete: handleVideoComplete,
+        onHintFinished
       });
     },
-    [clearHintTimer, stopMicrophone, handleVideoComplete]
+    [clearHintTimer, stopMicrophone, handleVideoComplete, onHintFinished]
   );
 
-  // Group 4: Preparing state fetches level data from server with UniversalLoadingPanel
-  const prepareAndLoadLevel = useCallback(
-    async (level: GameContent) => {
-      if (!level || level.id === 0) return;
-      const sessionId = ++preparingSessionIdRef.current;
-      await executeLevelPreparationLoading({
-        level,
-        sessionId,
-        preparingSessionIdRef,
-        clearHintTimer,
-        stopMicrophone,
-        setIsKaraokeHighlighted,
-        onDataReceived,
-        startHintSequence
-      });
-    },
-    [clearHintTimer, stopMicrophone, onDataReceived, startHintSequence]
-  );
-
-  // Start or resume a game session from FastAPI and load `response.game_content_ids[0]`
+  // One-time Preparing flow on game start:
+  // Switch to Preparing -> send startNewGame() / resumeGame() request & await -> refresh UI -> transition to Hinting
   const initializeGameSession = useCallback(async () => {
     setIsStartingSession(true);
     setApiError(null);
+    const sessionId = ++preparingSessionIdRef.current;
 
     try {
       const launchConfig = resolveSessionLaunchConfig();
-      const response =
-        launchConfig.mode === 'resume'
-          ? (launchConfig.initialSessionResponse ?? (await resumeGame(launchConfig.gameId)))
-          : await startNewGame(launchConfig.payload);
-
-      const nextCourseData = CourseData.fromGameStartResponse(response);
-
-      setCourseData(nextCourseData);
-
-      // Use response.game_content_ids?.[0] (or fallback queue from CourseData) to resolve and load the first level
-      const firstLevelId =
-        response?.game_content_ids?.[0] ?? nextCourseData.game_content_ids?.[0];
-      const firstLevel =
-        (firstLevelId !== undefined ? nextCourseData.getLevelById(firstLevelId) : undefined) ??
-        nextCourseData.getCurrentLevel();
-
-      if (firstLevel && firstLevel.id !== 0) {
-        lastLoadedLevelIdRef.current = firstLevel.id;
-        setAttemptsCount((firstLevel.tried_attempts ?? 0) > 0 ? firstLevel.tried_attempts : 0);
-        await prepareAndLoadLevel(firstLevel);
-      }
+      await executeSessionPreparationLoading({
+        mode: launchConfig.mode,
+        fetchSession: async () =>
+          launchConfig.mode === 'resume'
+            ? (launchConfig.initialSessionResponse ?? (await resumeGame(launchConfig.gameId)))
+            : await startNewGame(launchConfig.payload),
+        sessionId,
+        preparingSessionIdRef,
+        lastLoadedLevelIdRef,
+        clearHintTimer,
+        stopMicrophone,
+        setIsKaraokeHighlighted,
+        setCourseData,
+        setAttemptsCount,
+        triggerPrepare,
+        onDataReceived,
+        startHintSequence
+      });
     } catch (err: unknown) {
       console.error('[GamePage] Exception while loading game session:', err);
       const message = err instanceof Error ? err.message : 'Failed to start game session.';
@@ -356,7 +368,14 @@ export default function InGame() {
     } finally {
       setIsStartingSession(false);
     }
-  }, [resolveSessionLaunchConfig, prepareAndLoadLevel]);
+  }, [
+    resolveSessionLaunchConfig,
+    clearHintTimer,
+    stopMicrophone,
+    triggerPrepare,
+    onDataReceived,
+    startHintSequence
+  ]);
 
   // Fetch initial game session on mount
   useEffect(() => {
@@ -520,12 +539,13 @@ export default function InGame() {
       setOverlayState,
       stopMicrophone,
       clearHintTimer,
+      setIsKaraokeHighlighted,
       setStarBounce,
       lastLoadedLevelIdRef,
       setCourseData,
       setAttemptsCount,
       triggerNextLevel,
-      prepareAndLoadLevel
+      startHintSequence
     });
   };
 
@@ -542,11 +562,12 @@ export default function InGame() {
       setOverlayState,
       stopMicrophone,
       clearHintTimer,
+      setIsKaraokeHighlighted,
       lastLoadedLevelIdRef,
       setCourseData,
       setAttemptsCount,
       triggerSkip,
-      prepareAndLoadLevel
+      startHintSequence
     });
   };
 
@@ -644,9 +665,9 @@ export default function InGame() {
           mascotData={mascotData}
           viewState={gameState}
           onVideoComplete={handleVideoComplete}
+          onSkipVideo={handleSkipCurrentHint}
           hintProgress={hintProgress}
           hintTimeElapsed={hintTimeElapsed}
-          hintDuration={5.0}
         />
 
         {/* Bottom Card: Dynamic Syllables Board OR Sentence Board */}
@@ -738,6 +759,10 @@ export default function InGame() {
         }}
         boardMode={boardModeSetting}
         onBoardModeChange={setBoardModeSetting}
+        hintMode={hintMode}
+        onHintModeChange={handleHintModeChange}
+        onSkipCurrentHint={handleSkipCurrentHint}
+        currentGameState={gameState}
         ttsConnectorType={ttsConnectorType}
         onTtsConnectorChange={(option) => {
           ttsConnector.setConnector(option);

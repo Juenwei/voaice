@@ -5,7 +5,7 @@
 
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { GameContent, parseWordSyllabus } from '../../types/GameModels';
-import type { GameState } from '../../data/state/GameStateMachine';
+import type { GameState } from '../../utils/GameStateMachine';
 import { playTapSound, speakTherapyWord } from '../../utils/SoundEffects';
 import {
   BoardVisual,

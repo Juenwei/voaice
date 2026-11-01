@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import type { GameState } from '../../data/state/GameStateMachine';
+import type { GameState } from '../../utils/GameStateMachine';
 import { playTapSound } from '../../utils/SoundEffects';
 import { VectorIcon  } from '../../data/game_mock/SampleIllustration';
 
