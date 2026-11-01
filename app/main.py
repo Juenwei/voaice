@@ -4,6 +4,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
+from app.analytics import router as analytics_router
 from app.database import get_db
 from app.components.tts.ttsController import router as tts_router
 from app.routers import RefCategoryApi, RefGameApi, WordGeneratedApi
@@ -17,6 +18,7 @@ from app.components.games import (
 
 # CREATE FASTAPI APPLICATION
 app = FastAPI(title="Voaice Server")
+app.include_router(analytics_router)
 
 
 # CORS CONFIGURATION
