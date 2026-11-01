@@ -1,19 +1,42 @@
 import { useState } from "react";
+import { useSearchParams } from "react-router-dom";
 
 import Category from "../components/playtime/Category";
 import CategoryGame from "../components/playtime/CategoryGame";
 import CategoryHeader from "../components/playtime/CategoryHeader";
 import HeaderActivity from "../components/playtime/HeaderActivity";
 import Game from "../components/game/Game";
+import type { GeneratedGameContent } from "../services/activityApi";
 
 export default function Activity() {
-    const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null);
-    const [selectedGameId, setSelectedGameId] = useState<string | null>(null);
+    const [searchParams] = useSearchParams();
+    const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(
+        searchParams.get("categoryId"),
+    );
+    const [selectedGameId, setSelectedGameId] = useState<string | null>(
+        searchParams.get("gameId"),
+    );
+    const [generatedContent, setGeneratedContent] = useState<
+        GeneratedGameContent[] | null
+    >(null);
+
+    const handleSelectGame = (
+        gameId: string,
+        content: GeneratedGameContent[],
+    ) => {
+        setGeneratedContent(content);
+        setSelectedGameId(gameId);
+    };
 
     return (
         <div className="p-8 bg-teal-50">
             {selectedGameId !== null && selectedCategoryId !== null ? (
-                <Game categoryId={selectedCategoryId} gameId={selectedGameId} />
+                // Display game
+                <Game
+                    categoryId={selectedCategoryId}
+                    gameId={selectedGameId}
+                    generatedContent={generatedContent}
+                />
             ) : selectedCategoryId === null ? (
                 // Category Options
                 <div className="flex flex-col gap-5">
@@ -38,7 +61,7 @@ export default function Activity() {
                     >
                         <CategoryGame
                             categoryId={selectedCategoryId}
-                            onSelectGame={setSelectedGameId}
+                            onSelectGame={handleSelectGame}
                         />
                     </section>
                 </div>
