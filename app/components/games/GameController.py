@@ -23,7 +23,7 @@ from app.components.games.enums.GameStatus import GameContentStatus, GameProgres
 # app = FastAPI(title = "VoAIce Game Backend")
 DbSessionDep = Annotated[Session, Depends(get_db)]
 router = APIRouter(
-    prefix="/games",
+    prefix="/api/games",
     tags=["Handle Game Session"],  # Groups these routes together in Swagger UI
 )
 
