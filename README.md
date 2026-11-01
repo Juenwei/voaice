@@ -17,6 +17,13 @@
 - **psycopg[binary]** - PostgreSQL driver
 - **pydantic-settings** - Load configuration from .env
 
+- **Latest Update** - By JuenWei
+- With Latest version with staging you have to install following package
+- *langchain*
+- *langchain-community*
+- *langchain-google-genai*
+- *python-dotenv*
+
 
 ## Getting Started
 
@@ -50,12 +57,17 @@ Keep pyproject.toml and uv.lock committed to Git.
 
 Do not commit .venv/, .env, or __pycache__/.
 
+Do not commit feature, Code Logic to main.py, All feature shall stay at individial python file and routed with api router.
+
+Do not Merge by your own use Merge Request instead
+
 Update uv.lock and commit it whenever dependencies change.
 
 Use uv sync --locked to verify and install dependencies without changing the committed lockfile.
 
 Ensure the project uses the required Python version specified in .python-version and pyproject.toml.
 
+Adding your GEMINI_API_KEY in .env is compulsory, Due to new added few AI Feature, Will place to project API in future once trainer gave.
 
 ## Dependencies
 
