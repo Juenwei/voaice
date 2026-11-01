@@ -9,6 +9,8 @@ from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from app.models import RefGame, RefCategory
+    from app.models.RefGameModel import RefGame
+    from app.models.RefCategoryModel import RefCategory
     from app.models.games.GameContentModel import GameContent
 
 class Game(Base):
@@ -35,6 +37,14 @@ class Game(Base):
     )
 
     # Relationships
+    ref_game: Mapped["RefGame | None"] = relationship(
+        "RefGame",
+        back_populates="games",
+    )
+    category: Mapped["RefCategory | None"] = relationship(
+        "RefCategory",
+        back_populates="games",
+    )
     progress: Mapped["GameProgress | None"] = relationship(
         "GameProgress",
         back_populates="game",

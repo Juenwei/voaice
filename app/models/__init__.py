@@ -1,5 +1,5 @@
-from app.models.ref_category import RefCategory
-from app.models.ref_game import RefGame
+from app.models.RefCategoryModel import RefCategory
+from app.models.RefGameModel import RefGame
 from app.models.task import Task
 
 # To define table structure in Python. 
