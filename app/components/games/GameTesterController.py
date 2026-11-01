@@ -10,11 +10,15 @@
 # from app.schemas.games.GameRequest import GameStartRequest
 # from app.schemas.games.QuestionParserSchema import RefQuestionPayload, ExtractedWordItem
 
-# from app.models.ref_category import RefCategory
-# from app.models.ref_game import RefGame
+# from app.models.RefCategoryModel import RefCategory
+# from app.models.RefGameModel import RefGame
 # from app.models.games.PhonemeModel import Phoneme
 # from app.models.games.GameModel import Game,GameProgress
 # from app.models.games.GameContentModel import GameContent, ContentsWord, ContentWordPhoneme
+from app.models.RefGameModel import RefGame
+from app.models.games.PhonemeModel import Phoneme
+from app.models.games.GameModel import Game,GameProgress
+from app.models.games.GameContentModel import GameContent, ContentsWord, ContentWordPhoneme
 
 # app = FastAPI(title = "VoAIce Game Backend")
 

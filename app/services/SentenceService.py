@@ -1,0 +1,100 @@
+import pyphen
+
+from espyak import G2P
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+from app.models.games import PhonemeModel
+from app.schemas.games import SentenceFormatResponse
+
+dic = pyphen.Pyphen(lang='en_US')
+
+# Initialize only once
+g2p = G2P("en-us")
+
+class SentenceService:
+
+    @staticmethod
+    def generate_sentence_format(
+        sentence: str,
+        db: Session,
+    ) -> SentenceFormatResponse:
+        #-- format
+        # sntc = {
+        #     sentence: sentence,
+        #     img_url: "https://images.unsplash.com/photo-1560806887-1e4cd0b6cbd6?auto=format&fit=crop&w=800&q=80",
+        #     video_url: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4",
+        #     words: [
+        #         {
+        #             word: "apple",
+        #             syllabus: [],
+        #             phonemes: [
+        #                 { 
+        #                     "phoneme_seq_order": 1,
+        #                     "phoneme_value": "/æ/",
+        #                     "phoneme_position": 0,
+        #                     "is_vowel": true
+        #                 },
+        #             ]
+        #         }
+        #     ]
+        # }
+
+        wordList = [];
+        words = sentence.split();
+
+        for w in words:
+            syllableList = dic.inserted(w).split('-')
+            phonemeList = []
+
+            phonemeBreakdown = g2p.phonemize(w, separator="-")
+            splitPhoneme = phonemeBreakdown.split("-")
+
+            for index, p in enumerate(splitPhoneme):
+                #-- search from phoneme table
+                # stmt = select(PhonemeModel.Phoneme).where(
+                #     PhonemeModel.Phoneme.phoneme_value == p
+                # )
+
+                # result = db.execute(stmt).scalars().first()
+                # print(f"result {result}")
+
+                isVowel = SentenceService.check_vowel(p)
+
+                phoneme = {
+                    "phoneme_seq_order": index + 1,
+                    "phoneme_value": p,
+                    "phoneme_position": index,
+                    "is_vowel": isVowel
+                }
+
+                phonemeList.append(phoneme)
+            
+            wordDetails = {
+                "word": w,
+                "syllabus": syllableList,
+                "phonemes": phonemeList
+            }
+
+            wordList.append(wordDetails)
+
+        sentenceFormat = {
+            "sentence": sentence,
+            "img_url": "https://images.unsplash.com/photo-1560806887-1e4cd0b6cbd6?auto=format&fit=crop&w=800&q=80",
+            "video_url": "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4",
+            "words": wordList
+        } 
+
+        return sentenceFormat;
+
+    @staticmethod
+    def check_vowel(phoneme: str) -> bool:
+        
+        VOWELS = [
+            "i", "ɪ", "e", "ɛ", "æ",
+            "ɑ", "ɒ", "ɔ", "ʊ", "u",
+            "ʌ", "ə", "ɜ", "ɚ", "ɝ",
+            "eɪ", "aɪ", "ɔɪ", "aʊ", "oʊ"
+        ]
+
+        return phoneme in VOWELS
+        
