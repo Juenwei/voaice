@@ -109,7 +109,7 @@ const flashcards: Flashcard[] = [
 
 const categories: Category[] = ["Fruits", "Animals", "Objects"];
 
-function App() {
+function TTS_PrototypeUI() {
   const [category, setCategory] = useState<Category>("Fruits");
   const [cardIndex, setCardIndex] = useState(0);
   const [readingMode, setReadingMode] = useState<ReadingMode>("normal");
@@ -413,4 +413,4 @@ function App() {
   );
 }
 
-export default App;
+export default TTS_PrototypeUI;

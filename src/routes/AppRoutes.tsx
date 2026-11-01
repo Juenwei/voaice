@@ -9,6 +9,7 @@ import Dashboard from "@/src/pages/Dashboard";
 import Settings from "../pages/Settings";
 import Profile from "../pages/Profile";
 import BackendConnection from "../pages/BackendConnection";
+import TTS_PrototypeUI from "../components/tts-modules/tts-ui";
 
 
 export default function AppRoutes() {
@@ -19,9 +20,10 @@ export default function AppRoutes() {
             <Route path="/" element={<Home />} />
             <Route path="/login" element={<Login />} />
             <Route path="/backend" element={<BackendConnection />} />
+            <Route path="/tts-test" element={<TTS_PrototypeUI />} />
 
             {/* Protected Routes - Need to sign in */}
-            <Route element = {<ProtectedRoute />}>
+            <Route element={<ProtectedRoute />}>
                 <Route path="/dashboard" element={<Dashboard />} />
                 <Route path="/analysis" element={<Analysis />} />
                 <Route path="/activity" element={<Activity />} />
