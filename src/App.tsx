@@ -1,7 +1,7 @@
 
 import { useState } from "react";
 import "./App.css";
-import { speakWord } from "./tts";
+import { speakWord } from "./components/tts-modules/tts";
 
 type Category = "Fruits" | "Animals" | "Objects";
 type ReadingMode = "normal" | "syllable";
