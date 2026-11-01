@@ -1,0 +1,79 @@
+import { API_BASE_URL } from "@/src/services/api";
+
+export interface RefCategory {
+    id: number;
+    name: string;
+    description: string;
+    stars: number;
+    totalStars: number;
+    image: string;
+}
+
+export interface RefGame {
+    id: number;
+    name: string;
+    description: string;
+    actionLabel: string;
+    image: string;
+    badgeLabel: string;
+    type: string;
+}
+
+export interface GeneratedGameWord {
+    word: string;
+    syllabus: string[];
+    phonemes: {
+        phoneme_seq_order: number;
+        phoneme_value: string;
+        phoneme_position: number;
+        is_vowel: boolean;
+    }[];
+}
+
+export interface GeneratedGameContent {
+    sentence: string;
+    img_url: string;
+    video_url: string | null;
+    words: GeneratedGameWord[];
+}
+
+export async function generateWordsForGame(
+    game: string,
+    category: string,
+    childId: number,
+): Promise<GeneratedGameContent[]> {
+    const params = new URLSearchParams({
+        game,
+        category,
+        child_id: String(childId),
+    });
+    const response = await fetch(
+        `${API_BASE_URL}/word-generated/?${params.toString()}`,
+    );
+
+    if (!response.ok) {
+        throw new Error(`API request failed: ${response.status}`);
+    }
+
+    return response.json();
+}
+
+export async function getRefCategories(): Promise<RefCategory[]> {
+    const response = await fetch(`${API_BASE_URL}/ref-categories/`);
+
+    if (!response.ok) {
+        throw new Error(`API request failed: ${response.status}`);
+    }
+
+    return response.json();
+}
+
+export async function getRefGames(): Promise<RefGame[]> {
+    const response = await fetch(`${API_BASE_URL}/ref-games/`);
+
+    if (!response.ok) {
+        throw new Error(`API request failed: ${response.status}`);
+    }
+
+    return response.json();
+}
