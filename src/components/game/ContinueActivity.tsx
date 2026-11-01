@@ -18,6 +18,7 @@ export default function ContinueActivity() {
       <Game
         categoryId={state.categoryId}
         gameId={state.gameId}
+        generatedContent={null} //TODO: TEMP, Please fix it
       />
     );
   }

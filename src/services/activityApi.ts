@@ -1,4 +1,5 @@
-import { API_BASE_URL } from "@/src/services/api";
+// import { API_BASE_URL } from "@/src/services/api";
+
 
 export interface RefCategory {
     id: number;
@@ -36,6 +37,8 @@ export interface GeneratedGameContent {
     video_url: string | null;
     words: GeneratedGameWord[];
 }
+
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
 
 export async function generateWordsForGame(
     game: string,
