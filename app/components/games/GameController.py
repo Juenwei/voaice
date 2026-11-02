@@ -7,12 +7,12 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, joinedload
 
 from app.database import get_db
-from app.schemas.games.GameResponse import GameStartResponse, GameResumeResponse, GameContentResponse, GameProgressResponse, GameListOverviewResponse
+from app.schemas.games.GameResponse import GameStartResponse, GameContentResponse, GameProgressResponse, GameListOverviewResponse
 from app.schemas.games.GameRequest import GameStartRequest
 from app.schemas.games.QuestionParserSchema import RefQuestionPayload, ExtractedWordItem
 
-from app.models.ref_game import RefGame
-from app.models.ref_category import RefCategory
+from app.models.RefGameModel import RefGame
+from app.models.RefCategoryModel import RefCategory
 from app.models.games.PhonemeModel import Phoneme
 from app.models.games.GameModel import Game,GameProgress
 from app.models.games.GameContentModel import GameContent, ContentsWord, ContentWordPhoneme
@@ -23,7 +23,7 @@ from app.components.games.enums.GameStatus import GameContentStatus, GameProgres
 # app = FastAPI(title = "VoAIce Game Backend")
 DbSessionDep = Annotated[Session, Depends(get_db)]
 router = APIRouter(
-    prefix="/games",
+    prefix="/api/games",
     tags=["Handle Game Session"],  # Groups these routes together in Swagger UI
 )
 
@@ -103,7 +103,7 @@ def start_new_game_full(
 def get_resume_game_session(
     game_id: Annotated[int, Path(gt=0, description="ID of the row in table 'game'")],
     db: DbSessionDep,
-) -> GameResumeResponse:
+) -> GameStartResponse:
     """
     Retrieves related data across all 6 tables:
     `game` -> `game_progresses` -> `game_contents` -> `contents_word`
@@ -159,16 +159,16 @@ def get_resume_game_session(
         )
 
     # Rule 2: Resume all 'incomplete' rows first, then 'skipped' rows after all incomplete rows
-    resume_target_id = remaining_queue[0].id
+
     ordered_contents = completed_rows + incomplete_rows + skipped_rows
 
     # Rule 1: Return all levels (ordered with skipped at the back) + resume_game_content_id
-    return GameResumeResponse(
+    return GameStartResponse(
         id=game.id,
         child_id=game.child_id,
         ref_game_id=game.ref_game_id,
         ref_category_id=game.ref_category_id,
-        resume_game_content_id=resume_target_id,
+
         progress=GameProgressResponse(
             id=game.progress.id,
             game_id=game.progress.game_id,
