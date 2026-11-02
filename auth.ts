@@ -1,0 +1,40 @@
+import { betterAuth } from "better-auth";
+import { jwt } from "better-auth/plugins";
+import pg from "pg";
+import dotenv from "dotenv";
+
+dotenv.config();
+
+const { Pool } = pg;
+
+export const auth = betterAuth({
+  database: new Pool({
+    connectionString: process.env.DATABASE_URL,
+    ssl: {
+      rejectUnauthorized: false,
+    },
+  }),
+  socialProviders: {
+    google: {
+      clientId: process.env.GOOGLE_CLIENT_ID!,
+      clientSecret: process.env.GOOGLE_CLIENT_SECRET!,
+    },
+  },
+  plugins: [
+    jwt({
+      jwks: {
+        keyPairConfig: {
+          alg: "EdDSA",
+        },
+      },
+    }),
+  ],
+  trustedOrigins: [
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+    "http://localhost:8000",
+    "http://127.0.0.1:8000",
+  ],
+});
+
+export type Auth = typeof auth;
