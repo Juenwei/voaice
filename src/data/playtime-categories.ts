@@ -1,6 +1,6 @@
 import type { Category } from "@/src/types/category";
 import fruitsImage from "@/src/assets/activity/fruits.png"
-import transportationsImage from "@/src/assets/activity/transportations.png"
+import transportationsImage from "@/src/assets/activity/transportation.png"
 import animalsImage from "@/src/assets/activity/animals.png"
 import activitiesImage from "@/src/assets/activity/activities.png"
 

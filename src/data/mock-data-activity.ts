@@ -1,6 +1,6 @@
 
 import animalsImage from "../assets/activity/animals.png";
-import transportationImage from "../assets/activity/transportations.png";
+import transportationImage from "../assets/activity/transportation.png";
 import fruitsImage from "../assets/activity/fruits.png";
 import activitiesImage from "../assets/activity/activities.png";
 
