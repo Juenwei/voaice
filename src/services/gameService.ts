@@ -136,7 +136,7 @@ export async function getIncompleteGames(
     childId: number,
 ): Promise<IncompleteGame[]> {
     const response = await fetch(
-        `${API_BASE_URL}/api/games/?child_id=${childId}`,
+        `${API_BASE_URL}/games/?child_id=${childId}`,
     );
 
     if (!response.ok) {
@@ -153,7 +153,7 @@ export async function getGameResume(
     gameId: number,
 ): Promise<GameResume> {
     const response = await fetch(
-        `${API_BASE_URL}/api/games/${gameId}/resume`,
+        `${API_BASE_URL}/games/${gameId}/resume`,
     );
 
     if (!response.ok) {

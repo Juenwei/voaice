@@ -4,7 +4,7 @@
  */
 
 /* ========================================================================= */
-/* FASTAPI REQUEST & RESPONSE SCHEMAS (/api/games/start & /resume & PATCH)   */
+/* FASTAPI REQUEST & RESPONSE SCHEMAS (/games/start & /resume & PATCH)   */
 /* ========================================================================= */
 
 export interface GameStartRequest {

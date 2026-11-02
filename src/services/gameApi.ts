@@ -126,11 +126,11 @@ export function extractFastApiErrorMessage(error: unknown): string {
 }
 
 /**
- * Calls `POST /api/games/start` on the FastAPI backend to start a new game session.
+ * Calls `POST /games/start` on the FastAPI backend to start a new game session.
  * Expects `201 Created` (or 2xx) and returns `GameStartResponse`.
  */
 export async function startNewGame(payload: GameStartRequest): Promise<GameStartResponse> {
-  const endpoint = '/api/games/start';
+  const endpoint = '/games/start';
   try {
     console.log(`Sending New game Request (payload: ${payload})`)
 
@@ -152,11 +152,11 @@ export async function startNewGame(payload: GameStartRequest): Promise<GameStart
 }
 
 /**
- * Calls `GET /api/games/{game_id}/resume` on the FastAPI backend to resume an existing game session.
+ * Calls `GET /games/{game_id}/resume` on the FastAPI backend to resume an existing game session.
  * Returns `GameStartResponse`.
  */
 export async function resumeGame(gameId: number): Promise<GameStartResponse> {
-  const endpoint = `/api/games/${encodeURIComponent(gameId)}/resume`;
+  const endpoint = `/games/${encodeURIComponent(gameId)}/resume`;
   console.log(`Sending Resume game Request (id: ${gameId})`)
   try {
     const response = await apiClient.get<GameStartResponse>(endpoint, {
@@ -173,14 +173,14 @@ export async function resumeGame(gameId: number): Promise<GameStartResponse> {
 }
 
 /**
- * Calls `PATCH /api/games/metadata/content` on the FastAPI backend to update a single level's
+ * Calls `PATCH /games/metadata/content` on the FastAPI backend to update a single level's
  * (`game_contents`) status, tried_attempts, and word-level SODA evaluation results.
  * Expects `200 OK` (or 2xx) and returns `GameContentResponse`.
  */
 export async function patchGameContent(
   payload: GameContentPatchRequest
 ): Promise<GameContentResponse> {
-  const endpoint = '/api/games/metadata/content';
+  const endpoint = '/games/metadata/content';
   console.log(`Sending Game Content Patching , (id: ${payload.game_content_id}), to Status : ${payload.status}`)
   try {
     const response = await apiClient.patch<GameContentResponse>(endpoint, payload, {
@@ -245,7 +245,7 @@ export async function startNewGameCourse(payload: GameStartRequest): Promise<{
 }
 
 /**
- * Convenience helper that calls `resumeGame` (`GET /api/games/{game_id}/resume`) and converts the response into a `CourseData` instance.
+ * Convenience helper that calls `resumeGame` (`GET /games/{game_id}/resume`) and converts the response into a `CourseData` instance.
  */
 export async function resumeGameCourse(gameId: number): Promise<{
   response: GameStartResponse;

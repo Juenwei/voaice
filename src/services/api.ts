@@ -37,7 +37,7 @@ export async function fetchCurrentUserFromFastAPI() {
     headers["Authorization"] = `Bearer ${token}`;
   }
 
-  const response = await fetch(`${API_BASE_URL}/api/v1/auth/me`, {
+  const response = await fetch(`${API_BASE_URL}/auth/me`, {
     headers,
   });
 
