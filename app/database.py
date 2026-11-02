@@ -20,6 +20,9 @@ settings = Settings() # type: ignore
 engine = create_engine(
     settings.DATABASE_URL,
     pool_pre_ping=True,
+    pool_size=3,
+    max_overflow=0,
+    pool_timeout=30,
 )
 
 SessionLocal = sessionmaker(
