@@ -173,14 +173,14 @@ export async function resumeGame(gameId: number): Promise<GameStartResponse> {
 }
 
 /**
- * Calls `PATCH /api/games/metadata/content` on the FastAPI backend to update a single level's
+ * Calls `PATCH /api/games/content` on the FastAPI backend to update a single level's
  * (`game_contents`) status, tried_attempts, and word-level SODA evaluation results.
  * Expects `200 OK` (or 2xx) and returns `GameContentResponse`.
  */
 export async function patchGameContent(
   payload: GameContentPatchRequest
 ): Promise<GameContentResponse> {
-  const endpoint = '/api/games/metadata/content';
+  const endpoint = '/api/games/content';
   console.log(`Sending Game Content Patching , (id: ${payload.game_content_id}), to Status : ${payload.status}`)
   try {
     const response = await apiClient.patch<GameContentResponse>(endpoint, payload, {

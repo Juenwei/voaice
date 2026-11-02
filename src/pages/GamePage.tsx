@@ -383,7 +383,7 @@ export default function InGame() {
   }, [initializeGameSession]);
 
   // Awaitable function for sending level evaluation result (`completed` or `skipped`) to FastAPI backend
-  // (`PATCH /api/games/metadata/content`), activating UniversalLoadingPanel before proceeding to result / next level.
+  // (`PATCH /api/games/content`), activating UniversalLoadingPanel before proceeding to result / next level.
   const submitLevelResultToBackend = useCallback(
     async (
       status: PatchableGameContentStatus,
