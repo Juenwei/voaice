@@ -18,7 +18,6 @@
 - **pydantic-settings** - Load configuration from .env
 
 - **Latest Update** - By JuenWei
-- With Latest version with staging you have to install following package
 - *langchain*
 - *langchain-community*
 - *langchain-google-genai*

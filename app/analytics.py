@@ -1,5 +1,6 @@
 from collections import defaultdict
 from collections.abc import Mapping
+import os
 from typing import Any
 
 from fastapi import APIRouter, Depends, Path
@@ -9,7 +10,9 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 
-router = APIRouter(prefix="/analytics", tags=["analytics"])
+API_PREFIX = os.getenv("API_PREFIX")
+
+router = APIRouter(prefix=f"{API_PREFIX}/analytics", tags=["analytics"])
 UNLOCK_COMPLETION_THRESHOLD = 10
 SODA_FIELDS = (
     ("substitution", "substitution"),

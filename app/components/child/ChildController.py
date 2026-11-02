@@ -1,4 +1,6 @@
 
+import os
+
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
@@ -10,9 +12,10 @@ from app.schemas.ChildRequest import (
 )
 from app.schemas.ChildResponse import ChildResponse
 
+API_PREFIX = os.getenv("API_PREFIX")
 
 router = APIRouter(
-    prefix="/children",
+    prefix=f"{API_PREFIX}/children",
     tags=["Children"],
 )
 
