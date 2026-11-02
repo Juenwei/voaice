@@ -1,195 +1,291 @@
-import React, { useEffect, useRef, useState } from "react";
-import { AudioLines, CalendarDays, Check, ChevronDown, Clock, Flag } from "lucide-react";
-import { DATE_RANGES } from "../../data/mock-data";
 
-// import "../../../../../packages/ui/src/styles/material-symbols.css";
+import { useEffect, useState } from "react";
+import {
+  AudioLines,
+  BookOpen,
+  Clock,
+  Flame,
+  Target,
+} from "lucide-react";
+
+import { useChild } from "../../context/ChildContext";
+
+interface AnalyticsWord {
+  id: number;
+  word: string;
+}
+
+interface AnalyticsResponse {
+  child_id: number;
+  total_games: number;
+  completed_games: number;
+  overall_pcc: number | null;
+  total_practice_seconds?: number | null;
+  groups: {
+    syllabus: string;
+    words: AnalyticsWord[];
+  }[];
+}
 
 interface WeeklyStats {
+  wordsPractised: number;
   sessions: number;
-  minutes: number;
   accuracy: number;
-  trendText: string;
+  minutes: number | null;
 }
 
-interface WeeklySummaryProps {
-  selectedDateRange: string;
-  onDateRangeChange: (range: string) => void;
-  stats: WeeklyStats;
-}
+const API_BASE_URL =
+  import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:8000";
 
-const WeeklySummary: React.FC<WeeklySummaryProps> = ({
-  selectedDateRange,
-  onDateRangeChange,
-  stats,
-}) => {
-  const [dateDropdownOpen, setDateDropdownOpen] = useState(false);
-  const dateDropdownRef = useRef<HTMLDivElement>(null);
+const formatPracticeTime = (minutes: number | null): string => {
+  if (minutes === null) return "Not tracked";
+
+  const hours = Math.floor(minutes / 60);
+  const remainingMinutes = minutes % 60;
+
+  if (hours > 0) {
+    return `${hours}h ${remainingMinutes}m`;
+  }
+
+  return `${minutes} min`;
+};
+
+const WeeklySummary = () => {
+  const { selectedChild, loading: childLoading } = useChild();
+
+  const [stats, setStats] = useState<WeeklyStats>({
+    wordsPractised: 0,
+    sessions: 0,
+    accuracy: 0,
+    minutes: null,
+  });
+
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (
-        dateDropdownRef.current &&
-        event.target instanceof Node &&
-        !dateDropdownRef.current.contains(event.target)
-      ) {
-        setDateDropdownOpen(false);
+    if (childLoading) return;
+
+    const childId = Number(selectedChild?.id);
+
+    if (
+      !selectedChild?.id ||
+      !Number.isInteger(childId) ||
+      childId <= 0
+    ) {
+      setStats({
+        wordsPractised: 0,
+        sessions: 0,
+        accuracy: 0,
+        minutes: null,
+      });
+
+      setError(null);
+      setLoading(false);
+      return;
+    }
+
+    const controller = new AbortController();
+
+    const fetchWeeklySummary = async () => {
+      try {
+        setLoading(true);
+        setError(null);
+
+        const response = await fetch(
+          `${API_BASE_URL}/analytics/${childId}`,
+          {
+            method: "GET",
+            headers: {
+              Accept: "application/json",
+            },
+            signal: controller.signal,
+          }
+        );
+
+        if (!response.ok) {
+          throw new Error(
+            `Failed to load practice summary (${response.status})`
+          );
+        }
+
+        const data: AnalyticsResponse = await response.json();
+
+        console.log("Practice analytics response:", data);
+
+        // Count unique words
+        const uniqueWordIds = new Set<number>();
+
+        data.groups?.forEach((group) => {
+          group.words?.forEach((word) => {
+            uniqueWordIds.add(word.id);
+          });
+        });
+
+        // Calculate practice time only when backend provides duration
+        const totalMinutes =
+          typeof data.total_practice_seconds === "number"
+            ? Math.floor(data.total_practice_seconds / 60)
+            : null;
+
+        setStats({
+          wordsPractised: uniqueWordIds.size,
+          sessions: Number(data.completed_games ?? 0),
+          accuracy: Number(data.overall_pcc ?? 0),
+          minutes: totalMinutes,
+        });
+      } catch (err) {
+        if (
+          err instanceof Error &&
+          err.name === "AbortError"
+        ) {
+          return;
+        }
+
+        console.error("Practice summary error:", err);
+
+        setError(
+          err instanceof Error
+            ? err.message
+            : "Unable to load practice summary."
+        );
+      } finally {
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
       }
     };
 
-    document.addEventListener("click", handleClickOutside);
+    void fetchWeeklySummary();
 
-    return () => {
-      document.removeEventListener("click", handleClickOutside);
-    };
-  }, []);
+    return () => controller.abort();
+  }, [selectedChild?.id, childLoading]);
 
-  const handleDateRangeChange = (range: string) => {
-    onDateRangeChange(range);
-    setDateDropdownOpen(false);
-  };
+  const cards = [
+    {
+      title: "Words practised",
+      value: String(stats.wordsPractised),
+      icon: BookOpen,
+      cardColor: "bg-emerald-50",
+      borderColor: "border-emerald-100",
+      iconBg: "bg-emerald-100",
+      iconColor: "text-emerald-600",
+      decoration: "bg-emerald-200/60",
+    },
+    {
+      title: "Practice accuracy",
+      value: `${stats.accuracy.toFixed(1)}%`,
+      icon: Target,
+      cardColor: "bg-orange-50",
+      borderColor: "border-orange-100",
+      iconBg: "bg-orange-100",
+      iconColor: "text-orange-500",
+      decoration: "bg-orange-200/60",
+    },
+    {
+      title: "Completed sessions",
+      value: String(stats.sessions),
+      icon: Flame,
+      cardColor: "bg-purple-50",
+      borderColor: "border-purple-100",
+      iconBg: "bg-purple-100",
+      iconColor: "text-purple-600",
+      decoration: "bg-purple-200/60",
+    },
+    {
+      title: "Total practice time",
+      value: formatPracticeTime(stats.minutes),
+      icon: Clock,
+      cardColor: "bg-sky-50",
+      borderColor: "border-sky-100",
+      iconBg: "bg-sky-100",
+      iconColor: "text-blue-600",
+      decoration: "bg-sky-200/60",
+    },
+  ];
 
   return (
-    <section className="flex w-full flex-col gap-4 py-4">
+    <section className="flex w-full flex-col gap-3">
+
       {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-4 max-[768px]:items-start">
-        <div className="text-xl leading-tight font-bold">
-          Weekly Summary
-        </div>
+      <div className="flex items-center gap-2">
+        <AudioLines className="h-6 w-6 text-blue-500" />
 
-        <div className="relative max-[768px]:w-full" ref={dateDropdownRef}>
-          <button
-            type="button"
-            onClick={() => setDateDropdownOpen((open) => !open)}
-            className="flex items-center gap-2 rounded-full border border-[#DCEDEF] bg-[#EFFBFC] px-4 py-2 text-[#172033] transition-colors duration-200 hover:border-[#0EB4C9] max-[768px]:w-full max-[768px]:justify-center"
-          >
-            <CalendarDays
-                aria-hidden="true"
-                className="size-4 text-primary"
-            />
-            {/* <span className="material-symbols-outlined text-lg text-[#0EB4C9]">
-              calendar_today
-            </span> */}
+        <div>
+          <h2 className="text-xl font-black tracking-tight text-blue-800 sm:text-2xl">
+            Practice Overview
+          </h2>
 
-            <span className="text-xs font-bold">{selectedDateRange}</span>
-
-            {/* <span
-              className={`material-symbols-outlined text-lg text-[#5A6E78] transition-transform duration-200 ${dateDropdownOpen ? "rotate-180" : ""} `}
-            >
-              expand_more
-            </span> */}
-            <ChevronDown
-                aria-hidden="true"
-                className="size-4 text-primary"
-            />
-          </button>
-
-          {dateDropdownOpen && (
-            <div className="absolute top-[calc(100%+8px)] right-0 z-50 flex w-60 flex-col gap-1 rounded-2xl border border-[#DCEDEF] bg-white p-2 shadow-[0_10px_30px_rgba(0,0,0,0.12)] max-[768px]:w-full">
-              {DATE_RANGES.map((range) => {
-                const isSelected = range === selectedDateRange;
-
-                return (
-                  <button
-                    key={range}
-                    type="button"
-                    onClick={() => handleDateRangeChange(range)}
-                    className={`flex w-full items-center justify-between rounded-xl border-0 px-3.5 py-2.5 text-left text-[13px] transition-colors duration-200 hover:bg-[#EFFBFC] ${
-                      isSelected
-                        ? "bg-[#EFFBFC] font-bold text-[#006875]"
-                        : "bg-transparent font-medium text-[#172033]"
-                    } `}
-                  >
-                    <span>{range}</span>
-
-                    {isSelected && (
-                      <Check
-                            aria-hidden="true"
-                            className="size-4 text-primary"
-                        />
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-          )}
+          <p className="text-xs text-slate-500">
+            All-time practice performance
+          </p>
         </div>
       </div>
 
-      {/* Stats */}
-      <div className="grid grid-cols-3 gap-4 max-[768px]:grid-cols-1">
-        {/* Practice Sessions */}
-        <div className="flex min-h-[150px] flex-col justify-between rounded-2xl border border-[#DCEDEF] bg-[#EFFBFC] p-5 transition-shadow duration-200 hover:shadow-[0_6px_20px_rgba(0,0,0,0.08)] max-[768px]:min-h-[130px] max-[480px]:p-5">
-          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[rgba(245,158,11,0.15)] text-[#F59E0B]">
-            {/* <span className="material-symbols-outlined text-[21px]">flag</span> */}
-            <Flag
-                aria-hidden="true"
-                className="size-5"
-            />
-          </div>
-
-          <div className="mt-3 flex flex-col">
-            <span className="text-[11px] font-extrabold tracking-[0.08em] text-[#5A6E78] uppercase">
-              PRACTICE SESSIONS
-            </span>
-
-            <span className="mt-1 text-[28px] leading-tight font-black tracking-[-0.02em] text-[#172033] max-[480px]:text-[26px]">
-              {stats.sessions}
-            </span>
-
-            <span className="mt-0.5 text-[11px] font-semibold text-[#5A6E78]">
-              this week
-            </span>
-          </div>
+      {/* Loading */}
+      {(childLoading || loading) && (
+        <div className="py-6 text-center text-sm text-slate-500">
+          Loading practice statistics...
         </div>
+      )}
 
-        {/* Practice Time */}
-        <div className="flex min-h-[150px] flex-col justify-between rounded-2xl border border-[#DCEDEF] bg-[#EFFBFC] p-5 transition-shadow duration-200 hover:shadow-[0_6px_20px_rgba(0,0,0,0.08)] max-[768px]:min-h-[130px] max-[480px]:p-5">
-          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[rgba(14,180,201,0.15)] text-[#0EB4C9]">
-            <Clock
-                aria-hidden="true"
-                className="size-5"
-            />
-          </div>
-
-          <div className="mt-3 flex flex-col">
-            <span className="text-[11px] font-extrabold tracking-[0.08em] text-[#5A6E78] uppercase">
-              PRACTICE TIME
-            </span>
-
-            <span className="mt-1 text-[28px] leading-tight font-black tracking-[-0.02em] text-[#172033] max-[480px]:text-[26px]">
-              {stats.minutes}m
-            </span>
-
-            <span className="mt-0.5 text-[11px] font-semibold text-[#5A6E78]">
-              minutes
-            </span>
-          </div>
+      {/* Error */}
+      {!childLoading && !loading && error && (
+        <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-600">
+          {error}
         </div>
+      )}
 
-        {/* Average Accuracy */}
-        <div className="flex min-h-[150px] flex-col justify-between rounded-2xl border border-[#DCEDEF] bg-[#EFFBFC] p-5 transition-shadow duration-200 hover:shadow-[0_6px_20px_rgba(0,0,0,0.08)] max-[768px]:min-h-[130px] max-[480px]:p-5">
-          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[rgba(16,185,129,0.15)] text-[#10B981]">
-            <AudioLines
-                aria-hidden="true"
-                className="size-5"
-            />
-          </div>
-
-          <div className="mt-3 flex flex-col">
-            <span className="text-[11px] font-extrabold tracking-[0.08em] text-[#5A6E78] uppercase">
-              AVERAGE ACCURACY
-            </span>
-
-            <span className="mt-1 text-[28px] leading-tight font-black tracking-[-0.02em] text-[#172033] max-[480px]:text-[26px]">
-              {stats.accuracy}%
-            </span>
-
-            <span className="mt-0.5 flex min-w-0 overflow-hidden text-[11px] font-bold text-ellipsis whitespace-nowrap text-[#10B981]">
-              {stats.trendText}
-            </span>
-          </div>
+      {/* No child selected */}
+      {!childLoading && !loading && !error && !selectedChild && (
+        <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50 p-6 text-center text-sm text-slate-500">
+          Please select a child profile to view practice statistics.
         </div>
-      </div>
+      )}
+
+      {/* Statistic Cards */}
+      {!childLoading && !loading && !error && selectedChild && (
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          {cards.map((card) => {
+            const Icon = card.icon;
+
+            return (
+              <article
+                key={card.title}
+                className={`relative isolate flex min-h-[88px] items-center gap-3 overflow-hidden rounded-2xl border ${card.borderColor} ${card.cardColor} px-3 py-3 transition duration-200 hover:-translate-y-0.5 hover:shadow-md sm:min-h-[96px] sm:px-4`}
+              >
+                {/* Decorative background */}
+                <div
+                  aria-hidden="true"
+                  className={`pointer-events-none absolute -bottom-7 -right-3 -z-10 h-16 w-24 rounded-full ${card.decoration} opacity-60`}
+                />
+
+                {/* Icon */}
+                <div
+                  className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full ${card.iconBg} sm:h-14 sm:w-14`}
+                >
+                  <Icon
+                    aria-hidden="true"
+                    className={`h-7 w-7 ${card.iconColor} sm:h-8 sm:w-8`}
+                    strokeWidth={2.5}
+                  />
+                </div>
+
+                {/* Statistic */}
+                <div className="relative min-w-0 flex-1">
+                  <p className="text-xl font-black leading-tight tracking-tight text-blue-800 sm:text-2xl">
+                    {card.value}
+                  </p>
+
+                  <p className="mt-0.5 text-xs font-semibold leading-tight text-slate-500">
+                    {card.title}
+                  </p>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      )}
     </section>
   );
 };
