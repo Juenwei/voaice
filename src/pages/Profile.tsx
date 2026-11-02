@@ -33,12 +33,16 @@ import {
   Sparkles,
   UserPlus,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import { toast } from "sonner";
 
-import { INITIAL_CHILDREN } from "@/src/data/mock-data";
-import type { Child } from "@/src/types";
+import {
+  createChild,
+  type CreateChildInput,
+} from "@/src/services/childService";
+import { useChild } from "../context/ChildContext";
+import type { Child } from "../data/mock-data";
 
 export const meta = () => [
   { title: "Select Profile & Child Management | voAIce" },
@@ -105,17 +109,17 @@ const SneakPeekModal = ({
         <div className="relative bg-gradient-to-r from-[#0EB4C9] to-[#0A9DB0] p-6 text-white">
           <div className="flex items-center gap-4">
             <Avatar className="size-16 rounded-2xl bg-white text-3xl shadow-md ring-2 ring-white/50">
-              {child.img.startsWith("http") ? (
+              {child.img?.startsWith("http") ? (
                 <AvatarImage
                   src={child.img}
                   alt={child.name}
                   className="rounded-2xl"
                 />
               ) : null}
-              <AvatarFallback className="rounded-2xl bg-white text-3xl">
-                {child.img.startsWith("http")
-                  ? child.name.slice(0, 1)
-                  : child.img}
+              <AvatarFallback className="rounded-2xl bg-[#E0F7FA] text-3xl">
+                {child.img && !child.img.startsWith("http")
+                  ? child.img
+                  : "🧒"}
               </AvatarFallback>
             </Avatar>
             <div>
@@ -141,7 +145,7 @@ const SneakPeekModal = ({
             <Label className="text-muted-foreground text-xs font-bold tracking-wider uppercase">
               Target Sounds
             </Label>
-            <div className="mt-2 flex flex-wrap gap-2">
+            <div className="mt-2 grid grid-cols-5 gap-2 sm:grid-cols-5">
               {child.targetSounds.map((sound) => (
                 <Badge
                   key={sound}
@@ -223,7 +227,7 @@ const SneakPeekModal = ({
           <div className="flex gap-3 pt-2">
             <Button
               variant="outline"
-              className="flex-1 rounded-full text-xs font-semibold"
+              className="h-10 flex-1 rounded-full border-[#0EB4C9] text-xs font-semibold text-[#0EB4C9] hover:bg-[#EFFBFC]"
               onClick={onClose}
             >
               Close
@@ -245,7 +249,10 @@ const SneakPeekModal = ({
 interface AddChildModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSaveChild: (newChild: Child, startAssessment: boolean) => void;
+  onSaveChild: (
+    child: CreateChildInput,
+    startAssessment: boolean
+  ) => Promise<void>;
 }
 
 const AddChildModal = ({
@@ -254,59 +261,83 @@ const AddChildModal = ({
   onSaveChild,
 }: AddChildModalProps) => {
   const [firstName, setFirstName] = useState("");
-  const [age, setAge] = useState<number>(4);
-  const [selectedAvatar, setSelectedAvatar] = useState<string>("👧");
+  const [dob, setDob] = useState("");
+  const [gender, setGender] = useState("Female");
+  const [selectedAvatar, setSelectedAvatar] = useState("👧");
   const [withAssessment, setWithAssessment] = useState(true);
+  const [isSaving, setIsSaving] = useState(false);
 
-  const handleSubmit = (event: React.FormEvent) => {
+  const today = new Date().toISOString().slice(0, 10);
+
+  const calculateAge = (birthDate: string) => {
+    const birth = new Date(`${birthDate}T00:00:00`);
+    const now = new Date();
+    let age = now.getFullYear() - birth.getFullYear();
+
+    if (
+      now.getMonth() < birth.getMonth() ||
+      (now.getMonth() === birth.getMonth() &&
+        now.getDate() < birth.getDate())
+    ) {
+      age--;
+    }
+
+    return age;
+  };
+
+  const resetForm = () => {
+    setFirstName("");
+    setDob("");
+    setGender("Female");
+    setSelectedAvatar("👧");
+    setWithAssessment(true);
+  };
+
+  const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
+
     if (!firstName.trim()) {
-      toast.error("Please enter your child's first name");
+      toast.error("Please enter your child's name");
       return;
     }
 
-    const newChild: Child = {
-      ageShort: `${age} yrs`,
-      ageTag: `${age} years old · ${age <= 3 ? "Toddler" : "Beginner"}`,
-      currentActivity: {
-        currentCard: 1,
-        img: "https://lh3.googleusercontent.com/aida-public/AB6AXuAhF3ITDjJISBhC-mupUWrGW86UPZb7ybhd88bzUnAlbyXHMBI5Qx0ONPsDRD99b6DKzYz8c3u3ZZrfvHTVngtQK6EIlekt5bRyPYi828YmbaqDV2FRJBxMaqQktKmqKZhMDvjma9KD4Kaycmbykdka5Emk9yWhjJLgaYgCVZrjJAtGdtdf_jDS2PKj-B84Rk1QX5NVC63XmdyjqT1ojPLVsOWVrDxDUaIc0vnwhGoMElbx7Il5Ko_o3Q",
-        targetSound: "Target /s/ and /m/ sounds",
-        title: "Flash Card — First Sounds",
-        totalCards: 10,
-        type: "FLASH CARD",
-      },
-      id: `child-${Date.now()}`,
-      img: selectedAvatar,
-      level:
-        age <= 3 ? "Early Toddler Articulation" : "Beginner Speech Explorer",
+    if (!dob) {
+      toast.error("Please select your child's date of birth");
+      return;
+    }
+
+    const age = calculateAge(dob);
+    if (age < 0 || age > 18) {
+      toast.error("Please enter a valid date of birth");
+      return;
+    }
+
+    const childData: CreateChildInput = {
       name: firstName.trim(),
-      starsEarned: 0,
-      streakDays: 1,
-      targetSounds: age <= 3 ? ["/b/", "/m/", "/p/"] : ["/s/", "/r/", "/l/"],
-      therapistName: "voAIce AI Speech Coach",
-      therapistNote: `Welcome ${firstName.trim()}! Initial practice focuses on clear, gentle articulation exercises.`,
-      weeklyStats: {
-        "Current Week": {
-          accuracy: 0,
-          minutes: 0,
-          sessions: 0,
-          trendText: "★ Ready for first practice",
-        },
-      },
+      gender,
+      avatar: selectedAvatar,
+      dob,
+      insight: "",
     };
 
-    onSaveChild(newChild, withAssessment);
-    setFirstName("");
-    setAge(4);
-    onClose();
+    try {
+      setIsSaving(true);
+      await onSaveChild(childData, withAssessment);
+      resetForm();
+      onClose();
+    } catch (error) {
+      console.error("Unable to save child:", error);
+      // The parent component displays the API error.
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-w-md rounded-3xl p-6">
-        <DialogHeader>
-          <div className="text-primary dark:bg-primary/20 mx-auto flex size-12 items-center justify-center rounded-2xl bg-[#E0F7FA]">
+      <DialogContent className="w-[calc(100vw-2rem)] max-w-lg max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-3xl p-5 sm:p-6">
+        <DialogHeader className="space-y-2">
+          <div className="text-primary dark:bg-primary/20 mx-auto flex size-11 shrink-0 items-center justify-center rounded-2xl bg-[#E0F7FA]">
             <UserPlus className="size-6" />
           </div>
           <DialogTitle className="text-foreground text-center text-xl font-extrabold">
@@ -317,23 +348,19 @@ const AddChildModal = ({
           </DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit} className="mt-4 space-y-4">
+        <form onSubmit={handleSubmit} className="mt-4 space-y-3.5">
           {/* Avatar selector */}
           <div>
             <Label className="text-foreground text-xs font-bold">
               Choose Profile Character
             </Label>
-            <div
-              role="radiogroup"
-              aria-label="Choose Profile Character"
-              className="mt-2 flex flex-wrap gap-2"
-            >
+            <div className="mt-2 grid grid-cols-5 gap-2 sm:grid-cols-5">
               {AVATAR_OPTIONS.map((avatar) => (
                 <button
                   key={avatar}
                   type="button"
                   onClick={() => setSelectedAvatar(avatar)}
-                  className={`flex size-10 items-center justify-center rounded-2xl text-xl transition-all ${
+                  className={`flex size-11 w-full items-center justify-center rounded-2xl text-xl transition-all ${
                     selectedAvatar === avatar
                       ? "bg-primary text-primary-foreground ring-primary scale-110 shadow-md ring-2"
                       : "bg-muted text-muted-foreground hover:bg-accent"
@@ -345,13 +372,10 @@ const AddChildModal = ({
             </div>
           </div>
 
-          {/* First Name Input */}
+          {/* Child name */}
           <div className="space-y-1.5">
-            <Label
-              htmlFor="child-first-name"
-              className="text-foreground text-xs font-bold"
-            >
-              First Name
+            <Label htmlFor="child-first-name" className="text-foreground text-xs font-bold">
+              Child's Name
             </Label>
             <Input
               id="child-first-name"
@@ -364,32 +388,45 @@ const AddChildModal = ({
             />
           </div>
 
-          {/* Age Selection */}
+          {/* Gender */}
           <div className="space-y-1.5">
-            <Label className="text-foreground text-xs font-bold">
-              Age ({age} years old)
+            <Label htmlFor="child-gender" className="text-foreground text-xs font-bold">
+              Gender
             </Label>
-            <div
-              role="radiogroup"
-              aria-label="Child age"
-              className="flex gap-1.5"
+            <select
+              id="child-gender"
+              value={gender}
+              onChange={(e) => setGender(e.target.value)}
+              required
+              className="border-input bg-background h-10 w-full rounded-xl border px-3 text-sm"
             >
-              {[2, 3, 4, 5, 6, 7, 8].map((val) => (
-                <Button
-                  key={val}
-                  type="button"
-                  variant={age === val ? "default" : "outline"}
-                  size="sm"
-                  onClick={() => setAge(val)}
-                  className="flex-1 rounded-xl text-xs font-bold"
-                >
-                  {val}
-                </Button>
-              ))}
-            </div>
+              <option value="Female">Female</option>
+              <option value="Male">Male</option>
+            </select>
           </div>
 
-          {/* First Time Assessment Option */}
+          {/* Date of birth */}
+          <div className="space-y-1.5">
+            <Label htmlFor="child-dob" className="text-foreground text-xs font-bold">
+              Date of Birth
+            </Label>
+            <Input
+              id="child-dob"
+              type="date"
+              value={dob}
+              onChange={(e) => setDob(e.target.value)}
+              max={today}
+              required
+              className="h-10 rounded-xl"
+            />
+            {dob && (
+              <p className="text-muted-foreground text-xs">
+                Age: {calculateAge(dob)} years old
+              </p>
+            )}
+          </div>
+
+          {/* First-time assessment option */}
           <Card
             size="sm"
             className="dark:border-primary/30 dark:bg-primary/10 border-[#0EB4C9]/30 bg-[#EFFBFC] p-3.5 shadow-none"
@@ -401,20 +438,23 @@ const AddChildModal = ({
                 onCheckedChange={(checked) =>
                   setWithAssessment(Boolean(checked))
                 }
-                className="mt-0.5"
+                className="mt-0.5 shrink-0"
               />
-              <Label
-                htmlFor="assessment-checkbox"
-                className="cursor-pointer text-xs"
-              >
-                <span className="text-foreground block font-bold">
-                  🌟 First-Time Speech Assessment (Recommended)
-                </span>
-                <span className="text-muted-foreground mt-0.5 block">
+              <div className="min-w-0 flex-1">
+                <Label
+                  htmlFor="assessment-checkbox"
+                  className="block cursor-pointer text-xs font-bold leading-5 text-foreground"
+                >
+                  🌟 First-Time Speech Assessment
+                  <span className="text-primary ml-1 font-semibold">
+                    (Recommended)
+                  </span>
+                </Label>
+                <p className="text-muted-foreground mt-1 text-xs leading-relaxed">
                   A fun 2-minute voice check to identify custom sound targets
                   before playtime.
-                </span>
-              </Label>
+                </p>
+              </div>
             </div>
           </Card>
 
@@ -423,16 +463,22 @@ const AddChildModal = ({
             <Button
               type="button"
               variant="outline"
-              className="flex-1 rounded-full text-xs font-semibold"
+              className="h-9 flex-1 rounded-full text-xs font-semibold"
               onClick={onClose}
+              disabled={isSaving}
             >
               Cancel
             </Button>
             <Button
               type="submit"
+              disabled={isSaving}
               className="flex-1 rounded-full text-xs font-bold shadow-md"
             >
-              {withAssessment ? "Save & Start Assessment" : "Save Profile"}
+              {isSaving
+                ? "Saving..."
+                : withAssessment
+                  ? "Save & Start Assessment"
+                  : "Save Profile"}
             </Button>
           </div>
         </form>
@@ -683,91 +729,72 @@ const FirstTimeAssessmentModal = ({
   );
 };
 
-const getInitialChildren = (): Child[] => {
-  if (globalThis.window?.localStorage) {
-    try {
-      const saved =
-        window.localStorage.getItem("voaice_children") ||
-        window.localStorage.getItem("yoalice_children");
-      if (saved) {
-        // SAFETY: Saved children JSON from localStorage was verified on write.
-        return JSON.parse(saved) as Child[];
-      }
-    } catch {
-      return INITIAL_CHILDREN;
-    }
-  }
-  return INITIAL_CHILDREN;
-};
-
-const getInitialActiveChildId = (): string => {
-  if (globalThis.window?.localStorage) {
-    const savedActive =
-      window.localStorage.getItem("voaice_active_child") ||
-      window.localStorage.getItem("yoalice_active_child");
-    if (savedActive) {
-      return savedActive;
-    }
-  }
-  const [firstChild] = INITIAL_CHILDREN;
-  return firstChild?.id ?? "child-1";
-};
-
 const Profile = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
 
-  const [children, setChildren] = useState<Child[]>(getInitialChildren);
-  const [activeChildId, setActiveChildId] = useState<string>(
-    getInitialActiveChildId
-  );
+  const {
+    children,
+    selectedChild,
+    setSelectedChild,
+    refreshChildren,
+    loading: isLoadingChildren,
+    error,
+  } = useChild();
+
+  const activeChildId = selectedChild?.id ?? "";
+
   const [previewChild, setPreviewChild] = useState<Child | null>(null);
   const [isAddChildOpen, setIsAddChildOpen] = useState(
     searchParams.get("action") === "add"
   );
   const [assessmentChild, setAssessmentChild] = useState<Child | null>(null);
 
-  // Sync to localStorage when children change
-  useEffect(() => {
-    localStorage.setItem("voaice_children", JSON.stringify(children));
-  }, [children]);
-
+  // Select the active child through the shared context.
   const handleSelectChild = (child: Child) => {
-    setActiveChildId(child.id);
-    localStorage.setItem("voaice_active_child", child.id);
+    setSelectedChild(child);
     toast.success(`Switched active profile to ${child.name}!`);
     navigate("/");
   };
 
-  const handleSaveChild = (newChild: Child, startAssessment: boolean) => {
-    const updated = [...children, newChild];
-    setChildren(updated);
-    setActiveChildId(newChild.id);
-    localStorage.setItem("voaice_active_child", newChild.id);
-    toast.success(`Added ${newChild.name}'s profile!`);
+  // Create a child in the backend, then refresh the shared child list.
+  const handleSaveChild = async (
+    childData: CreateChildInput,
+    startAssessment: boolean
+  ) => {
+    try {
+      const newChild = await createChild(childData);
 
-    if (startAssessment) {
-      setAssessmentChild(newChild);
+      await refreshChildren();
+      setSelectedChild(newChild);
+
+      toast.success(`Added ${newChild.name}'s profile!`);
+
+      if (startAssessment) {
+        setAssessmentChild(newChild);
+      }
+    } catch (error) {
+      console.error("Create child error:", error);
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "Unable to create child profile."
+      );
+      throw error;
     }
   };
 
+  // The current assessment is a UI simulation; results are not persisted yet.
   const handleCompleteAssessment = (
     childId: string,
     assessedSounds: string[]
   ) => {
-    const updated = children.map((c) =>
-      c.id === childId
-        ? {
-            ...c,
-            targetSounds: assessedSounds,
-            therapistNote: `First-time assessment complete. Focus phonemes: ${assessedSounds.join(
-              ", "
-            )}.`,
-          }
-        : c
+    console.log("Assessment completed for child:", childId);
+    console.log("Assessed sounds:", assessedSounds);
+
+    toast.success(
+      "Assessment completed. Results are not saved to the database yet."
     );
-    setChildren(updated);
-    toast.success("Assessment results saved!");
     navigate("/");
   };
 
@@ -802,18 +829,44 @@ const Profile = () => {
       </section>
 
       {/* Profiles Grid */}
-      <section className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+      {isLoadingChildren ? (
+        <p className="text-muted-foreground py-10 text-center text-sm">
+          Loading child profiles...
+        </p>
+      ) : error ? (
+        <div className="rounded-3xl border border-red-200 bg-white p-8 text-center">
+          <p className="font-semibold text-red-600">
+            Unable to load child profiles.
+          </p>
+          <p className="mt-2 text-sm text-slate-500">{error}</p>
+          <Button
+            className="mt-4 rounded-full"
+            onClick={() => void refreshChildren()}
+          >
+            Try Again
+          </Button>
+        </div>
+      ) : (
+      <section className="grid items-start gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        {children.length === 0 && (
+          <div className="col-span-full rounded-3xl border border-dashed border-[#B8E9EC] bg-white/70 px-6 py-10 text-center">
+            <div className="mx-auto mb-3 flex size-14 items-center justify-center rounded-2xl bg-[#E0F7FA] text-3xl">
+              🧒
+            </div>
+            <h3 className="text-foreground text-base font-bold">
+              No child profiles yet
+            </h3>
+            <p className="text-muted-foreground mt-1 text-sm">
+              Add your child's profile to start their voAIce journey.
+            </p>
+          </div>
+        )}
         {children.map((child) => {
           const isActive = child.id === activeChildId;
-          const [latestStatsKey] = Object.keys(child.weeklyStats);
-          const stats = latestStatsKey
-            ? child.weeklyStats[latestStatsKey]
-            : null;
-
           return (
             <Card
               key={child.id}
-              className={`relative flex flex-col justify-between rounded-3xl transition-all duration-300 hover:-translate-y-1 hover:shadow-xl ${
+              className={`relative flex h-[280px] min-h-[280px] flex-col justify-between self-start overflow-hidden rounded-3xl transition-all duration-300 hover:-translate-y-1 hover:shadow-xl ${
                 isActive
                   ? "border-primary ring-primary/20 ring-2"
                   : "border-border hover:border-primary/40"
@@ -829,30 +882,30 @@ const Profile = () => {
                 </Badge>
               ) : null}
 
-              <CardHeader className="pb-2">
+              <CardHeader className="pb-3 pt-6">
                 {/* Avatar and Basic Info */}
-                <div className="flex items-center gap-4">
-                  <Avatar className="bg-primary/10 ring-border size-20 rounded-2xl text-3xl shadow-sm ring-1">
-                    {child.img.startsWith("http") ? (
+                <div className="flex min-w-0 items-center gap-4 pr-2">
+                  <Avatar className="bg-[#E0F7FA] ring-border size-20 shrink-0 rounded-2xl text-3xl shadow-sm ring-1">
+                    {child.img?.startsWith("http") ? (
                       <AvatarImage
                         src={child.img}
                         alt={child.name}
                         className="rounded-2xl"
                       />
                     ) : null}
-                    <AvatarFallback className="bg-primary/10 rounded-2xl text-3xl">
-                      {child.img.startsWith("http")
-                        ? child.name.slice(0, 1)
-                        : child.img}
+                    <AvatarFallback className="bg-[#E0F7FA] rounded-2xl text-3xl">
+                      {child.img && !child.img.startsWith("http")
+                        ? child.img
+                        : "🧒"}
                     </AvatarFallback>
                   </Avatar>
 
-                  <div>
-                    <CardTitle className="text-foreground text-xl font-extrabold">
+                  <div className="min-w-0 flex-1">
+                    <CardTitle className="text-foreground truncate text-xl font-extrabold">
                       {child.name}
                     </CardTitle>
                     <CardDescription className="text-muted-foreground text-xs font-semibold">
-                      {child.ageTag}
+                      {child.ageTag || "Age not available"}
                     </CardDescription>
                     <div className="mt-2 flex items-center gap-1.5">
                       <Badge
@@ -872,41 +925,8 @@ const Profile = () => {
                 </div>
               </CardHeader>
 
-              <CardContent className="space-y-4">
-                {/* Sneak Peek Summary Box */}
-                <Card
-                  size="sm"
-                  className="border-border bg-muted/40 p-3.5 text-xs shadow-none"
-                >
-                  <div className="text-muted-foreground flex items-center justify-between">
-                    <span className="text-foreground font-semibold">
-                      Target Phonemes
-                    </span>
-                    <Badge variant="outline" className="text-[11px] font-bold">
-                      {stats ? `${stats.accuracy}% accuracy` : "New learner"}
-                    </Badge>
-                  </div>
-
-                  <div className="mt-2 flex flex-wrap gap-1.5">
-                    {child.targetSounds.map((sound) => (
-                      <Badge
-                        key={sound}
-                        variant="outline"
-                        className="border-border bg-background text-foreground px-2 py-0.5 font-bold"
-                      >
-                        {sound}
-                      </Badge>
-                    ))}
-                  </div>
-
-                  <p className="text-muted-foreground mt-2.5 truncate text-[11px]">
-                    🎯 {child.currentActivity.title}
-                  </p>
-                </Card>
-              </CardContent>
-
               {/* Action Buttons */}
-              <CardFooter className="border-border flex items-center gap-2 border-t pt-4">
+              <CardFooter className="mt-auto flex shrink-0 items-center gap-2 border-t border-border px-4 py-3">
                 <Button
                   variant="outline"
                   size="sm"
@@ -920,7 +940,11 @@ const Profile = () => {
                 <Button
                   size="sm"
                   variant={isActive ? "default" : "secondary"}
-                  className="flex-1 rounded-full text-xs font-bold shadow-sm"
+                  className={`h-9 flex-1 rounded-full text-xs font-bold shadow-sm ${
+                    isActive
+                      ? "bg-[#0EB4C9] text-white hover:bg-[#099DAC]"
+                      : "bg-[#F59E0B] text-white hover:bg-[#E99508]"
+                  }`}
                   onClick={() => handleSelectChild(child)}
                 >
                   <span>Select & Play</span>
@@ -934,7 +958,7 @@ const Profile = () => {
         {/* Add Child Card */}
         <Card
           onClick={() => setIsAddChildOpen(true)}
-          className="group border-border bg-card/60 hover:border-primary hover:bg-primary/5 flex min-h-[280px] cursor-pointer flex-col items-center justify-center gap-3 rounded-3xl border-2 border-dashed p-8 text-center transition-all duration-300"
+          className="group border-border bg-card/60 hover:border-primary hover:bg-primary/5 flex h-[280px] min-h-[280px] cursor-pointer flex-col items-center justify-center gap-4 self-start rounded-3xl border-2 border-dashed p-6 text-center transition-all duration-300"
         >
           <div className="bg-muted text-muted-foreground group-hover:bg-primary group-hover:text-primary-foreground flex size-16 items-center justify-center rounded-full shadow-sm transition-colors duration-300">
             <Plus className="size-8" />
@@ -949,6 +973,7 @@ const Profile = () => {
           </div>
         </Card>
       </section>
+      )}
 
       {/* Sneak Peek Modal */}
       <SneakPeekModal

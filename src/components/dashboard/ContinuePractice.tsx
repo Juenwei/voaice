@@ -6,14 +6,15 @@ import {
   BookOpen,
   Star,
   Clock,
+  Loader2,
 } from "lucide-react";
 
-import {
-  CONTINUE_PRACTICE_MOCK_DATA,
-  type ContinuePracticeItem,
-} from "../../data/mock-data-activity";
+import type { ContinuePracticeItem } from "../../data/mock-data-activity";
 
 interface ContinuePracticeProps {
+  activities: ContinuePracticeItem[];
+  loading: boolean;
+  error: string | null;
   onContinuePractice: (activity: ContinuePracticeItem) => void;
 }
 
@@ -53,18 +54,36 @@ const cardStyles: Record<
 };
 
 const ContinuePractice = ({
+  activities,
+  loading,
+  error,
   onContinuePractice,
 }: ContinuePracticeProps) => {
-  const activities = [...CONTINUE_PRACTICE_MOCK_DATA]
-    .sort(
-      (a, b) =>
-        new Date(b.lastPlayedAt).getTime() -
-        new Date(a.lastPlayedAt).getTime()
-    )
+
+  // Remove duplicate game sessions.
+  // Each gameId should only appear once.
+  const uniqueActivities = Array.from(
+    new Map(
+      activities.map((activity) => [
+        activity.gameId,
+        activity,
+      ])
+    ).values()
+  );
+
+  // Sort latest games first and display maximum 4 games.
+  const latestActivities = uniqueActivities
+    .sort((a, b) => {
+      const dateA = new Date(a.lastPlayedAt).getTime();
+      const dateB = new Date(b.lastPlayedAt).getTime();
+
+      return dateB - dateA;
+    })
     .slice(0, 4);
 
   return (
     <section className="relative isolate w-full overflow-hidden rounded-[24px] border border-amber-100 bg-gradient-to-r from-amber-50 via-yellow-50 to-orange-50 p-3 sm:p-4">
+
       {/* Decorative stars */}
       <div
         aria-hidden="true"
@@ -95,11 +114,24 @@ const ContinuePractice = ({
         </div>
       </div>
 
-      {/* Latest four activities */}
-      {activities.length > 0 ? (
+      {/* Loading */}
+      {loading ? (
+        <div className="relative z-10 flex items-center justify-center gap-2 rounded-xl bg-white/70 p-5 text-sm font-medium text-slate-600">
+          <Loader2 className="h-5 w-5 animate-spin text-orange-500" />
+          Loading your practice sessions...
+        </div>
+      ) : error ? (
+        /* Error */
+        <div className="relative z-10 rounded-xl bg-white/70 p-4 text-sm font-medium text-red-600">
+          Unable to load practice sessions. Please try again later.
+        </div>
+      ) : latestActivities.length > 0 ? (
+        /* Display actual game sessions */
         <div className="relative z-10 grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-4">
-          {activities.map((item) => {
+
+          {latestActivities.map((item) => {
             const categoryKey = item.categoryName.toLowerCase();
+
             const style =
               cardStyles[categoryKey] ?? cardStyles.activities;
 
@@ -113,11 +145,12 @@ const ContinuePractice = ({
                   )
                 : 0;
 
-            const isReadAloud = item.type === "Read-Out-Loud";
+            const isReadAloud =
+              item.type === "Read-Out-Loud";
 
             return (
               <article
-                key={item.id}
+                key={item.gameId}
                 className={`flex min-w-0 items-center gap-2 rounded-2xl border p-2 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:shadow-md ${style.card}`}
               >
                 {/* Category image */}
@@ -131,6 +164,8 @@ const ContinuePractice = ({
 
                 {/* Category details */}
                 <div className="flex min-w-0 flex-1 flex-col gap-1">
+
+                  {/* Game type */}
                   <span
                     className={`inline-flex w-fit max-w-full items-center gap-1 rounded-full px-2 py-1 text-[9px] font-bold leading-none ${style.badge}`}
                   >
@@ -140,9 +175,12 @@ const ContinuePractice = ({
                       <Mic className="h-3 w-3 shrink-0" />
                     )}
 
-                    <span className="truncate">{item.type}</span>
+                    <span className="truncate">
+                      {item.type}
+                    </span>
                   </span>
 
+                  {/* Category name */}
                   <h3 className="truncate text-sm font-black leading-tight text-blue-800">
                     {item.categoryName}
                   </h3>
@@ -158,14 +196,18 @@ const ContinuePractice = ({
                   >
                     <div
                       className={`h-full rounded-full transition-all duration-500 ${style.progress}`}
-                      style={{ width: `${progressPercent}%` }}
+                      style={{
+                        width: `${progressPercent}%`,
+                      }}
                     />
                   </div>
 
+                  {/* Completed words */}
                   <p className="truncate text-[9px] font-medium leading-tight text-slate-500">
                     {item.currentCard} of {item.totalCards} words completed
                   </p>
 
+                  {/* Last played date */}
                   <p className="flex items-center gap-1 text-[9px] font-medium leading-tight text-slate-500">
                     <Clock className="h-3 w-3 shrink-0" />
 
@@ -179,7 +221,7 @@ const ContinuePractice = ({
                   </p>
                 </div>
 
-                {/* Play selected activity */}
+                {/* Continue game button */}
                 <button
                   type="button"
                   onClick={() => onContinuePractice(item)}
@@ -193,6 +235,7 @@ const ContinuePractice = ({
           })}
         </div>
       ) : (
+        /* Empty state */
         <p className="relative z-10 rounded-xl bg-white/70 p-4 text-sm font-medium text-slate-600">
           No recent practice yet. Choose an activity to start learning!
         </p>

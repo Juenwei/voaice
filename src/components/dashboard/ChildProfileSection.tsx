@@ -1,5 +1,5 @@
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import type { Child } from "../../data/mock-data";
 import {
   ArrowRight,
@@ -14,6 +14,7 @@ interface ChildProfileSectionProps {
   onViewProfile: () => void;
 }
 
+// Calculate age using the child's date of birth
 const calculateAge = (dateOfBirth: string): number | null => {
   if (!dateOfBirth) return null;
 
@@ -35,6 +36,7 @@ const calculateAge = (dateOfBirth: string): number | null => {
   return age >= 0 ? age : null;
 };
 
+// Format date of birth
 const formatDate = (dateOfBirth: string): string => {
   if (!dateOfBirth) return "Not provided";
 
@@ -49,48 +51,61 @@ const formatDate = (dateOfBirth: string): string => {
   });
 };
 
+// Get a consistent fallback avatar
+const getDefaultAvatar = (gender: string | null | undefined) => {
+  if (gender?.toLowerCase() === "male") return "👦";
+  if (gender?.toLowerCase() === "female") return "👧";
+  return "🧒";
+};
+
 const ChildProfileSection = ({
   child,
   onViewProfile,
 }: ChildProfileSectionProps) => {
   const age = calculateAge(child.dateOfBirth);
+
   const isFemale = child.gender?.toLowerCase() === "female";
   const isMale = child.gender?.toLowerCase() === "male";
 
-  // Prefer avatarUrl, then fall back to img.
-  const imageSources = [
-    child.avatarUrl,
-    child.img,
-  ].filter(
-    (src, index, all): src is string =>
-      Boolean(src) && all.indexOf(src) === index
-  );
+  // Use the database avatar first.
+  const avatarSource = child.avatarUrl || child.img || "";
 
-  const [imageIndex, setImageIndex] = useState(0);
-  const currentImage = imageSources[imageIndex];
+  // Reset image error when switching children or avatar
+  const [imageError, setImageError] = useState(false);
+
+  useEffect(() => {
+    setImageError(false);
+  }, [child.id, avatarSource]);
+
+  // Check whether an image URL is available
+  const isValidImage =
+    Boolean(avatarSource) &&
+    (avatarSource.startsWith("http://") ||
+      avatarSource.startsWith("https://") ||
+      avatarSource.startsWith("/") ||
+      avatarSource.startsWith("data:image/"));
 
   return (
     <section className="relative flex min-w-0 flex-col items-center gap-5 sm:flex-row sm:items-center sm:gap-6">
-      {/* Child avatar */}
+
+      {/* Child Avatar */}
       <div className="relative shrink-0">
         <div className="h-28 w-28 overflow-hidden rounded-full border-4 border-sky-200 bg-white shadow-sm sm:h-32 sm:w-32">
-          {currentImage ? (
+
+          {isValidImage && !imageError ? (
             <img
-              key={currentImage}
-              src={currentImage}
+              key={`${child.id}-${avatarSource}`}
+              src={avatarSource}
               alt={`${child.name}'s profile`}
               className="h-full w-full object-cover"
-              onError={() =>
-                setImageIndex((index) =>
-                  Math.min(index + 1, imageSources.length)
-                )
-              }
+              onError={() => setImageError(true)}
             />
           ) : (
-            <div className="flex h-full w-full items-center justify-center bg-sky-50 text-5xl">
-              🧒
+            <div className="flex h-full w-full items-center justify-center bg-sky-50 text-6xl">
+              {getDefaultAvatar(child.gender)}
             </div>
           )}
+
         </div>
 
         {/* Decorative sparkles */}
@@ -116,14 +131,15 @@ const ChildProfileSection = ({
         </span>
       </div>
 
-      {/* Child information */}
+      {/* Child Information */}
       <div className="min-w-0 flex-1 text-center sm:text-left">
+
         {/* Name */}
         <h2 className="break-words text-2xl font-extrabold leading-tight tracking-tight text-blue-800 sm:text-3xl">
           {child.name}
         </h2>
 
-        {/* Gender badge */}
+        {/* Gender Badge */}
         <div className="mt-2 flex justify-center sm:justify-start">
           <span
             className={`inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-sm font-bold ${
@@ -144,9 +160,10 @@ const ChildProfileSection = ({
           </span>
         </div>
 
-        {/* Date of birth and age */}
+        {/* Date of Birth and Age */}
         <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4">
-          {/* Date of birth */}
+
+          {/* Date of Birth */}
           <div className="flex min-w-0 items-center gap-3 text-left">
             <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-sky-100 sm:h-12 sm:w-12">
               <CalendarDays className="h-6 w-6 text-sky-500" />
@@ -183,7 +200,7 @@ const ChildProfileSection = ({
           </div>
         </div>
 
-        {/* View full profile button */}
+        {/* View Full Profile */}
         <button
           type="button"
           onClick={onViewProfile}
@@ -192,6 +209,7 @@ const ChildProfileSection = ({
           View Child full profile
           <ArrowRight className="h-4 w-4" />
         </button>
+
       </div>
     </section>
   );
