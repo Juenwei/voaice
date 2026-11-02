@@ -6,8 +6,16 @@ from sqlalchemy.orm import Session
 
 from app.analytics import router as analytics_router
 from app.database import get_db
+
+# TTS
 from app.components.tts.ttsController import router as tts_router
+
+# Child
+from app.components.child import ChildController
+
+# Game Controllers
 from app.routers import RefCategoryApi, RefGameApi, WordGeneratedApi
+
 from app.components.games import (
     GameProgressController,
     GameController,
@@ -45,6 +53,10 @@ app.include_router(GameController.router)
 app.include_router(GameCompletionController.router)
 app.include_router(GameContentPatchingController.router)
 app.include_router(GameProgressController.router)
+
+
+# CHILD ROUTER
+app.include_router(ChildController.router)
 
 
 # TTS ROUTER
