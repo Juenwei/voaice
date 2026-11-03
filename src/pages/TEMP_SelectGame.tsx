@@ -9,6 +9,7 @@ import axios from 'axios';
 import { initialChildUser } from '../data/game_mock/MockData';
 import { apiClient } from '../services/gameApi';
 import type { GameProgress, GameStartRequest, GameStartResponse } from '../types/GameModels';
+import type { GeneratedGameContent } from '../services/activityApi';
 
 export type GameLauncherNavigationState =
   | ({
@@ -82,8 +83,13 @@ export default function TEMP_SelectGame() {
   const navigate = useNavigate();
   const location = useLocation();
   const navigationState = location.state as
-    | { ref_category?: unknown; ref_game_id?: unknown }
+    | {
+        ref_category?: unknown;
+        ref_game_id?: unknown;
+        generatedContent?: GeneratedGameContent[];
+      }
     | null;
+  const generatedContent = navigationState?.generatedContent ?? null;
   const childId = initialChildUser.id; // Mock data child_id (value: 1)
 
   // Section 1: Start Game inputs (ref_category: int, ref_game_id: int)
@@ -551,7 +557,19 @@ export default function TEMP_SelectGame() {
             </form>
           </section>
         </div>
-      </div>
+
+        <div>
+            <div>
+                This is just for display purpose, in order to check what has been generated.
+                May comment below line later on.
+            </div>
+            <pre className="mb-6 max-h-96 overflow-auto rounded-xl bg-slate-950 p-4 text-xs text-slate-100">
+                {generatedContent !== null
+                ? JSON.stringify(generatedContent, null, 2)
+                : "No generated game content available. Open this page by selecting a game from an activity category."}
+            </pre>
+        </div>
+        </div>
     </main>
   );
 }
