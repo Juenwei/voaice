@@ -1,35 +1,13 @@
 import type { Child, CurrentActivity } from "../data/mock-data";
-import { authClient, getAuthToken } from "@/src/lib/auth-client";
 
 const API_BASE_URL =
   import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:8000/api/v1";
 
-const DEFAULT_PARENT_USER_ID = "zero@gmail.com";
-
-const resolveActiveUserId = async (passedUserId?: string): Promise<string> => {
-  if (passedUserId && passedUserId.trim().length > 0) {
-    return passedUserId.trim();
-  }
-
-  try {
-    const session = await authClient.getSession();
-    if (session?.data?.user?.id) {
-      return session.data.user.id;
-    }
-    if (session?.data?.user?.email) {
-      return session.data.user.email;
-    }
-  } catch (err) {
-    console.warn("Could not retrieve session user id:", err);
-  }
-
-  return DEFAULT_PARENT_USER_ID;
-};
+const PARENT_USER_ID = "zero@gmail.com";
 
 // Backend child response
 interface ChildAPI {
   id: number;
-  user_id?: string;
   name: string;
   gender: string | null;
   avatar: string | null;
@@ -68,7 +46,7 @@ const calculateAge = (dob: string): number => {
 };
 
 // Map backend response to frontend Child type
-const mapChildToFrontend = (data: ChildAPI, parentId?: string): Child => {
+const mapChildToFrontend = (data: ChildAPI): Child => {
   const age = calculateAge(data.dob);
   const avatar = data.avatar || "🧒";
 
@@ -84,7 +62,7 @@ const mapChildToFrontend = (data: ChildAPI, parentId?: string): Child => {
 
   return {
     id: String(data.id),
-    parentId: data.user_id || parentId || DEFAULT_PARENT_USER_ID,
+    parentId: PARENT_USER_ID,
     name: data.name,
     gender: data.gender || "",
     dateOfBirth: data.dob,
@@ -112,22 +90,13 @@ const mapChildToFrontend = (data: ChildAPI, parentId?: string): Child => {
 };
 
 // GET: Retrieve children
-export const getChildren = async (userId?: string): Promise<Child[]> => {
-  const activeUserId = await resolveActiveUserId(userId);
-  const token = await getAuthToken();
-
+export const getChildren = async (userId: string = PARENT_USER_ID): Promise<Child[]> => {
   const params = new URLSearchParams({
-    user_id: activeUserId,
+    user_id: userId,
   });
 
-  const headers: Record<string, string> = {};
-  if (token) {
-    headers["Authorization"] = `Bearer ${token}`;
-  }
-
   const response = await fetch(
-    `${API_BASE_URL}/children/?${params.toString()}`,
-    { headers }
+    `${API_BASE_URL}/children/?${params.toString()}`
   );
 
   if (!response.ok) {
@@ -138,33 +107,25 @@ export const getChildren = async (userId?: string): Promise<Child[]> => {
 
   const data: ChildAPI[] = await response.json();
 
-  return data.map((child) => mapChildToFrontend(child, activeUserId));
+  return data.map(mapChildToFrontend);
 };
 
 // POST: Create child
 export const createChild = async (
   child: CreateChildInput,
-  userId?: string
+  userId: string = PARENT_USER_ID
 ): Promise<Child> => {
-  const activeUserId = await resolveActiveUserId(userId);
-  const token = await getAuthToken();
-
   const params = new URLSearchParams({
-    user_id: activeUserId,
+    user_id: userId,
   });
-
-  const headers: Record<string, string> = {
-    "Content-Type": "application/json",
-  };
-  if (token) {
-    headers["Authorization"] = `Bearer ${token}`;
-  }
 
   const response = await fetch(
     `${API_BASE_URL}/children/?${params.toString()}`,
     {
       method: "POST",
-      headers,
+      headers: {
+        "Content-Type": "application/json",
+      },
       body: JSON.stringify({
         name: child.name,
         gender: child.gender,
@@ -187,34 +148,26 @@ export const createChild = async (
 
   const data: ChildAPI = await response.json();
 
-  return mapChildToFrontend(data, activeUserId);
+  return mapChildToFrontend(data);
 };
 
 // PUT: Update child
 export const updateChild = async (
   childId: number | string,
   child: Partial<CreateChildInput>,
-  userId?: string
+  userId: string = PARENT_USER_ID
 ): Promise<Child> => {
-  const activeUserId = await resolveActiveUserId(userId);
-  const token = await getAuthToken();
-
   const params = new URLSearchParams({
-    user_id: activeUserId,
+    user_id: userId,
   });
-
-  const headers: Record<string, string> = {
-    "Content-Type": "application/json",
-  };
-  if (token) {
-    headers["Authorization"] = `Bearer ${token}`;
-  }
 
   const response = await fetch(
     `${API_BASE_URL}/children/${childId}?${params.toString()}`,
     {
       method: "PUT",
-      headers,
+      headers: {
+        "Content-Type": "application/json",
+      },
       body: JSON.stringify(child),
     }
   );
@@ -229,31 +182,22 @@ export const updateChild = async (
   }
 
   const data: ChildAPI = await response.json();
-  return mapChildToFrontend(data, activeUserId);
+  return mapChildToFrontend(data);
 };
 
 // DELETE: Delete child
 export const deleteChild = async (
   childId: number | string,
-  userId?: string
+  userId: string = PARENT_USER_ID
 ): Promise<{ message: string; child_id: number }> => {
-  const activeUserId = await resolveActiveUserId(userId);
-  const token = await getAuthToken();
-
   const params = new URLSearchParams({
-    user_id: activeUserId,
+    user_id: userId,
   });
-
-  const headers: Record<string, string> = {};
-  if (token) {
-    headers["Authorization"] = `Bearer ${token}`;
-  }
 
   const response = await fetch(
     `${API_BASE_URL}/children/${childId}?${params.toString()}`,
     {
       method: "DELETE",
-      headers,
     }
   );
 

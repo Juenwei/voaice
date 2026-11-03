@@ -765,8 +765,8 @@ const Profile = () => {
     startAssessment: boolean
   ) => {
     try {
-      const activeUserId = user?.id || user?.email;
-      const newChild = await createChild(childData, activeUserId);
+      const userId = user?.id || user?.email;
+      const newChild = await createChild(childData, userId);
 
       await refreshChildren();
       setSelectedChild(newChild);

@@ -15,7 +15,7 @@ interface ChildContextType {
   children: Child[];
   selectedChild: Child | null;
   setSelectedChild: (child: Child) => void;
-  refreshChildren: (targetUserId?: string) => Promise<void>;
+  refreshChildren: () => Promise<void>;
   loading: boolean;
   error: string | null;
 }
@@ -40,54 +40,54 @@ export function ChildProvider({ children }: ChildProviderProps) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const refreshChildren = useCallback(
-    async (targetUserId?: string) => {
-      const activeId = targetUserId || user?.id || user?.email;
-      try {
-        setLoading(true);
-        setError(null);
+  const refreshChildren = useCallback(async () => {
+    const userId = user?.id || user?.email;
+    if (!userId) {
+      setLoading(false);
+      return;
+    }
 
-        const data = await getChildren(activeId);
-        setChildrenList(data);
+    try {
+      setLoading(true);
+      setError(null);
 
-        const savedId = localStorage.getItem(STORAGE_KEY);
+      const data = await getChildren(userId);
+      setChildrenList(data);
 
-        const savedChild = data.find(
-          (child) => child.id === savedId
-        );
+      const savedId = localStorage.getItem(STORAGE_KEY);
 
-        if (savedChild) {
-          setSelectedChildState(savedChild);
-        } else if (data.length > 0) {
-          setSelectedChildState(data[0]);
-          localStorage.setItem(STORAGE_KEY, data[0].id);
-        } else {
-          setSelectedChildState(null);
-          localStorage.removeItem(STORAGE_KEY);
-        }
-      } catch (err) {
-        console.error("Failed to load children:", err);
+      const savedChild = data.find(
+        (child) => child.id === savedId
+      );
 
-        setError(
-          err instanceof Error
-            ? err.message
-            : "Unable to load child profiles."
-        );
-      } finally {
-        setLoading(false);
+      if (savedChild) {
+        setSelectedChildState(savedChild);
+      } else if (data.length > 0) {
+        setSelectedChildState(data[0]);
+        localStorage.setItem(STORAGE_KEY, data[0].id);
+      } else {
+        setSelectedChildState(null);
+        localStorage.removeItem(STORAGE_KEY);
       }
-    },
-    [user?.id, user?.email]
-  );
+    } catch (err) {
+      console.error("Failed to load children:", err);
+
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Unable to load child profiles."
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, [user?.id, user?.email]);
 
   useEffect(() => {
-    // If auth state is still resolving, keep waiting
     if (authLoading) {
       return;
     }
 
-    // Only fetch if authenticated and user id/email is present
-    if (isAuthenticated && (user?.id || user?.email)) {
+    if (isAuthenticated) {
       void refreshChildren();
     } else {
       setChildrenList([]);
@@ -95,7 +95,7 @@ export function ChildProvider({ children }: ChildProviderProps) {
       setError(null);
       setLoading(false);
     }
-  }, [authLoading, isAuthenticated, user?.id, user?.email, refreshChildren]);
+  }, [authLoading, isAuthenticated, refreshChildren]);
 
   // Select a child and keep the shared list in sync.
   const setSelectedChild = useCallback((child: Child) => {
