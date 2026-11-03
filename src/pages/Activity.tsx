@@ -5,6 +5,7 @@ import Category from "../components/playtime/Category";
 import CategoryGame from "../components/playtime/CategoryGame";
 import CategoryHeader from "../components/playtime/CategoryHeader";
 import HeaderActivity from "../components/playtime/HeaderActivity";
+import type { GeneratedGameContent } from "../services/activityApi";
 
 const parseIdParam = (value: string | null): number | null => {
     if (value === null || !/^[1-9]\d*$/.test(value)) {
@@ -22,7 +23,10 @@ export default function Activity() {
         () => parseIdParam(searchParams.get("categoryId")),
     );
 
-    const handleSelectGame = (gameId: number) => {
+    const handleSelectGame = (
+        gameId: number,
+        generatedContent: GeneratedGameContent[],
+    ) => {
         if (selectedCategoryId === null) {
             return;
         }
@@ -31,6 +35,7 @@ export default function Activity() {
             state: {
                 ref_category: selectedCategoryId,
                 ref_game_id: gameId,
+                generatedContent,
             },
         });
     };
@@ -60,6 +65,7 @@ export default function Activity() {
                         aria-labelledby="games-heading"
                     >
                         <CategoryGame
+                            categoryId={selectedCategoryId}
                             onSelectGame={handleSelectGame}
                         />
                     </section>

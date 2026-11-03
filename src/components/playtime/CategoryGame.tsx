@@ -2,7 +2,9 @@ import { useEffect, useState } from "react";
 import { BookOpen, Play, Star } from "lucide-react";
 
 import {
+    generateWordsForGame,
     getRefGames,
+    type GeneratedGameContent,
     type RefGame,
 } from "@/src/services/activityApi";
 
@@ -12,14 +14,46 @@ const activityImages = import.meta.glob<string>("../../assets/activity/*.png", {
     query: "?url",
 });
 
+const CHILD_ID = 2;
+
 interface CategoryGameProps {
-    onSelectGame: (gameId: number) => void;
+    categoryId: number;
+    onSelectGame: (
+        gameId: number,
+        generatedContent: GeneratedGameContent[],
+    ) => void;
 }
 
-const CategoryGame = ({ onSelectGame }: CategoryGameProps) => {
+const CategoryGame = ({ categoryId, onSelectGame }: CategoryGameProps) => {
     const [games, setGames] = useState<RefGame[]>([]);
     const [error, setError] = useState<string | null>(null);
+    const [generationError, setGenerationError] = useState<string | null>(null);
     const [loading, setLoading] = useState(true);
+    const [generatingGameId, setGeneratingGameId] = useState<number | null>(
+        null,
+    );
+
+    const handleSelectGame = async (gameId: number) => {
+        setGenerationError(null);
+        setGeneratingGameId(gameId);
+
+        try {
+            const generatedContent = await generateWordsForGame(
+                gameId,
+                categoryId,
+                CHILD_ID,
+            );
+            onSelectGame(gameId, generatedContent);
+        } catch (err: unknown) {
+            setGenerationError(
+                err instanceof Error
+                    ? err.message
+                    : "Failed to generate game content",
+            );
+        } finally {
+            setGeneratingGameId(null);
+        }
+    };
 
     useEffect(() => {
         let active = true;
@@ -77,6 +111,16 @@ const CategoryGame = ({ onSelectGame }: CategoryGameProps) => {
                     No games available.
                 </p>
             ) : null}
+            {generationError ? (
+                <p className="mb-3 text-sm text-red-600" role="alert">
+                    Unable to generate game content: {generationError}
+                </p>
+            ) : null}
+            {generatingGameId !== null ? (
+                <p className="mb-3 text-sm text-slate-500" role="status">
+                    Generating game content...
+                </p>
+            ) : null}
             <div className="grid grid-cols-1 gap-5 md:grid-cols-2 md:gap-6">
                 {games.map((game) => {
                     const ActionIcon =
@@ -92,9 +136,13 @@ const CategoryGame = ({ onSelectGame }: CategoryGameProps) => {
                         <button
                             aria-label={`${game.actionLabel}: ${game.name}`}
                             className="group relative aspect-[1.45/1] min-h-48 overflow-hidden rounded-[1.75rem] text-left shadow-[0_12px_30px_rgba(15,23,42,0.12)] transition duration-300 hover:-translate-y-1 hover:shadow-[0_18px_38px_rgba(15,23,42,0.18)] focus-visible:ring-4 focus-visible:ring-[#0EB4C9]/30 focus-visible:outline-none"
-                            disabled={loading || error !== null}
+                            disabled={
+                                loading ||
+                                error !== null ||
+                                generatingGameId !== null
+                            }
                             key={game.id}
-                            onClick={() => onSelectGame(game.id)}
+                            onClick={() => void handleSelectGame(game.id)}
                             type="button"
                         >
                             <img
