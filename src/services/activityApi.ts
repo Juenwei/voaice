@@ -41,13 +41,13 @@ export interface GeneratedGameContent {
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
 
 export async function generateWordsForGame(
-    game: string,
-    category: string,
+    gameId: number,
+    categoryId: number,
     childId: number,
 ): Promise<GeneratedGameContent[]> {
     const params = new URLSearchParams({
-        game,
-        category,
+        game_id: String(gameId),
+        category_id: String(categoryId),
         child_id: String(childId),
     });
     const response = await fetch(

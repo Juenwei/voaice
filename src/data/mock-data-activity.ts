@@ -9,6 +9,7 @@ export interface ContinuePracticeItem {
   categoryId: number;
   categoryName: string;
   gameId: number;
+  refGameId: number;
   gameName: string;
   type: "Tap & Speak" | "Read-Out-Loud";
   image: string;
@@ -24,6 +25,7 @@ export const CONTINUE_PRACTICE_MOCK_DATA: ContinuePracticeItem[] = [
     categoryId: 1,
     categoryName: "Animals",
     gameId: 1,
+    refGameId: 1,
     gameName: "Tap & Speak",
     type: "Tap & Speak",
     image: animalsImage,
@@ -37,6 +39,7 @@ export const CONTINUE_PRACTICE_MOCK_DATA: ContinuePracticeItem[] = [
     categoryId: 2,
     categoryName: "Transportation",
     gameId: 1,
+    refGameId: 1,
     gameName: "Tap & Speak",
     type: "Tap & Speak",
     image: transportationImage,
@@ -50,6 +53,7 @@ export const CONTINUE_PRACTICE_MOCK_DATA: ContinuePracticeItem[] = [
     categoryId: 3,
     categoryName: "Fruits",
     gameId: 1,
+    refGameId: 1,
     gameName: "Tap & Speak",
     type: "Tap & Speak",
     image: fruitsImage,
@@ -63,6 +67,7 @@ export const CONTINUE_PRACTICE_MOCK_DATA: ContinuePracticeItem[] = [
     categoryId: 4,
     categoryName: "Activities",
     gameId: 2,
+    refGameId: 2,
     gameName: "Read-Out-Loud",
     type: "Read-Out-Loud",
     image: activitiesImage,
