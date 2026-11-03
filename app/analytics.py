@@ -5,10 +5,20 @@ from typing import Any
 
 from fastapi import APIRouter, Depends, Path
 from pydantic import BaseModel
-from sqlalchemy import text
+from sqlalchemy import distinct, func, select
 from sqlalchemy.orm import Session
 
 from app.database import get_db
+from app.models.RefCategoryModel import RefCategory
+from app.models.games import (
+    ContentWordPhoneme,
+    ContentsWord,
+    Game,
+    GameCompletion,
+    GameContent,
+    GameProgress,
+    Phoneme,
+)
 
 API_PREFIX = os.getenv("API_PREFIX")
 
@@ -87,66 +97,6 @@ class AnalyticsResponse(BaseModel):
     groups: list[SyllabusGroup]
     insight: str
     recommendations: list[Recommendation]
-
-
-SUMMARY_QUERY = text(
-    """
-    SELECT
-        COUNT(DISTINCT gp.id) AS total_games,
-        COUNT(DISTINCT gc.game_progress_id) AS completed_games,
-        COUNT(DISTINCT g.ref_category_id) AS enrolled_programs,
-        (SELECT COUNT(*) FROM ref_category) AS total_programs
-    FROM game AS g
-    LEFT JOIN game_progresses AS gp ON gp.game_id = g.id
-    LEFT JOIN game_completions AS gc ON gc.game_progress_id = gp.id
-    WHERE g.child_id = :child_id
-    """
-)
-
-SODA_QUERY = text(
-    """
-    SELECT
-        AVG(completion.avg_substitution) AS substitution,
-        AVG(completion.avg_omission) AS omission,
-        AVG(completion.avg_distortion) AS distortion,
-        AVG(completion.avg_addition) AS addition
-    FROM game AS g
-    JOIN game_progresses AS progress ON progress.game_id = g.id
-    JOIN game_completions AS completion
-        ON completion.game_progress_id = progress.id
-    WHERE g.child_id = :child_id
-    """
-)
-
-DETAILS_QUERY = text(
-    """
-    SELECT
-        word.id AS word_id,
-        word.word,
-        word.syllabus,
-        word.pcc_score,
-        word.substitution,
-        word.addition,
-        word.distortion,
-        word.omission,
-        phoneme.phoneme_value,
-        phoneme.phoneme_position,
-        phoneme.is_vowel,
-        target.phoneme_seq_order
-    FROM game AS g
-    JOIN game_progresses AS progress ON progress.game_id = g.id
-    JOIN game_completions AS completion
-        ON completion.game_progress_id = progress.id
-    JOIN game_contents AS content ON content.game_progress_id = progress.id
-    JOIN contents_word AS word ON word.game_content_id = content.id
-    LEFT JOIN contentword_phoneme AS target
-        ON target.contents_word_id = word.id
-    LEFT JOIN phonemes AS phoneme ON phoneme.id = target.phoneme_id
-    WHERE g.child_id = :child_id
-    ORDER BY word.syllabus NULLS LAST, word.word, word.id,
-        target.phoneme_seq_order
-    """
-)
 
 
 def _number(value: Any) -> float:
@@ -271,18 +221,88 @@ def get_child_analytics(
     This endpoint is development-only until authentication and child ownership
     checks are implemented.
     """
-    params = {"child_id": child_id}
-    summary = db.execute(SUMMARY_QUERY, params).mappings().one()
+    summary_query = (
+        select(
+            func.count(distinct(GameProgress.id)).label("total_games"),
+            func.count(
+                distinct(GameCompletion.game_progress_id)
+            ).label("completed_games"),
+            func.count(distinct(Game.ref_category_id)).label("enrolled_programs"),
+            select(func.count())
+            .select_from(RefCategory)
+            .scalar_subquery()
+            .label("total_programs"),
+        )
+        .select_from(Game)
+        .outerjoin(GameProgress, GameProgress.game_id == Game.id)
+        .outerjoin(
+            GameCompletion,
+            GameCompletion.game_progress_id == GameProgress.id,
+        )
+        .where(Game.child_id == child_id)
+    )
+    summary = db.execute(summary_query).mappings().one()
     completion_count = int(summary["completed_games"] or 0)
     game_count = int(summary["total_games"] or 0)
 
-    soda_row = db.execute(SODA_QUERY, params).mappings().one()
+    soda_query = (
+        select(
+            func.avg(GameCompletion.avg_substitution).label("substitution"),
+            func.avg(GameCompletion.avg_omission).label("omission"),
+            func.avg(GameCompletion.avg_distortion).label("distortion"),
+            func.avg(GameCompletion.avg_addition).label("addition"),
+        )
+        .select_from(Game)
+        .join(GameProgress, GameProgress.game_id == Game.id)
+        .join(
+            GameCompletion,
+            GameCompletion.game_progress_id == GameProgress.id,
+        )
+        .where(Game.child_id == child_id)
+    )
+    soda_row = db.execute(soda_query).mappings().one()
     soda = {
         name: _number(soda_row[column])
         for name, column in SODA_FIELDS
     }
 
-    word_rows = db.execute(DETAILS_QUERY, params).mappings().all()
+    details_query = (
+        select(
+            ContentsWord.id.label("word_id"),
+            ContentsWord.word,
+            ContentsWord.syllabus,
+            ContentsWord.pcc_score,
+            ContentsWord.substitution,
+            ContentsWord.addition,
+            ContentsWord.distortion,
+            ContentsWord.omission,
+            Phoneme.phoneme_value,
+            Phoneme.phoneme_position,
+            Phoneme.is_vowel,
+            ContentWordPhoneme.phoneme_seq_order,
+        )
+        .select_from(Game)
+        .join(GameProgress, GameProgress.game_id == Game.id)
+        .join(
+            GameCompletion,
+            GameCompletion.game_progress_id == GameProgress.id,
+        )
+        .join(GameContent, GameContent.game_progress_id == GameProgress.id)
+        .join(ContentsWord, ContentsWord.game_content_id == GameContent.id)
+        .outerjoin(
+            ContentWordPhoneme,
+            ContentWordPhoneme.contents_word_id == ContentsWord.id,
+        )
+        .outerjoin(Phoneme, Phoneme.id == ContentWordPhoneme.phoneme_id)
+        .where(Game.child_id == child_id)
+        .order_by(
+            ContentsWord.syllabus.asc().nulls_last(),
+            ContentsWord.word,
+            ContentsWord.id,
+            ContentWordPhoneme.phoneme_seq_order,
+        )
+    )
+    word_rows = db.execute(details_query).mappings().all()
     grouped_words: dict[int, dict[str, Any]] = {}
     phoneme_totals: dict[str, list[int]] = defaultdict(lambda: [0, 0])
 
