@@ -4,7 +4,7 @@
  */
 
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { initialChildUser } from '../data/game_mock/MockData';
 import { apiClient } from '../services/gameApi';
@@ -80,11 +80,33 @@ function isGameSessionCompleted(response: GameStartResponse): boolean {
 
 export default function TEMP_SelectGame() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const navigationState = location.state as
+    | { ref_category?: unknown; ref_game_id?: unknown }
+    | null;
   const childId = initialChildUser.id; // Mock data child_id (value: 1)
 
   // Section 1: Start Game inputs (ref_category: int, ref_game_id: int)
-  const [refCategoryInput, setRefCategoryInput] = useState<string>('1');
-  const [refGameIdInput, setRefGameIdInput] = useState<string>('1');
+  const [refCategoryInput, setRefCategoryInput] = useState<string>(
+    () => {
+      const categoryId = navigationState?.ref_category;
+      return typeof categoryId === 'number' &&
+        Number.isSafeInteger(categoryId) &&
+        categoryId > 0
+        ? String(categoryId)
+        : '1';
+    },
+  );
+  const [refGameIdInput, setRefGameIdInput] = useState<string>(
+    () => {
+      const gameId = navigationState?.ref_game_id;
+      return typeof gameId === 'number' &&
+        Number.isSafeInteger(gameId) &&
+        gameId > 0
+        ? String(gameId)
+        : '1';
+    },
+  );
   const [startErrors, setStartErrors] = useState<{
     ref_category?: string;
     ref_game_id?: string;
