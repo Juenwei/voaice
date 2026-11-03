@@ -23,16 +23,10 @@ load_dotenv(PROJECT_DIR / ".env")
 
 API_KEY = os.getenv("GEMINI_API_KEY")
 
-if not API_KEY:
-    raise ValueError(
-        "GEMINI_API_KEY was not found. "
-        "Please check your voaice-server/.env file."
-    )
-
 TTS_MODEL = "gemini-3.8-flash-lite-tts"
 VOICE = "Kore"
 
-client = genai.Client(api_key=API_KEY)
+client = genai.Client(api_key=API_KEY) if API_KEY else None
 
 CACHE_DIR = PROJECT_DIR / "audio_cache"
 CACHE_DIR.mkdir(exist_ok=True)
@@ -106,6 +100,8 @@ def get_audio_filename(text: str, style: str) -> Path:
 # =========================================================
 
 def generate_audio(text: str, style: str) -> bytes:
+    if not client:
+        raise ValueError("GEMINI_API_KEY was not found. Please set it in voaice-server/.env")
 
     interaction = client.interactions.create(
         model=TTS_MODEL,
