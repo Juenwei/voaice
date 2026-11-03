@@ -16,9 +16,10 @@ router = APIRouter(prefix=f"{API_PREFIX}/word-generated", tags=["word-generated"
 
 @router.get("/")
 def generate_word_for_game(
-    game: str,
-    category: str,
+    game_id: int,
+    category_id: int,
     child_id: int,
     db: Session = Depends(get_db),
 ) -> list[SentenceFormatResponse]:
-    return WordGeneratedService.create_words_for_child(game, category, child_id, db)
+    """Generate words or sentences for a game"""
+    return WordGeneratedService.create_words_for_child(game_id, category_id, child_id, db)
