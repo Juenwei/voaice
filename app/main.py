@@ -80,6 +80,7 @@ def read_root() -> dict[str, str]:
 
 # DATABASE HEALTH CHECK
 @app.get("/db-health")
+@app.get("/api/v1/db-health")
 def check_database(db: Session = Depends(get_db)):
     result = db.execute(
         text("SELECT 1")

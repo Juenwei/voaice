@@ -9,6 +9,7 @@ class ChildResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: int
+    user_id: str | None = None
     name: str
     gender: str | None = None
     avatar: str | None = None

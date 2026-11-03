@@ -2,6 +2,7 @@
 import os
 
 from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.database import get_db
@@ -20,15 +21,31 @@ router = APIRouter(
 )
 
 
+def resolve_user_id(db: Session, user_id: str) -> str:
+    """If user_id is an email, attempt to look up corresponding user.id from the user table."""
+    if "@" in user_id:
+        try:
+            row = db.execute(
+                text('SELECT id FROM "user" WHERE email = :email LIMIT 1'),
+                {"email": user_id},
+            ).fetchone()
+            if row:
+                return str(row[0])
+        except Exception:
+            pass
+    return user_id
+
+
 # GET: Retrieve all children belonging to a parent
 @router.get("/", response_model=list[ChildResponse])
 def get_children(
     user_id: str,
     db: Session = Depends(get_db),
 ):
+    actual_user_id = resolve_user_id(db, user_id)
     children = (
         db.query(Child)
-        .filter(Child.user_id == user_id)
+        .filter(Child.user_id == actual_user_id)
         .all()
     )
 
@@ -42,11 +59,12 @@ def get_child(
     user_id: str,
     db: Session = Depends(get_db),
 ):
+    actual_user_id = resolve_user_id(db, user_id)
     child = (
         db.query(Child)
         .filter(
             Child.id == child_id,
-            Child.user_id == user_id,
+            Child.user_id == actual_user_id,
         )
         .first()
     )
@@ -67,8 +85,9 @@ def create_child(
     request: ChildCreateRequest,
     db: Session = Depends(get_db),
 ):
+    actual_user_id = resolve_user_id(db, user_id)
     child = Child(
-        user_id=user_id,
+        user_id=actual_user_id,
         **request.model_dump(),
     )
 
@@ -87,11 +106,12 @@ def update_child(
     request: ChildUpdateRequest,
     db: Session = Depends(get_db),
 ):
+    actual_user_id = resolve_user_id(db, user_id)
     child = (
         db.query(Child)
         .filter(
             Child.id == child_id,
-            Child.user_id == user_id,
+            Child.user_id == actual_user_id,
         )
         .first()
     )
@@ -120,11 +140,12 @@ def delete_child(
     user_id: str,
     db: Session = Depends(get_db),
 ):
+    actual_user_id = resolve_user_id(db, user_id)
     child = (
         db.query(Child)
         .filter(
             Child.id == child_id,
-            Child.user_id == user_id,
+            Child.user_id == actual_user_id,
         )
         .first()
     )
