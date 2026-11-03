@@ -11,11 +11,15 @@ from app.services.SentenceService import SentenceService
 from app.schemas.games import SentenceFormatResponse
 
 load_dotenv()
-GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
-llm = ChatGoogleGenerativeAI(
-    model="gemini-3.5-flash-lite", 
-    api_key=GEMINI_API_KEY
-)
+
+def get_llm():
+    api_key = os.getenv("GEMINI_API_KEY")
+    if not api_key:
+        raise ValueError("GEMINI_API_KEY was not found. Please check your voaice-server/.env file.")
+    return ChatGoogleGenerativeAI(
+        model="gemini-3.5-flash-lite", 
+        api_key=api_key,
+    )
 
 class WordGeneratedService:
 
@@ -102,7 +106,7 @@ class WordGeneratedService:
             ),
         ])
 
-        chain = prompt |llm | StrOutputParser()
+        chain = prompt | get_llm() | StrOutputParser()
 
         ai_msg = chain.invoke({
             "generate_type": generateType,
