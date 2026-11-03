@@ -41,6 +41,7 @@ import {
   createChild,
   type CreateChildInput,
 } from "@/src/services/childService";
+import { useAuth } from "../context/AuthContext";
 import { useChild } from "../context/ChildContext";
 import type { Child } from "../data/mock-data";
 
@@ -741,6 +742,7 @@ const Profile = () => {
     loading: isLoadingChildren,
     error,
   } = useChild();
+  const { user } = useAuth();
 
   const activeChildId = selectedChild?.id ?? "";
 
@@ -763,7 +765,8 @@ const Profile = () => {
     startAssessment: boolean
   ) => {
     try {
-      const newChild = await createChild(childData);
+      const activeUserId = user?.id || user?.email;
+      const newChild = await createChild(childData, activeUserId);
 
       await refreshChildren();
       setSelectedChild(newChild);
