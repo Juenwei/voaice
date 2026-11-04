@@ -4,11 +4,12 @@ from decimal import Decimal
 
 from sqlalchemy import (
     BigInteger,
+    Integer,
+    JSON,
     String,
     Date,
     Numeric,
     DateTime,
-    ForeignKey,
     func,
 )
 from sqlalchemy.orm import Mapped, mapped_column
@@ -27,7 +28,6 @@ class Child(Base):
 
     user_id: Mapped[str] = mapped_column(
         String,
-        ForeignKey("user.id"),
         nullable=False,
     )
 
@@ -73,4 +73,27 @@ class Child(Base):
     insight: Mapped[str | None] = mapped_column(
         String,
         nullable=True,
+    )
+
+    streak_days: Mapped[int] = mapped_column(
+        Integer,
+        nullable=False,
+        default=0,
+    )
+
+    level: Mapped[str | None] = mapped_column(
+        String,
+        nullable=True,
+        default="Beginner Articulation",
+    )
+
+    therapist_name: Mapped[str | None] = mapped_column(
+        String,
+        nullable=True,
+    )
+
+    target_sounds: Mapped[list[str] | None] = mapped_column(
+        JSON,
+        nullable=True,
+        default=list,
     )
