@@ -1,30 +1,40 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 
 import AnalysisPage from "@/src/components/analysis-modules/AnalysisPage";
 import LessonProgressPage from "@/src/components/analysis-modules/LessonProgressPage";
-import {
-  MOCK_CHILD_DATA,
-  TEMPORARY_ANALYTICS_CHILD_ID,
-} from "@/src/data/analysis_mock/mock_child_profile_data";
+import { useChild } from "@/src/context/ChildContext";
 import { getChildAnalytics } from "@/src/services/api";
-import type { ChildAnalytics } from "@/src/types/analytics";
+import type { ChildAnalytics, ChildProfileRow } from "@/src/types/analytics";
 import { categories } from "@/src/data/playtime-categories";
 
 const Analysis = () => {
+  const navigate = useNavigate();
+  const { selectedChild, loading: childLoading } = useChild();
+
   const [currentView, setCurrentView] = useState<"analysis" | "lesson-score">(
     "analysis"
   );
   const [analytics, setAnalytics] = useState<ChildAnalytics | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [retryCount, setRetryCount] = useState(0);
-  const navigate = useNavigate();
 
   useEffect(() => {
-    const controller = new AbortController();
+    if (!selectedChild?.id) {
+      return;
+    }
 
-    getChildAnalytics(TEMPORARY_ANALYTICS_CHILD_ID, controller.signal)
+    const childId = Number(selectedChild.id);
+    if (!Number.isInteger(childId) || childId <= 0) {
+      return;
+    }
+
+    const controller = new AbortController();
+    setLoading(true);
+    setError(null);
+
+    getChildAnalytics(childId, controller.signal)
       .then(setAnalytics)
       .catch((requestError: unknown) => {
         if (
@@ -46,7 +56,22 @@ const Analysis = () => {
       });
 
     return () => controller.abort();
-  }, [retryCount]);
+  }, [selectedChild?.id, retryCount]);
+
+  const childProfile: ChildProfileRow | null = useMemo(() => {
+    if (!selectedChild) return null;
+    return {
+      id: Number(selectedChild.id),
+      userId: selectedChild.parentId,
+      name: selectedChild.name,
+      gender: selectedChild.gender,
+      avatar: selectedChild.avatarUrl || selectedChild.img,
+      dateOfBirth: selectedChild.dateOfBirth,
+      createdAt: selectedChild.createdAt,
+      updatedAt: selectedChild.updatedAt,
+      acumulatedStars: selectedChild.starsEarned,
+    };
+  }, [selectedChild]);
 
   const handleNavigate = (destination: string) => {
     if (destination === "parent-dashboard") {
@@ -72,10 +97,20 @@ const Analysis = () => {
     navigate(categories[0]?.id ? `/playtime/${categories[0].id}` : "/playtime");
   };
 
-  if (loading) {
+  if (childLoading || loading) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-teal-50 p-6 text-sm text-slate-600">
         Loading analytics…
+      </div>
+    );
+  }
+
+  if (!selectedChild || !childProfile) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-teal-50 p-6">
+        <p className="text-slate-600">
+          No child profile found. Please add a child profile first.
+        </p>
       </div>
     );
   }
@@ -118,7 +153,7 @@ const Analysis = () => {
           analytics={analytics}
           onContinueLesson={handleContinueLesson}
           onNavigate={handleNavigate}
-          user={MOCK_CHILD_DATA}
+          user={childProfile}
         />
       )}
 
