@@ -97,19 +97,22 @@ class GameCompletion(Base):
     game_progress_id: Mapped[int] = mapped_column(
         Integer, ForeignKey("game_progresses.id", ondelete="CASCADE"), unique=True, nullable=False
     )
-    avg_substitution: Mapped[float | None] = mapped_column(
+    ovr_substitution: Mapped[float | None] = mapped_column(
         Numeric(5,2 ,asdecimal=False), default=float("0"), server_default="0"
     )
-    avg_omission: Mapped[float | None] = mapped_column(
+    ovr_omission: Mapped[float | None] = mapped_column(
         Numeric(5,2 ,asdecimal=False), default=float("0"), server_default="0"
     )
-    avg_distortion: Mapped[float | None] = mapped_column(
+    ovr_distortion: Mapped[float | None] = mapped_column(
         Numeric(5,2 ,asdecimal=False), default=float("0"), server_default="0"
     )
-    avg_addition: Mapped[float | None] = mapped_column(
+    ovr_addition: Mapped[float | None] = mapped_column(
         Numeric(5,2 ,asdecimal=False), default=float("0"), server_default="0"
     )
-    avg_score: Mapped[float | None] = mapped_column(
+    ovr_score: Mapped[float | None] = mapped_column(
+        Numeric(5,2 ,asdecimal=False), default=float("0"), server_default="0"
+    )
+    avg_tried_attempt : Mapped[float | None] = mapped_column(
         Numeric(5,2 ,asdecimal=False), default=float("0"), server_default="0"
     )
 
