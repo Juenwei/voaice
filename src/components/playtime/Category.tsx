@@ -88,9 +88,12 @@ const Category = ({ onSelectCategory }: CategoryProps) => {
 
             <div className="grid grid-cols-1 gap-5 md:grid-cols-2 md:gap-6">
                 {categories.map((category) => {
-                    const progress = Math.round(
-                        (category.stars / category.totalStars) * 100,
-                    );
+                    const progress =
+                        category.totalStars > 0
+                            ? Math.round(
+                                  (category.stars / category.totalStars) * 100
+                              )
+                            : 0;
 
                     const imagePath = `../../assets/activity/${category.name.toLowerCase()}.png`;
                     const imgUrl = activityImages[imagePath] ?? category.image;
@@ -113,18 +116,18 @@ const Category = ({ onSelectCategory }: CategoryProps) => {
                             <div className="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-950/10 to-transparent" />
                             <div className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-slate-950/80 to-transparent opacity-60" />
 
-                            {/* <div className="absolute top-4 right-4 flex items-center gap-1.5 rounded-full border border-white/30 bg-white/90 px-3 py-1.5 text-xs font-black text-[#a96200] shadow-sm backdrop-blur">
+                            <div className="absolute top-4 right-4 flex items-center gap-1.5 rounded-full border border-white/30 bg-white/90 px-3 py-1.5 text-xs font-black text-[#a96200] shadow-sm backdrop-blur">
                                 <Star className="size-3.5 fill-[#F59E0B] text-[#F59E0B]" />
                                 {category.stars}/{category.totalStars}
-                            </div> */}
+                            </div>
 
                             <div className="absolute inset-x-5 bottom-5 text-white sm:inset-x-6 sm:bottom-6">
-                                {/* <div className="mb-3 h-1.5 max-w-32 overflow-hidden rounded-full bg-white/30">
+                                <div className="mb-3 h-1.5 max-w-32 overflow-hidden rounded-full bg-white/30">
                                     <div
                                         className="h-full rounded-full bg-[#F59E0B]"
                                         style={{ width: `${progress}%` }}
                                     />
-                                </div> */}
+                                </div>
                                 <div className="flex items-end justify-between gap-4">
                                     <div>
                                         <h3 className="text-xl font-black tracking-tight sm:text-2xl capitalize">

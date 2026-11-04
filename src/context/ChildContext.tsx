@@ -41,7 +41,7 @@ export function ChildProvider({ children }: ChildProviderProps) {
   const [error, setError] = useState<string | null>(null);
 
   const refreshChildren = useCallback(async () => {
-    const userId = user?.id || user?.email;
+    const userId = user?.id;
     if (!userId) {
       setLoading(false);
       return;
@@ -70,8 +70,6 @@ export function ChildProvider({ children }: ChildProviderProps) {
         localStorage.removeItem(STORAGE_KEY);
       }
     } catch (err) {
-      console.error("Failed to load children:", err);
-
       setError(
         err instanceof Error
           ? err.message
@@ -80,7 +78,7 @@ export function ChildProvider({ children }: ChildProviderProps) {
     } finally {
       setLoading(false);
     }
-  }, [user?.id, user?.email]);
+  }, [user?.id]);
 
   useEffect(() => {
     if (authLoading) {

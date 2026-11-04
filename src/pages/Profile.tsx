@@ -7,7 +7,6 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Card,
-  CardContent,
   CardDescription,
   CardFooter,
   CardHeader,
@@ -39,20 +38,12 @@ import { toast } from "sonner";
 
 import {
   createChild,
+  updateChild,
   type CreateChildInput,
 } from "@/src/services/childService";
 import { useAuth } from "../context/AuthContext";
 import { useChild } from "../context/ChildContext";
 import type { Child } from "../data/mock-data";
-
-export const meta = () => [
-  { title: "Select Profile & Child Management | voAIce" },
-  {
-    content:
-      "Select your child's speech profile, view speech sneak peeks, add a new child, or start a first-time speech assessment.",
-    name: "description",
-  },
-];
 
 const AVATAR_OPTIONS = [
   "👧",
@@ -326,8 +317,7 @@ const AddChildModal = ({
       await onSaveChild(childData, withAssessment);
       resetForm();
       onClose();
-    } catch (error) {
-      console.error("Unable to save child:", error);
+    } catch {
       // The parent component displays the API error.
     } finally {
       setIsSaving(false);
@@ -542,6 +532,11 @@ const FirstTimeAssessmentModal = ({
 
   const stepData = ASSESSMENT_STEPS[currentStep];
 
+  const recommendedSounds =
+    child.ageShort.includes("2") || child.ageShort.includes("3")
+      ? ["/b/", "/m/", "/p/"]
+      : ["/s/", "/r/", "/ch/"];
+
   const handleToggleRecord = () => {
     if (isRecording) {
       setIsRecording(false);
@@ -569,10 +564,6 @@ const FirstTimeAssessmentModal = ({
   };
 
   const handleFinish = () => {
-    const recommendedSounds =
-      child.ageShort.includes("2") || child.ageShort.includes("3")
-        ? ["/b/", "/m/", "/p/"]
-        : ["/s/", "/r/", "/ch/"];
     onCompleteAssessment(child.id, recommendedSounds);
     onClose();
     setCurrentStep(0);
@@ -623,7 +614,7 @@ const FirstTimeAssessmentModal = ({
                   Focus Sounds
                 </span>
                 <span className="text-primary font-bold">
-                  {child.targetSounds.join(", ")}
+                  {recommendedSounds.join(", ")}
                 </span>
               </div>
             </Card>
@@ -756,7 +747,7 @@ const Profile = () => {
   const handleSelectChild = (child: Child) => {
     setSelectedChild(child);
     toast.success(`Switched active profile to ${child.name}!`);
-    navigate("/");
+    navigate("/dashboard");
   };
 
   // Create a child in the backend, then refresh the shared child list.
@@ -765,7 +756,10 @@ const Profile = () => {
     startAssessment: boolean
   ) => {
     try {
-      const userId = user?.id || user?.email;
+      const userId = user?.id;
+      if (!userId) {
+        throw new Error("You must be signed in to create a child profile.");
+      }
       const newChild = await createChild(childData, userId);
 
       await refreshChildren();
@@ -777,7 +771,6 @@ const Profile = () => {
         setAssessmentChild(newChild);
       }
     } catch (error) {
-      console.error("Create child error:", error);
       toast.error(
         error instanceof Error
           ? error.message
@@ -787,18 +780,38 @@ const Profile = () => {
     }
   };
 
-  // The current assessment is a UI simulation; results are not persisted yet.
-  const handleCompleteAssessment = (
+  // Persist assessment results to the child profile.
+  const handleCompleteAssessment = async (
     childId: string,
     assessedSounds: string[]
   ) => {
-    console.log("Assessment completed for child:", childId);
-    console.log("Assessed sounds:", assessedSounds);
+    try {
+      const userId = user?.id;
+      if (!userId) {
+        throw new Error("You must be signed in to save assessment results.");
+      }
 
-    toast.success(
-      "Assessment completed. Results are not saved to the database yet."
-    );
-    navigate("/");
+      const updatedChild = await updateChild(
+        Number(childId),
+        {
+          target_sounds: assessedSounds,
+          level: "Initial Articulation Assessed",
+          insight: `Completed baseline phonics assessment with focus on ${assessedSounds.join(", ")}.`,
+        },
+        userId
+      );
+
+      await refreshChildren();
+      setSelectedChild(updatedChild);
+      toast.success("Assessment complete! Speech journey started 🎉");
+      navigate("/dashboard");
+    } catch (error) {
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "Unable to save assessment results."
+      );
+    }
   };
 
   return (
