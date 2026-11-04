@@ -1,43 +1,48 @@
 import { useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 
 import Category from "../components/playtime/Category";
 import CategoryGame from "../components/playtime/CategoryGame";
 import CategoryHeader from "../components/playtime/CategoryHeader";
 import HeaderActivity from "../components/playtime/HeaderActivity";
-import Game from "../components/game/Game";
 import type { GeneratedGameContent } from "../services/activityApi";
 
+const parseIdParam = (value: string | null): number | null => {
+    if (value === null || !/^[1-9]\d*$/.test(value)) {
+        return null;
+    }
+
+    const id = Number(value);
+    return Number.isSafeInteger(id) ? id : null;
+};
+
 export default function Activity() {
+    const navigate = useNavigate();
     const [searchParams] = useSearchParams();
-    const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(
-        searchParams.get("categoryId"),
+    const [selectedCategoryId, setSelectedCategoryId] = useState<number | null>(
+        () => parseIdParam(searchParams.get("categoryId")),
     );
-    const [selectedGameId, setSelectedGameId] = useState<string | null>(
-        searchParams.get("gameId"),
-    );
-    const [generatedContent, setGeneratedContent] = useState<
-        GeneratedGameContent[] | null
-    >(null);
 
     const handleSelectGame = (
-        gameId: string,
-        content: GeneratedGameContent[],
+        gameId: number,
+        generatedContent: GeneratedGameContent[],
     ) => {
-        setGeneratedContent(content);
-        setSelectedGameId(gameId);
+        if (selectedCategoryId === null) {
+            return;
+        }
+
+        navigate("/select-game", {
+            state: {
+                ref_category: selectedCategoryId,
+                ref_game_id: gameId,
+                generatedContent,
+            },
+        });
     };
 
     return (
         <div className="p-8 bg-teal-50">
-            {selectedGameId !== null && selectedCategoryId !== null ? (
-                // Display game
-                <Game
-                    categoryId={selectedCategoryId}
-                    gameId={selectedGameId}
-                    generatedContent={generatedContent}
-                />
-            ) : selectedCategoryId === null ? (
+            {selectedCategoryId === null ? (
                 // Category Options
                 <div className="flex flex-col gap-5">
                     <HeaderActivity />

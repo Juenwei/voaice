@@ -14,7 +14,7 @@ const activityImages = import.meta.glob<string>("../../assets/activity/*.png", {
 });
 
 interface CategoryProps {
-    onSelectCategory: (categoryId: string) => void;
+    onSelectCategory: (categoryId: number) => void;
 }
 
 const Category = ({ onSelectCategory }: CategoryProps) => {
@@ -104,7 +104,7 @@ const Category = ({ onSelectCategory }: CategoryProps) => {
                             className="group relative aspect-[1.45/1] min-h-48 overflow-hidden rounded-[1.75rem] text-left shadow-[0_12px_30px_rgba(15,23,42,0.12)] transition duration-300 hover:-translate-y-1 hover:shadow-[0_18px_38px_rgba(15,23,42,0.18)] focus-visible:ring-4 focus-visible:ring-[#0EB4C9]/30 focus-visible:outline-none"
                             key={category.id}
                             onClick={() =>
-                                onSelectCategory(String(category.name))
+                                onSelectCategory(category.id)
                             }
                             type="button"
                         >

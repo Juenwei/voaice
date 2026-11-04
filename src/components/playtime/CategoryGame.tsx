@@ -17,9 +17,9 @@ const activityImages = import.meta.glob<string>("../../assets/activity/*.png", {
 const CHILD_ID = 2;
 
 interface CategoryGameProps {
-    categoryId: string;
+    categoryId: number;
     onSelectGame: (
-        gameId: string,
+        gameId: number,
         generatedContent: GeneratedGameContent[],
     ) => void;
 }
@@ -29,23 +29,21 @@ const CategoryGame = ({ categoryId, onSelectGame }: CategoryGameProps) => {
     const [error, setError] = useState<string | null>(null);
     const [generationError, setGenerationError] = useState<string | null>(null);
     const [loading, setLoading] = useState(true);
-    const [generatingGameId, setGeneratingGameId] = useState<string | null>(
+    const [generatingGameId, setGeneratingGameId] = useState<number | null>(
         null,
     );
 
-    const handleSelectGame = async (gameName: string) => {
+    const handleSelectGame = async (gameId: number) => {
         setGenerationError(null);
-        setGeneratingGameId(gameName);
+        setGeneratingGameId(gameId);
 
         try {
-            console.log("gameName ", gameName);
-            console.log("categoryId ", categoryId);
             const generatedContent = await generateWordsForGame(
-                gameName,
+                gameId,
                 categoryId,
                 CHILD_ID,
             );
-            onSelectGame(gameName, generatedContent);
+            onSelectGame(gameId, generatedContent);
         } catch (err: unknown) {
             setGenerationError(
                 err instanceof Error
@@ -118,12 +116,11 @@ const CategoryGame = ({ categoryId, onSelectGame }: CategoryGameProps) => {
                     Unable to generate game content: {generationError}
                 </p>
             ) : null}
-            {generatingGameId ? (
+            {generatingGameId !== null ? (
                 <p className="mb-3 text-sm text-slate-500" role="status">
                     Generating game content...
                 </p>
             ) : null}
-
             <div className="grid grid-cols-1 gap-5 md:grid-cols-2 md:gap-6">
                 {games.map((game) => {
                     const ActionIcon =
@@ -139,11 +136,13 @@ const CategoryGame = ({ categoryId, onSelectGame }: CategoryGameProps) => {
                         <button
                             aria-label={`${game.actionLabel}: ${game.name}`}
                             className="group relative aspect-[1.45/1] min-h-48 overflow-hidden rounded-[1.75rem] text-left shadow-[0_12px_30px_rgba(15,23,42,0.12)] transition duration-300 hover:-translate-y-1 hover:shadow-[0_18px_38px_rgba(15,23,42,0.18)] focus-visible:ring-4 focus-visible:ring-[#0EB4C9]/30 focus-visible:outline-none"
-                            disabled={generatingGameId !== null}
-                            key={game.id}
-                            onClick={() =>
-                                void handleSelectGame(String(game.name))
+                            disabled={
+                                loading ||
+                                error !== null ||
+                                generatingGameId !== null
                             }
+                            key={game.id}
+                            onClick={() => void handleSelectGame(game.id)}
                             type="button"
                         >
                             <img

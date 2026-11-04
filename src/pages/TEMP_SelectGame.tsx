@@ -4,11 +4,12 @@
  */
 
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { initialChildUser } from '../data/game_mock/MockData';
 import { apiClient } from '../services/gameApi';
 import type { GameProgress, GameStartRequest, GameStartResponse } from '../types/GameModels';
+import type { GeneratedGameContent } from '../services/activityApi';
 
 export type GameLauncherNavigationState =
   | ({
@@ -80,11 +81,38 @@ function isGameSessionCompleted(response: GameStartResponse): boolean {
 
 export default function TEMP_SelectGame() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const navigationState = location.state as
+    | {
+        ref_category?: unknown;
+        ref_game_id?: unknown;
+        generatedContent?: GeneratedGameContent[];
+      }
+    | null;
+  const generatedContent = navigationState?.generatedContent ?? null;
   const childId = initialChildUser.id; // Mock data child_id (value: 1)
 
   // Section 1: Start Game inputs (ref_category: int, ref_game_id: int)
-  const [refCategoryInput, setRefCategoryInput] = useState<string>('1');
-  const [refGameIdInput, setRefGameIdInput] = useState<string>('1');
+  const [refCategoryInput, setRefCategoryInput] = useState<string>(
+    () => {
+      const categoryId = navigationState?.ref_category;
+      return typeof categoryId === 'number' &&
+        Number.isSafeInteger(categoryId) &&
+        categoryId > 0
+        ? String(categoryId)
+        : '1';
+    },
+  );
+  const [refGameIdInput, setRefGameIdInput] = useState<string>(
+    () => {
+      const gameId = navigationState?.ref_game_id;
+      return typeof gameId === 'number' &&
+        Number.isSafeInteger(gameId) &&
+        gameId > 0
+        ? String(gameId)
+        : '1';
+    },
+  );
   const [startErrors, setStartErrors] = useState<{
     ref_category?: string;
     ref_game_id?: string;
@@ -529,7 +557,19 @@ export default function TEMP_SelectGame() {
             </form>
           </section>
         </div>
-      </div>
+
+        <div>
+            <div>
+                This is just for display purpose, in order to check what has been generated.
+                May comment below line later on.
+            </div>
+            <pre className="mb-6 max-h-96 overflow-auto rounded-xl bg-slate-950 p-4 text-xs text-slate-100">
+                {generatedContent !== null
+                ? JSON.stringify(generatedContent, null, 2)
+                : "No generated game content available. Open this page by selecting a game from an activity category."}
+            </pre>
+        </div>
+        </div>
     </main>
   );
 }

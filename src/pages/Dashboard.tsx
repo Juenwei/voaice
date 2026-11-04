@@ -189,30 +189,12 @@ const DashboardRoute = () => {
   const handleContinueActivity = (
     activity: ContinuePracticeItem
   ) => {
-    const categoryMap: Record<number, string> = {
-      1: "animals",
-      2: "fruits",
-      3: "transportations",
-      4: "activities",
-    };
-
-    const categoryId = categoryMap[activity.categoryId];
-
-    if (!categoryId) {
-      return;
-    }
-
-    const gameId =
-      activity.type === "Read-Out-Loud"
-        ? "reading"
-        : "flashcard";
-
     if (!selectedChild) return;
 
     navigate("/activity", {
       state: {
-        categoryId,
-        gameId,
+        categoryId: activity.categoryId,
+        gameId: activity.refGameId,
         gameSessionId: activity.gameId,
         childId: Number(selectedChild.id),
       },
