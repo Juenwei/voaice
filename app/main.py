@@ -52,6 +52,7 @@ app.add_middleware(
 
 
 # CATEGORY AND GAME ROUTERS
+app.include_router(RefCategoryApi.router, prefix="/api/v1")
 app.include_router(RefCategoryApi.router)
 app.include_router(RefGameApi.router)
 app.include_router(WordGeneratedApi.router)
@@ -65,6 +66,7 @@ app.include_router(GameProgressController.router)
 
 
 # CHILD ROUTER
+app.include_router(ChildController.router, prefix="/api/v1")
 app.include_router(ChildController.router)
 
 
@@ -80,6 +82,7 @@ def read_root() -> dict[str, str]:
 
 # DATABASE HEALTH CHECK
 @app.get("/db-health")
+@app.get("/api/v1/db-health")
 def check_database(db: Session = Depends(get_db)):
     result = db.execute(
         text("SELECT 1")
