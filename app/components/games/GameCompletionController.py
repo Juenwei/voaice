@@ -1,3 +1,4 @@
+import os
 from typing import Annotated
 
 from fastapi import Depends, APIRouter, HTTPException, Path, status
@@ -10,10 +11,11 @@ from app.schemas.games.GameResponse import GameCompletionResponse, GameProgressR
 from app.models.games.GameModel import GameProgress, Game, GameCompletion
 from app.models.games.GameContentModel import GameContent
 
+API_PREFIX = os.getenv("API_PREFIX")
 
 # app = FastAPI(title="voAIce Game Backend", version="1.0.0")
 router = APIRouter(
-    prefix="/api/games",
+    prefix=f"{API_PREFIX}/games",
     tags=["Handle Game Progress and Completion"],  # Groups these routes together in Swagger UI
 )
 DbSessionDep = Annotated[Session, Depends(get_db)]

@@ -8,6 +8,7 @@ from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
 class Settings(BaseSettings):
     DATABASE_URL: str
+    BETTER_AUTH_URL: str = "http://localhost:5173"
 
     model_config = SettingsConfigDict(
         env_file=".env",
@@ -19,10 +20,11 @@ settings = Settings() # type: ignore
 
 engine = create_engine(
     settings.DATABASE_URL,
-    pool_pre_ping=True,
-    pool_size=3,
-    max_overflow=0,
+    pool_size=5,
+    max_overflow=2,
     pool_timeout=30,
+    pool_recycle=1800,
+    pool_pre_ping=True,
 )
 
 SessionLocal = sessionmaker(

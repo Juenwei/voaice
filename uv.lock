@@ -224,6 +224,19 @@ wheels = [
 ]
 
 [[package]]
+name = "fastapi-betterauth"
+version = "0.2.6"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "pyjwt", extra = ["crypto"] },
+    { name = "typing-extensions" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/fe/3d/9a8e7a649d30439b9a58f1baba4661f31b4f433c3839363f9c16e1d1158f/fastapi_betterauth-0.2.6.tar.gz", hash = "sha256:4127740cb0af85cd1de8dff91e8a7a6e6bec8150ad88aeea469468627c9c863a", size = 5029, upload-time = "2026-05-18T08:07:35.518Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/a6/0f/40d8282aa578325cbab939cc0bab603f661c353a62c4b9e3cb3e2bad344d/fastapi_betterauth-0.2.6-py3-none-any.whl", hash = "sha256:8550002555d384568f9dcfc93dd4a9e59283fdae68cb00d0e05b77c0ccd59c54", size = 5717, upload-time = "2026-05-18T08:07:34.532Z" },
+]
+
+[[package]]
 name = "fastapi-cli"
 version = "0.0.32"
 source = { registry = "https://pypi.org/simple" }
@@ -709,6 +722,20 @@ wheels = [
 ]
 
 [[package]]
+name = "pyjwt"
+version = "2.15.1"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/43/ea/5194e52748b0da83d71e082d75496eaec6e58f419f5e184786ded517e6a9/pyjwt-2.15.1.tar.gz", hash = "sha256:4f259e80cdfb6b3fc18a7de51fd1ef9ec79652f25019bae68975ca2468a34df8", size = 121252, upload-time = "2026-09-28T18:40:42.598Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/50/ca/44de4e75f8aadc457f0634be3b542815078ded46dca30efb960edeecad6e/pyjwt-2.15.1-py3-none-any.whl", hash = "sha256:42d59d631f7768a1028a64c7ff581a9bf7519804daf91fc5b6c56e30eec5e193", size = 33860, upload-time = "2026-09-28T18:40:41.429Z" },
+]
+
+[package.optional-dependencies]
+crypto = [
+    { name = "cryptography" },
+]
+
+[[package]]
 name = "pyphen"
 version = "0.18.1"
 source = { registry = "https://pypi.org/simple" }
@@ -992,14 +1019,16 @@ dependencies = [
     { name = "alembic" },
     { name = "espyak" },
     { name = "fastapi" },
+    { name = "fastapi-betterauth" },
     { name = "fastapi-cli" },
     { name = "google-genai" },
-    { name = "psycopg", extra = ["binary"] },
-    { name = "pydantic-settings" },
-    { name = "pyphen" },
-    { name = "python-dotenv" },
     { name = "langchain-core" },
     { name = "langchain-google-genai" },
+    { name = "psycopg", extra = ["binary"] },
+    { name = "pydantic-settings" },
+    { name = "pyjwt", extra = ["crypto"] },
+    { name = "pyphen" },
+    { name = "python-dotenv" },
     { name = "sqlalchemy" },
     { name = "uvicorn", extra = ["standard"] },
 ]
@@ -1009,14 +1038,16 @@ requires-dist = [
     { name = "alembic", specifier = ">=1.20.0" },
     { name = "espyak", specifier = ">=0.0.3a3" },
     { name = "fastapi" },
+    { name = "fastapi-betterauth", specifier = ">=0.1.6" },
     { name = "fastapi-cli" },
     { name = "google-genai", specifier = ">=2.34.0" },
-    { name = "psycopg", extras = ["binary"], specifier = ">=3.3.6" },
-    { name = "pydantic-settings" },
-    { name = "pyphen", specifier = ">=0.18.1" },
-    { name = "python-dotenv", specifier = ">=1.2.4" },
     { name = "langchain-core", specifier = ">=1.7.0" },
     { name = "langchain-google-genai", specifier = ">=4.4.2" },
+    { name = "psycopg", extras = ["binary"], specifier = ">=3.3.6" },
+    { name = "pydantic-settings" },
+    { name = "pyjwt", extras = ["crypto"], specifier = ">=2.9.0" },
+    { name = "pyphen", specifier = ">=0.18.1" },
+    { name = "python-dotenv", specifier = ">=1.2.4" },
     { name = "sqlalchemy", specifier = ">=2.1.4" },
     { name = "uvicorn", extras = ["standard"] },
 ]

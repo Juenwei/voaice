@@ -1,11 +1,16 @@
 
+from dotenv import load_dotenv
+load_dotenv()
+
+from typing import Annotated
 from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi_betterauth import BetterAuth, User
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.analytics import router as analytics_router
-from app.database import get_db
+from app.database import get_db, settings
 
 # TTS
 from app.components.tts.ttsController import router as tts_router
@@ -27,6 +32,9 @@ from app.components.games import (
 # CREATE FASTAPI APPLICATION
 app = FastAPI(title="Voaice Server")
 app.include_router(analytics_router)
+
+# Initialize Better Auth JWT verification with Better Auth URL (Vite server)
+better_auth = BetterAuth(settings.BETTER_AUTH_URL)
 
 
 # CORS CONFIGURATION
@@ -80,4 +88,23 @@ def check_database(db: Session = Depends(get_db)):
     return {
         "database_connected": True,
         "result": result,
+    }
+
+
+# AUTH PROFILE ENDPOINT
+@app.get("/api/v1/auth/me")
+def get_current_user_profile(user: Annotated[User, Depends(better_auth)]):
+    """
+    Protected endpoint verified via Better Auth JWKS (EdDSA).
+    Extracts the authenticated Google SSO user.
+    """
+    return {
+        "status": "authenticated",
+        "user": {
+            "id": user.get("id") or user.get("sub"),
+            "email": user.get("email"),
+            "name": user.get("name"),
+            "image": user.get("image"),
+            "email_verified": user.get("emailVerified", False),
+        },
     }

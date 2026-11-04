@@ -18,6 +18,9 @@ class SentenceService:
         sentence: str,
         db: Session,
     ) -> SentenceFormatResponse:
+        """Generate JSON Format response for games. It can be for lis of generated words or generated sentences"""
+
+        
         #-- format
         # sntc = {
         #     sentence: sentence,
@@ -30,7 +33,7 @@ class SentenceService:
         #             phonemes: [
         #                 { 
         #                     "phoneme_seq_order": 1,
-        #                     "phoneme_value": "/æ/",
+        #                     "phoneme_value": "æ",
         #                     "phoneme_position": 0,
         #                     "is_vowel": true
         #                 },
@@ -50,21 +53,31 @@ class SentenceService:
             splitPhoneme = phonemeBreakdown.split("-")
 
             for index, p in enumerate(splitPhoneme):
+                #-- remove phoneme stress markers or length markers or similar
+                #--- Stress markers
+                #---- (') Aposthrophe
+                #---- (ˈ) Primary stress
+                #---- (ˌ) Secondary stress
+                #--- Lengthy markers
+                #---- (:) Colon
+                #---- (ː) Long vowel
+                newp = p.replace("ˈ", "").replace("ˌ", "").replace("ː", "").replace("ː", "")
+
                 #-- search from phoneme table
-                # stmt = select(PhonemeModel.Phoneme).where(
-                #     PhonemeModel.Phoneme.phoneme_value == p
-                # )
+                stmt = select(PhonemeModel.Phoneme).where(
+                    PhonemeModel.Phoneme.phoneme_value == newp
+                )
 
-                # result = db.execute(stmt).scalars().first()
-                # print(f"result {result}")
+                result = db.execute(stmt).scalars().first()
+                print(f"Search {p} >>> newp {newp} >>> result {result}")
 
-                isVowel = SentenceService.check_vowel(p)
+                # isVowel = SentenceService.check_vowel(p)
 
                 phoneme = {
                     "phoneme_seq_order": index + 1,
-                    "phoneme_value": p,
-                    "phoneme_position": index,
-                    "is_vowel": isVowel
+                    "phoneme_value": newp,
+                    "phoneme_position": result.phoneme_position if result else -1,
+                    "is_vowel": result.is_vowel if result else False
                 }
 
                 phonemeList.append(phoneme)

@@ -1,4 +1,5 @@
 import json
+import os
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Path, status
@@ -12,10 +13,11 @@ from app.schemas.games.GameResponse import GameContentResponse
 from app.models.games.GameContentModel import GameContent, ContentsWord
 from app.components.games.enums.GameStatus import GameContentStatus
 
+API_PREFIX = os.getenv("API_PREFIX")
 
 # app = FastAPI(title="voAIce Game Backend", version="1.0.0")
 router = APIRouter(
-    prefix="/api/games",
+    prefix=f"{API_PREFIX}/games",
     tags=["Handle Game session's Content"],  # Groups these routes together in Swagger UI
 )
 

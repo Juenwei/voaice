@@ -1,3 +1,4 @@
+import os
 from typing import Annotated
 
 from fastapi import Depends, APIRouter, HTTPException, Path, status
@@ -9,12 +10,14 @@ from app.components.games.enums.GameStatus import  GameProgressStatus
 from app.schemas.games.GameResponse import GameProgressResponse
 from app.models.games.GameModel import GameProgress
 
+API_PREFIX = os.getenv("API_PREFIX")
+
 # =============================================================================
 # 3. Standalone PATCH Endpoint: Update `game_progresses` Status (Optional Direct Call)
 # =============================================================================
 
 router = APIRouter(
-    prefix="/api/games",
+    prefix=f"{API_PREFIX}/games",
     tags=["Handle Game session's Completion"], 
 )
 DbSessionDep = Annotated[Session, Depends(get_db)]

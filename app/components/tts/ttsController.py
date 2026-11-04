@@ -1,9 +1,13 @@
 
+import os
+
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import Response
 from pydantic import BaseModel
 
 from app.tts import create_speech
+
+API_PREFIX = os.getenv("API_PREFIX")
 
 router = APIRouter()
 
@@ -14,7 +18,7 @@ class TTSRequest(BaseModel):
     speed: str = "2"
 
 
-@router.post("/api/v1/tts")
+@router.post(f"{API_PREFIX}/tts")
 def generate_tts(request: TTSRequest):
     try:
         audio_bytes, syllables = create_speech(

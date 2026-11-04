@@ -17,6 +17,8 @@ dependencies = [
     "langchain-google-genai>=4.4.2",
     "langchain-core>=1.7.0",
     "espyak>=0.0.3a3",
+    "fastapi-betterauth>=0.1.6",
+    "pyjwt[crypto]>=2.9.0",
 ]
 
 [tool.uv]

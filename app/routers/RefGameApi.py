@@ -1,3 +1,5 @@
+import os
+
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -6,7 +8,9 @@ from app.database import get_db
 from app.models.RefGameModel import RefGame
 from app.schemas.RefGameSchema import RefGameResponse
 
-router = APIRouter(prefix="/ref-games", tags=["ref-games"])
+API_PREFIX = os.getenv("API_PREFIX")
+
+router = APIRouter(prefix=f"{API_PREFIX}/ref-games", tags=["ref-games"])
 
 
 @router.get("/", response_model=list[RefGameResponse])

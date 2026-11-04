@@ -1,3 +1,5 @@
+import os
+
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -8,13 +10,16 @@ from app.schemas.RefCategorySchema import RefCategoryResponse
 from app.services.WordGeneratedService import WordGeneratedService
 from app.schemas.games import SentenceFormatResponse
 
-router = APIRouter(prefix="/word-generated", tags=["word-generated"])
+API_PREFIX = os.getenv("API_PREFIX")
+
+router = APIRouter(prefix=f"{API_PREFIX}/word-generated", tags=["word-generated"])
 
 @router.get("/")
 def generate_word_for_game(
-    game: str,
-    category: str,
+    game_id: int,
+    category_id: int,
     child_id: int,
     db: Session = Depends(get_db),
 ) -> list[SentenceFormatResponse]:
-    return WordGeneratedService.create_words_for_child(game, category, child_id, db)
+    """Generate words or sentences for a game"""
+    return WordGeneratedService.create_words_for_child(game_id, category_id, child_id, db)
