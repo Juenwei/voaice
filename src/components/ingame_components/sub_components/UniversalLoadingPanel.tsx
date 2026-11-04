@@ -22,7 +22,7 @@ export interface UniversalLoadingOptions {
   subtitle?: string;
   mascotIcon?: string;
   checkpoints: CheckpointInput[];
-  task?: (progressNext: () => void) => Promise<void>;
+  task?: (progressNext: () => void, signal: AbortSignal) => Promise<void>;
   enableSound?: boolean;
   onComplete?: () => void;
 }
@@ -40,13 +40,55 @@ interface ActiveLoadingState {
   rejectPromise?: (err: unknown) => void;
 }
 
-// Global event bus for imperative `runUniversalLoading(...)`
-type LoadingEventListener = (options: UniversalLoadingOptions, resolve: () => void, reject: (err: unknown) => void) => void;
-let globalLoadingListener: LoadingEventListener | null = null;
+// Concurrency State: guarantees strictly 1 active task running at any time
+let activeTaskId = 0;
+let activeAbortController: AbortController | null = null;
 let activePendingResolve: (() => void) | null = null;
+
+// Global event bus for imperative `runUniversalLoading(...)`
+type LoadingEventListener = (
+  options: UniversalLoadingOptions,
+  resolve: () => void,
+  reject: (err: unknown) => void,
+  taskId: number,
+  signal: AbortSignal
+) => void;
+
+type KillEventListener = () => void;
+let globalLoadingListener: LoadingEventListener | null = null;
+let globalKillListener: KillEventListener | null = null;
+
+/**
+ * Immediately stops and kills any currently running UniversalLoadingPanel task.
+ * Aborts the active AbortSignal, invalidates callbacks, resets the UI, and resolves any pending promise.
+ */
+export function stopUniversalLoading(): void {
+  if (activeAbortController) {
+    activeAbortController.abort();
+    activeAbortController = null;
+  }
+
+  // Invalidate any ongoing task callbacks immediately
+  activeTaskId += 1;
+
+  if (globalKillListener) {
+    globalKillListener();
+  }
+
+  if (activePendingResolve) {
+    const prev = activePendingResolve;
+    activePendingResolve = null;
+    prev();
+  }
+}
+
+export const killUniversalLoadingTask = stopUniversalLoading;
 
 /**
  * Imperative async helper to run UniversalLoadingPanel with awaitable checkpoints.
+ *
+ * Guarantees that only ONE task runs at a time. If a new task is added while a previous
+ * task is still running, the previous task is immediately stopped and killed.
  *
  * @example
  * await runUniversalLoading({
@@ -57,35 +99,53 @@ let activePendingResolve: (() => void) | null = null;
  *     { label: "Polishing shiny stars...", icon: "auto_awesome" },
  *     { label: "Ready to explore!", icon: "rocket_launch" }
  *   ],
- *   task: async (progressNext) => {
- *     await loadAssets();
+ *   task: async (progressNext, signal) => {
+ *     await loadAssets({ signal });
  *     progressNext();
- *     await initAudio();
+ *     await initAudio({ signal });
  *     progressNext();
- *     await prepareGame();
+ *     await prepareGame({ signal });
  *     progressNext();
  *   }
  * });
  */
 export function runUniversalLoading(options: UniversalLoadingOptions): Promise<void> {
-  return new Promise<void>((resolve, reject) => {
-    // Concurrency guard: If a previous loading task is still awaiting, resolve it so it never deadlocks
-    if (activePendingResolve) {
-      const prev = activePendingResolve;
-      activePendingResolve = null;
-      prev();
-    }
+  // Concurrency Guard:
+  // If an existing task is already running, immediately stop and kill it!
+  if (activeAbortController || activePendingResolve) {
+    console.log(
+      `[UniversalLoadingPanel] New task added: immediately stopping and killing previous task #${activeTaskId}`
+    );
+    stopUniversalLoading();
+  }
 
+  // Generate unique taskId and AbortController for this task
+  activeTaskId += 1;
+  const currentTaskId = activeTaskId;
+  const controller = new AbortController();
+  activeAbortController = controller;
+
+  return new Promise<void>((resolve, reject) => {
     const safeResolve = () => {
+      // Guard: Ignore if this task was killed or superseded
+      if (activeTaskId !== currentTaskId) return;
       if (activePendingResolve === safeResolve) {
         activePendingResolve = null;
+      }
+      if (activeAbortController === controller) {
+        activeAbortController = null;
       }
       resolve();
     };
 
     const safeReject = (err: unknown) => {
+      // Guard: Ignore if this task was killed or superseded
+      if (activeTaskId !== currentTaskId) return;
       if (activePendingResolve === safeResolve) {
         activePendingResolve = null;
+      }
+      if (activeAbortController === controller) {
+        activeAbortController = null;
       }
       reject(err);
     };
@@ -93,11 +153,17 @@ export function runUniversalLoading(options: UniversalLoadingOptions): Promise<v
     activePendingResolve = safeResolve;
 
     if (globalLoadingListener) {
-      globalLoadingListener(options, safeResolve, safeReject);
+      globalLoadingListener(options, safeResolve, safeReject, currentTaskId, controller.signal);
     } else {
       console.warn('UniversalLoadingPanel is not mounted in the DOM. Resolving immediately.');
       if (options.task) {
-        options.task(() => {}).then(safeResolve).catch(safeReject);
+        options.task(() => {}, controller.signal)
+          .then(() => {
+            if (activeTaskId === currentTaskId) safeResolve();
+          })
+          .catch((err) => {
+            if (activeTaskId === currentTaskId) safeReject(err);
+          });
       } else {
         safeResolve();
       }
@@ -106,14 +172,18 @@ export function runUniversalLoading(options: UniversalLoadingOptions): Promise<v
 }
 
 /**
- * Custom React Hook for triggering the universal loading panel
+ * Custom React Hook for triggering or stopping the universal loading panel
  */
 export function useUniversalLoading() {
   const startLoading = useCallback((options: UniversalLoadingOptions) => {
     return runUniversalLoading(options);
   }, []);
 
-  return { startLoading };
+  const stopLoading = useCallback(() => {
+    stopUniversalLoading();
+  }, []);
+
+  return { startLoading, stopLoading };
 }
 
 export interface UniversalLoadingPanelProps {
@@ -180,19 +250,28 @@ export const UniversalLoadingPanel: React.FC<UniversalLoadingPanelProps> = ({
     });
   }, []);
 
-  // Active resolve reference to guarantee resolution across re-renders
+  // Active task identity, resolve, and cancellation refs
+  const currentActiveTaskIdRef = useRef<number>(0);
+  const activeAbortSignalRef = useRef<AbortSignal | null>(null);
   const activeResolveRef = useRef<(() => void) | null>(null);
   const safetyTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Set up global listener
   useEffect(() => {
-    globalLoadingListener = (options, resolve, reject) => {
-      // Clear any prior safety timeout
+    globalLoadingListener = (options, resolve, reject, taskId, signal) => {
+      // Clear any prior safety timeout and pending close timer
       if (safetyTimeoutRef.current) {
         clearTimeout(safetyTimeoutRef.current);
         safetyTimeoutRef.current = null;
       }
+      if (closeTimerRef.current) {
+        clearTimeout(closeTimerRef.current);
+        closeTimerRef.current = null;
+      }
 
+      currentActiveTaskIdRef.current = taskId;
+      activeAbortSignalRef.current = signal;
       activeResolveRef.current = resolve;
 
       const normalized = normalizeCheckpoints(options.checkpoints);
@@ -206,7 +285,7 @@ export const UniversalLoadingPanel: React.FC<UniversalLoadingPanelProps> = ({
       isWaitingRef.current = true;
 
       const state: ActiveLoadingState = {
-        id: Date.now(),
+        id: taskId,
         isOpen: true,
         title: options.title || 'Loading Adventure!',
         subtitle: options.subtitle || 'Getting ready for fun practice...',
@@ -223,6 +302,11 @@ export const UniversalLoadingPanel: React.FC<UniversalLoadingPanelProps> = ({
       // Define progressNext trigger
       let currentIdx = 0;
       const progressNext = () => {
+        // STRICT GUARD: If this task was stopped/killed, superseded by a new task, or aborted, DROP IMMEDIATELY!
+        if (currentActiveTaskIdRef.current !== taskId || signal.aborted) {
+          return;
+        }
+
         currentIdx++;
         if (currentIdx < normalized.length) {
           const nextTarget = normalized[currentIdx]?.percent ?? 100;
@@ -248,6 +332,7 @@ export const UniversalLoadingPanel: React.FC<UniversalLoadingPanelProps> = ({
 
       // Concurrency safety fallback: force resolve after 7 seconds max
       safetyTimeoutRef.current = setTimeout(() => {
+        if (currentActiveTaskIdRef.current !== taskId || signal.aborted) return;
         const res = activeResolveRef.current;
         activeResolveRef.current = null;
         if (res) res();
@@ -257,8 +342,12 @@ export const UniversalLoadingPanel: React.FC<UniversalLoadingPanelProps> = ({
 
       // Execute task if provided
       if (options.task) {
-        options.task(progressNext)
+        options.task(progressNext, signal)
           .then(() => {
+            // STRICT GUARD: If this task was stopped/killed, superseded by a new task, or aborted, DO NOT TOUCH UI!
+            if (currentActiveTaskIdRef.current !== taskId || signal.aborted) {
+              return;
+            }
             // Task ended: ensure we reach 100%
             targetPercentRef.current = 100;
             isWaitingRef.current = false;
@@ -268,6 +357,10 @@ export const UniversalLoadingPanel: React.FC<UniversalLoadingPanelProps> = ({
             }
           })
           .catch((err) => {
+            // STRICT GUARD: If this task was stopped/killed, superseded, or aborted, ignore error!
+            if (currentActiveTaskIdRef.current !== taskId || signal.aborted) {
+              return;
+            }
             console.error('UniversalLoading task error:', err);
             const res = activeResolveRef.current;
             activeResolveRef.current = null;
@@ -278,10 +371,33 @@ export const UniversalLoadingPanel: React.FC<UniversalLoadingPanelProps> = ({
       }
     };
 
-    return () => {
-      globalLoadingListener = null;
+    globalKillListener = () => {
       if (safetyTimeoutRef.current) {
         clearTimeout(safetyTimeoutRef.current);
+        safetyTimeoutRef.current = null;
+      }
+      if (closeTimerRef.current) {
+        clearTimeout(closeTimerRef.current);
+        closeTimerRef.current = null;
+      }
+      currentActiveTaskIdRef.current = 0;
+      activeAbortSignalRef.current = null;
+      setInternalState(null);
+      setIsFinishing(false);
+      setDisplayPercent(0);
+      setActiveStep(0);
+      currentPercentRef.current = 0;
+      targetPercentRef.current = 0;
+    };
+
+    return () => {
+      globalLoadingListener = null;
+      globalKillListener = null;
+      if (safetyTimeoutRef.current) {
+        clearTimeout(safetyTimeoutRef.current);
+      }
+      if (closeTimerRef.current) {
+        clearTimeout(closeTimerRef.current);
       }
     };
   }, [normalizeCheckpoints]);
@@ -356,8 +472,17 @@ export const UniversalLoadingPanel: React.FC<UniversalLoadingPanelProps> = ({
           safetyTimeoutRef.current = null;
         }
 
-        // Pause 500ms at 100% for celebration comprehension, then resolve and close
-        setTimeout(() => {
+        if (closeTimerRef.current) {
+          clearTimeout(closeTimerRef.current);
+        }
+
+        const finishingTaskId = currentActiveTaskIdRef.current;
+
+        // Pause 550ms at 100% for celebration comprehension, then resolve and close
+        closeTimerRef.current = setTimeout(() => {
+          // STRICT GUARD: only close if this task is STILL the active task!
+          if (currentActiveTaskIdRef.current !== finishingTaskId) return;
+
           const res = activeResolveRef.current;
           activeResolveRef.current = null;
           if (res) {

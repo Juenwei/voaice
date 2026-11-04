@@ -91,6 +91,22 @@ export interface GameStartResponse {
   game_content_ids?: number[]; // Ordered queue of level IDs to play (incomplete first, then skipped)
 }
 
+/**
+ * Final game session completion metrics recorded in `game_completions` table (`POST /api/games/{game_id}/completions`).
+ */
+export interface GameCompletionResponse {
+  id: number;
+  game_progress_id: number;
+  ovr_substitution: number; // SODA substitution error rate (0.00 - 100.00)
+  ovr_omission: number;     // SODA omission error rate (0.00 - 100.00)
+  ovr_distortion: number;   // SODA distortion error rate (0.00 - 100.00)
+  ovr_addition: number;     // SODA addition error rate (0.00 - 100.00)
+  ovr_score: number;        // Overall percentage score (0.00 - 100.00)
+  avg_tried_attempt : number;
+  created_at: string | null; // ISO 8601 timestamp
+  updated_at: string | null; // ISO 8601 timestamp
+}
+
 /* ========================================================================= */
 /* SYLLABUS & WORD EVALUATION BUILDER HELPERS                                */
 /* ========================================================================= */

@@ -163,7 +163,7 @@ export default function TEMP_SelectGame() {
     setStartGameError(undefined);
     setIsStartingGame(true);
 
-    const endpoint = '/api/games/start';
+    const endpoint = '/games/start';
 
     try {
       console.log(`[TEMP_SelectGame] POST ${endpoint} payload:`, startRequestPayload);
@@ -238,7 +238,7 @@ export default function TEMP_SelectGame() {
     setResumeError(undefined);
     setIsCheckingResume(true);
 
-    const endpoint = `/api/games/${encodeURIComponent(parsedResumeGameId)}/resume`;
+    const endpoint = `/games/${encodeURIComponent(parsedResumeGameId)}/resume`;
 
     try {
       console.log(`[TEMP_SelectGame] GET ${endpoint} (game_id: ${parsedResumeGameId})`);
@@ -345,7 +345,7 @@ export default function TEMP_SelectGame() {
                   1. Start New Game
                 </legend>
                 <p className="text-sm text-[#4a6b74] font-medium mb-4">
-                  Creates a new game session via <code className="text-xs">POST /api/games/start</code> with{' '}
+                  Creates a new game session via <code className="text-xs">POST /games/start</code> with{' '}
                   <code className="text-xs">child_id: {childId}</code>.
                 </p>
 
@@ -489,7 +489,7 @@ export default function TEMP_SelectGame() {
                 </legend>
                 <p className="text-sm text-[#4a6b74] font-medium mb-4">
                   Resumes an existing game session via{' '}
-                  <code className="text-xs">GET /api/games/&#123;game_id&#125;/resume</code>.
+                  <code className="text-xs">GET /games/&#123;game_id&#125;/resume</code>.
                 </p>
 
                 {/* Field 1: game_id */}
