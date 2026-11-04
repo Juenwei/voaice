@@ -96,11 +96,12 @@ class GameStartResponse(BaseModel):
 class GameCompletionResponse(BaseModel):
     id: int
     game_progress_id: int
-    avg_substitution: float
-    avg_omission: float
-    avg_distortion: float
-    avg_addition: float
-    avg_score: float
+    ovr_substitution: float
+    ovr_omission: float
+    ovr_distortion: float
+    ovr_addition: float
+    ovr_score: float
+    avg_tried_attempt: float
     created_at: datetime | None = None
     updated_at: datetime | None = None
 

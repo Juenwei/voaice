@@ -140,6 +140,19 @@ def create_game_completion(
     avg_distortion = to_percentage_0_100(dis_count, total_words_dec)
     avg_addition = to_percentage_0_100(add_count, total_words_dec)
 
+    # Average tried_attempts across game_contents under this game_id,
+    # excluding 'skipped' levels from both numerator and denominator
+    # (NULL tried_attempts counts as 0; all-skipped game yields 0.00)
+    attempted_contents = [
+        c for c in contents if c.status != GameContentStatus.SKIPPED.value
+    ]
+    total_tried_attempts = sum((c.tried_attempts or 0) for c in attempted_contents)
+    avg_tried_attempt = (
+        round(total_tried_attempts / len(attempted_contents), 2)
+        if attempted_contents
+        else 0.00
+    )
+
     # Rule 2: Overall Score Percentage (0 to 100)
     # Formula: (accumulated sentence_pcc_score / (number of game_contents * 100)) * 100
     max_possible_score = len(contents) * 100
@@ -151,11 +164,12 @@ def create_game_completion(
     # Insert new row into `game_completions`
     new_completion = GameCompletion(
         game_progress_id=progress.id,
-        avg_substitution=avg_substitution,
-        avg_omission=avg_omission,
-        avg_distortion=avg_distortion,
-        avg_addition=avg_addition,
-        avg_score=avg_score,
+        ovr_substitution=avg_substitution,
+        ovr_omission=avg_omission,
+        ovr_distortion=avg_distortion,
+        ovr_addition=avg_addition,
+        ovr_score=avg_score,
+        avg_tried_attempt=avg_tried_attempt,
     )
     db.add(new_completion)
     db.commit()
