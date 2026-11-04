@@ -10,6 +10,7 @@ import {
   type GameContentResponse,
   type GameStartRequest,
   type GameStartResponse,
+  type GameCompletionResponse,
   type PatchableGameContentStatus,
   type WordEvaluationInput
 } from '../types/GameModels';
@@ -17,7 +18,9 @@ import {
   completeGameContentLevel,
   resumeGame,
   skipGameContentLevel,
-  startNewGame
+  startNewGame,
+  createGameCompletion,
+  GameCompletionError
 } from '../services/gameApi';
 import { HeaderBar } from '../components/ingame_components/HeaderBar';
 import { ItemSplashCard } from '../components/ingame_components/ItemSplashCard';
@@ -109,6 +112,7 @@ export default function InGame() {
   } = useGameStateMachine('Preparing');
 
   const [overlayState, setOverlayState] = useState<OverlayState>('none');
+  const [completionData, setCompletionData] = useState<GameCompletionResponse | null>(null);
   const [attemptsCount, setAttemptsCount] = useState<number>(0);
   const [isKaraokeHighlighted, setIsKaraokeHighlighted] = useState<boolean>(false);
   const [starBounce, setStarBounce] = useState<boolean>(false);
@@ -532,8 +536,58 @@ export default function InGame() {
     triggerTryAgain();
   };
 
-  const handleNextLevel = () => {
-    executeNextLevelHelper({
+  // Awaitable callback to record final game completion metrics on the FastAPI backend
+  // when completing the final level (POST /api/games/{game_id}/completions)
+  const handleRecordGameCompletion = useCallback(
+    async (gameId: number): Promise<GameCompletionResponse | null> => {
+      try {
+        let recordedCompletion: GameCompletionResponse | null = null;
+        await runUniversalLoading({
+          title: 'Calculating Final Results...',
+          subtitle: 'Finalizing your speech quest session...',
+          mascotIcon: '🏆',
+          enableSound: true,
+          checkpoints: [
+            {
+              label: 'Calculating overall scores & SODA metrics...',
+              percent: 60,
+              icon: 'auto_awesome'
+            },
+            {
+              label: 'Victory unlocked!',
+              percent: 100,
+              icon: 'military_tech'
+            }
+          ],
+          task: async (progressNext) => {
+            progressNext();
+            try {
+              recordedCompletion = await createGameCompletion(gameId);
+              setCompletionData(recordedCompletion);
+            } catch (err: unknown) {
+              if (err instanceof GameCompletionError && err.isConflict) {
+                console.warn(
+                  `[GamePage] Game completion already exists or conflict for game_id=${gameId}:`,
+                  err.message
+                );
+              } else {
+                console.error('[GamePage] Error creating game completion record:', err);
+              }
+            }
+            progressNext();
+          }
+        });
+        return recordedCompletion;
+      } catch (err) {
+        console.warn('[GamePage] Encountered error during game completion loading modal:', err);
+        return null;
+      }
+    },
+    []
+  );
+
+  const handleNextLevel = async () => {
+    await executeNextLevelHelper({
       courseData,
       overlayState,
       setOverlayState,
@@ -545,7 +599,8 @@ export default function InGame() {
       setCourseData,
       setAttemptsCount,
       triggerNextLevel,
-      startHintSequence
+      startHintSequence,
+      onGameCompleted: handleRecordGameCompletion
     });
   };
 
@@ -553,11 +608,11 @@ export default function InGame() {
     try {
       await submitLevelResultToBackend('skipped');
     } catch {
-      // Block advancing if PATCH /api/games/metadata/content fails
+      // Block advancing if PATCH /api/games/content fails
       return;
     }
 
-    executeSkipLevelHelper({
+    await executeSkipLevelHelper({
       courseData,
       setOverlayState,
       stopMicrophone,
@@ -567,7 +622,8 @@ export default function InGame() {
       setCourseData,
       setAttemptsCount,
       triggerSkip,
-      startHintSequence
+      startHintSequence,
+      onGameCompleted: handleRecordGameCompletion
     });
   };
 
@@ -741,6 +797,7 @@ export default function InGame() {
           totalLevels={courseData.levels.length}
           totalStars={childUser.progress_star_count}
           onBackToDashboard={handleBackToDashboard}
+          completionData={completionData}
         />
       )}
 

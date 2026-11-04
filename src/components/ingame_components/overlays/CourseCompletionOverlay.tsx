@@ -6,19 +6,22 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { playCelebrationFanfare, playTapSound } from '../../../utils/SoundEffects';
 import { GoldenTrophySvg, LevelProgressRingSvg, VectorIcon } from '../../../data/game_mock/SampleIllustration';
+import type { GameCompletionResponse } from '../../../types/GameModels';
 
 interface CourseCompletionOverlayProps {
   childName: string;
   totalLevels: number;
   totalStars: number;
   onBackToDashboard: () => void;
+  completionData?: GameCompletionResponse | null;
 }
 
 export const CourseCompletionOverlay: React.FC<CourseCompletionOverlayProps> = ({
   childName,
   totalLevels,
   totalStars,
-  onBackToDashboard
+  onBackToDashboard,
+  completionData
 }) => {
   const [isClosing, setIsClosing] = useState<boolean>(false);
   const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -205,23 +208,30 @@ export const CourseCompletionOverlay: React.FC<CourseCompletionOverlayProps> = (
               </span>
             </div>
 
-            {/* Stat 3: Special Honor */}
+            {/* Stat 3: Special Honor / Final Score */}
             <div className="bg-white/90 rounded-2xl p-3 sm:p-3.5 border-2 border-sky-100 flex items-center justify-between shadow-sm">
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-3 min-w-0">
                 <div className="w-11 h-11 rounded-2xl bg-gradient-to-tr from-[#006875] via-[#0eb4c9] to-cyan-300 text-white flex items-center justify-center shadow-sm shrink-0">
                   <VectorIcon name="military_tech" className="w-6 h-6" />
                 </div>
-                <div className="text-left">
+                <div className="text-left min-w-0">
                   <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#006875] block">
-                    SPECIAL HONOR
+                    {completionData ? 'THERAPY ACCURACY' : 'SPECIAL HONOR'}
                   </span>
-                  <p className="font-extrabold text-sm sm:text-base text-[#091e26]">
-                    Speech Superstar 🎖️
+                  <p className="font-extrabold text-sm sm:text-base text-[#091e26] truncate">
+                    {completionData
+                      ? `${completionData.avg_score.toFixed(1)}% Overall Score`
+                      : 'Speech Superstar 🎖️'}
                   </p>
+                  {completionData && (
+                    <span className="text-[10px] font-semibold text-slate-500 block truncate">
+                      S: {completionData.avg_substitution.toFixed(0)}% · O: {completionData.avg_omission.toFixed(0)}% · D: {completionData.avg_distortion.toFixed(0)}% · A: {completionData.avg_addition.toFixed(0)}%
+                    </span>
+                  )}
                 </div>
               </div>
-              <span className="text-xs font-black px-2 py-0.5 rounded-full bg-sky-100 text-sky-800">
-                Unlocked
+              <span className="text-xs font-black px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 shrink-0">
+                {completionData ? `${completionData.avg_score.toFixed(0)}%` : 'Unlocked'}
               </span>
             </div>
           </div>

@@ -4,7 +4,7 @@
  */
 
 import type React from 'react';
-import { CourseData, GameContent, type GameStartResponse } from '../types/GameModels';
+import { CourseData, GameContent, type GameStartResponse, type GameCompletionResponse } from '../types/GameModels';
 import { runUniversalLoading } from '../components/ingame_components/sub_components/UniversalLoadingPanel';
 import { playFlyingStarsAnimation } from '../components/ingame_components/sub_components/FlyingStarsAnimation';
 import { speakTherapyWord } from './SoundEffects';
@@ -80,6 +80,7 @@ export interface NextLevelFlowParams {
   setAttemptsCount: (attempts: number) => void;
   triggerNextLevel: () => void;
   startHintSequence: (level: GameContent) => void;
+  onGameCompleted?: (gameId: number) => Promise<GameCompletionResponse | null>;
 }
 
 export interface SkipLevelFlowParams {
@@ -93,6 +94,7 @@ export interface SkipLevelFlowParams {
   setAttemptsCount: (attempts: number) => void;
   triggerSkip: () => void;
   startHintSequence: (level: GameContent) => void;
+  onGameCompleted?: (gameId: number) => Promise<GameCompletionResponse | null>;
 }
 
 export interface BackToDashboardFlowParams {
@@ -298,7 +300,7 @@ export async function executeSessionPreparationLoading(
  * Handles progressing to the next level or course completion overlay with flying stars.
  * Transitions directly from `Evaluating` -> `Hinting` without re-entering `Preparing`.
  */
-export function executeNextLevelHelper(params: NextLevelFlowParams): void {
+export async function executeNextLevelHelper(params: NextLevelFlowParams): Promise<void> {
   const {
     courseData,
     overlayState,
@@ -311,7 +313,8 @@ export function executeNextLevelHelper(params: NextLevelFlowParams): void {
     setCourseData,
     setAttemptsCount,
     triggerNextLevel,
-    startHintSequence
+    startHintSequence,
+    onGameCompleted
   } = params;
 
   const isFromLevelComplete = overlayState === 'flashcard_complete_menu';
@@ -328,7 +331,14 @@ export function executeNextLevelHelper(params: NextLevelFlowParams): void {
   }
 
   if (courseData.isLastLevel()) {
-    // Completed all levels -> show grand course completion overlay
+    // Completed all levels -> record game completion then show grand course completion overlay
+    if (onGameCompleted && courseData.id > 0) {
+      try {
+        await onGameCompleted(courseData.id);
+      } catch (err) {
+        console.warn('[CallbackHelper] Error creating completion record on final level:', err);
+      }
+    }
     setOverlayState('flashcard_course_completion');
   } else {
     // Advance to next level
@@ -358,7 +368,7 @@ export function executeNextLevelHelper(params: NextLevelFlowParams): void {
  * Handles skipping current level to the next level.
  * Transitions directly from `Idle` -> `Hinting` without re-entering `Preparing`.
  */
-export function executeSkipLevelHelper(params: SkipLevelFlowParams): void {
+export async function executeSkipLevelHelper(params: SkipLevelFlowParams): Promise<void> {
   const {
     courseData,
     setOverlayState,
@@ -369,10 +379,18 @@ export function executeSkipLevelHelper(params: SkipLevelFlowParams): void {
     setCourseData,
     setAttemptsCount,
     triggerSkip,
-    startHintSequence
+    startHintSequence,
+    onGameCompleted
   } = params;
 
   if (courseData.isLastLevel()) {
+    if (onGameCompleted && courseData.id > 0) {
+      try {
+        await onGameCompleted(courseData.id);
+      } catch (err) {
+        console.warn('[CallbackHelper] Error creating completion record on skip:', err);
+      }
+    }
     setOverlayState('flashcard_course_completion');
     return;
   }

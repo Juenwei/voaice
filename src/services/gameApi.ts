@@ -19,6 +19,7 @@ import {
   type GameProgress,
   type GameStartRequest,
   type GameStartResponse,
+  type GameCompletionResponse,
   type PatchableGameContentStatus,
   type SodaErrorDetail,
   type WordEvaluationInput
@@ -27,6 +28,7 @@ import {
 export type {
   GameStartRequest,
   GameStartResponse,
+  GameCompletionResponse,
   GameProgress,
   GameContentData,
   GameContentResponse,
@@ -254,4 +256,138 @@ export async function resumeGameCourse(gameId: number): Promise<{
   const response = await resumeGame(gameId);
   const courseData = CourseData.fromGameStartResponse(response);
   return { response, courseData };
+}
+
+/**
+ * Error thrown when game completion calculation/recording fails.
+ * Provides structured flags for 409 Conflict, 404 Not Found, and 422 Unprocessable Entity.
+ */
+export class GameCompletionError extends Error {
+  public statusCode?: number;
+  public isConflict: boolean;
+  public isNotFound: boolean;
+  public isUnprocessable: boolean;
+  public rawDetail: string | FastApiValidationErrorItem[] | unknown;
+
+  constructor(
+    message: string,
+    options?: {
+      statusCode?: number;
+      isConflict?: boolean;
+      isNotFound?: boolean;
+      isUnprocessable?: boolean;
+      rawDetail?: unknown;
+    }
+  ) {
+    super(message);
+    this.name = 'GameCompletionError';
+    this.statusCode = options?.statusCode;
+    this.isConflict = options?.isConflict ?? false;
+    this.isNotFound = options?.isNotFound ?? false;
+    this.isUnprocessable = options?.isUnprocessable ?? false;
+    this.rawDetail = options?.rawDetail;
+  }
+}
+
+/**
+ * Calls `POST /api/games/{game_id}/completions` on the FastAPI backend to calculate
+ * and record final completion metrics (SODA averages & overall score).
+ *
+ * @param gameId Primary key ID of the row in the `game` table (> 0).
+ * @returns Final game completion response with average SODA and overall percentage scores.
+ * @throws {GameCompletionError} on HTTP 404, 409, 422, or network failure.
+ */
+export async function createGameCompletion(gameId: number): Promise<GameCompletionResponse> {
+  if (!gameId || gameId <= 0) {
+    throw new GameCompletionError(`Invalid gameId: ${gameId}. gameId must be a positive number (> 0).`, {
+      statusCode: 422,
+      isUnprocessable: true
+    });
+  }
+
+  const endpoint = `/api/games/${encodeURIComponent(gameId)}/completions`;
+  console.log(`[GameAPI] Sending Game Completion Request (POST ${endpoint})`);
+
+  try {
+    const response = await apiClient.post<GameCompletionResponse>(
+      endpoint,
+      undefined,
+      {
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        validateStatus: (status) => status === 201 || (status >= 200 && status < 300)
+      }
+    );
+
+    console.log(`[GameAPI] Game Completion Recorded successfully:`, response.data);
+    return response.data;
+  } catch (error: unknown) {
+    logServerException(`POST ${endpoint}`, error);
+
+    if (axios.isAxiosError<FastApiErrorResponse>(error)) {
+      const status = error.response?.status;
+      const detail = error.response?.data?.detail;
+      const formattedMessage = extractFastApiErrorMessage(error);
+
+      if (status === 409) {
+        const isAlreadyRecorded =
+          typeof detail === 'string' && detail.toLowerCase().includes('already exists');
+        const isIncompleteLevels =
+          typeof detail === 'string' && detail.toLowerCase().includes('incomplete');
+
+        throw new GameCompletionError(
+          isAlreadyRecorded
+            ? `Game completion already exists for game_id=${gameId}.`
+            : isIncompleteLevels
+              ? `Cannot complete game_id=${gameId}: some levels are still incomplete.`
+              : formattedMessage,
+          {
+            statusCode: 409,
+            isConflict: true,
+            rawDetail: detail
+          }
+        );
+      }
+
+      if (status === 404) {
+        throw new GameCompletionError(
+          typeof detail === 'string' && detail
+            ? detail
+            : `Game with id=${gameId} (or its game_progresses row) not found.`,
+          {
+            statusCode: 404,
+            isNotFound: true,
+            rawDetail: detail
+          }
+        );
+      }
+
+      if (status === 422) {
+        throw new GameCompletionError(
+          typeof detail === 'string' && detail
+            ? detail
+            : `Cannot complete game: No game_contents or contents_word rows exist for game_id=${gameId}.`,
+          {
+            statusCode: 422,
+            isUnprocessable: true,
+            rawDetail: detail
+          }
+        );
+      }
+
+      throw new GameCompletionError(formattedMessage, {
+        statusCode: status,
+        rawDetail: detail
+      });
+    }
+
+    if (error instanceof GameCompletionError) {
+      throw error;
+    }
+
+    const fallbackMessage =
+      error instanceof Error ? error.message : 'Failed to create game completion record.';
+    throw new GameCompletionError(fallbackMessage);
+  }
 }

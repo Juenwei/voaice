@@ -1,5 +1,9 @@
 
 import type { ContinuePracticeItem } from "../data/mock-data-activity";
+import animalsImg from "../assets/activity/animals.png";
+import fruitsImg from "../assets/activity/fruits.png";
+import transportationsImg from "../assets/activity/transportation.png";
+import activitiesImg from "../assets/activity/activities.png";
 
 // Read API URL directly from .env
 const API_BASE_URL =
@@ -175,19 +179,19 @@ const categoryDetails: Record<
 > = {
     1: {
         name: "Animals",
-        image: new URL("../assets/activity/animals.png", import.meta.url).href,
+        image: animalsImg,
     },
     2: {
         name: "Fruits",
-        image: new URL("../assets/activity/fruits.png", import.meta.url).href,
+        image: fruitsImg,
     },
     3: {
         name: "Transportation",
-        image: new URL("../assets/activity/transportations.png", import.meta.url).href,
+        image: transportationsImg,
     },
     4: {
         name: "Activities",
-        image: new URL("../assets/activity/activities.png", import.meta.url).href,
+        image: activitiesImg,
     },
 };
 
