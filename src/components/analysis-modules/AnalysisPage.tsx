@@ -1,13 +1,12 @@
 import { CheckCircle2 } from "lucide-react";
 import { useState } from "react";
 
+import "./analysis-page/analysis-page.css";
 import type { ChildAnalytics, ChildProfileRow } from "@/src/types/analytics";
-import { checkBackend, getEmptyAnalyticsPreview } from "@/src/services/api";
+import AnalysisBanner from "./analysis-page/AnalysisBanner";
 import AnalyticsDisclaimer from "./analysis-page/AnalyticsDisclaimer";
 import AnalyticsLockedNotice from "./analysis-page/AnalyticsLockedNotice";
 import AnalyticsOverview from "./analysis-page/AnalyticsOverview";
-import AnalyticsProfileCard from "./analysis-page/AnalyticsProfileCard";
-import AnalyticsStatusBar from "./analysis-page/AnalyticsStatusBar";
 import AiInsightComponent from "./analysis-page/AiInsightTab";
 import PhonemeArticulationComponent from "./analysis-page/PhonemeArticulationTab";
 import SodaMatrixComponent from "./analysis-page/SodaMatrixTab";
@@ -51,56 +50,9 @@ const AnalysisPage = ({
     onNavigate,
     onContinueLesson,
 }: AnalysisPageProps) => {
-    const [emptyPreview, setEmptyPreview] = useState<ChildAnalytics | null>(null);
-    const [emptyPreviewLoading, setEmptyPreviewLoading] = useState(false);
-    const [emptyPreviewMessage, setEmptyPreviewMessage] = useState("");
-    const displayedAnalytics = emptyPreview ?? analytics;
+    const displayedAnalytics = analytics;
     const isUnlock = displayedAnalytics.unlocked;
     const [showExportToast, setShowExportToast] = useState<boolean>(false);
-    const [databaseStatus, setDatabaseStatus] = useState<
-        "idle" | "checking" | "connected" | "failed"
-    >("idle");
-    const [databaseMessage, setDatabaseMessage] = useState("");
-
-    const handleCheckDatabase = async () => {
-        setDatabaseStatus("checking");
-        setDatabaseMessage("");
-        try {
-            const result = await checkBackend();
-            if (!result.database_connected) {
-                throw new Error("The health endpoint did not confirm a database connection.");
-            }
-            setDatabaseStatus("connected");
-            setDatabaseMessage("Database connected");
-        } catch (error) {
-            setDatabaseStatus("failed");
-            setDatabaseMessage(
-                error instanceof Error ? error.message : "Database check failed"
-            );
-        }
-    };
-
-    const handleToggleEmptyPreview = async () => {
-        setEmptyPreviewMessage("");
-        if (emptyPreview) {
-            setEmptyPreview(null);
-            return;
-        }
-
-        setEmptyPreviewLoading(true);
-        try {
-            const preview = await getEmptyAnalyticsPreview();
-            setEmptyPreview(preview);
-        } catch (error) {
-            setEmptyPreviewMessage(
-                error instanceof Error
-                    ? error.message
-                    : "Unable to load the empty Analytics preview."
-            );
-        } finally {
-            setEmptyPreviewLoading(false);
-        }
-    };
 
     const handleExport = () => {
         setShowExportToast(true);
@@ -108,21 +60,10 @@ const AnalysisPage = ({
     };
 
     return (
-        <div className="flex min-h-screen w-full flex-col items-center justify-start bg-teal-50 px-4 py-4 text-slate-700 sm:px-6 sm:py-6 lg:px-8">
+        <div className="analysis-page flex min-h-screen w-full flex-col items-center justify-start bg-teal-50 px-4 py-4 font-sans text-slate-700 sm:px-6 sm:py-6 lg:px-8">
             {/* Responsive wide container */}
             <div className="flex w-full max-w-7xl flex-col gap-4">
-                {/* Navigation Breadcrumb & Dynamic Status Toolbar */}
-                <AnalyticsStatusBar
-                    status={databaseStatus}
-                    message={databaseMessage}
-                    onCheckDatabase={handleCheckDatabase}
-                    emptyPreviewActive={emptyPreview !== null}
-                    emptyPreviewLoading={emptyPreviewLoading}
-                    emptyPreviewMessage={emptyPreviewMessage}
-                    onToggleEmptyPreview={handleToggleEmptyPreview}
-                />
-
-                <AnalyticsProfileCard
+                <AnalysisBanner
                     user={user}
                     ageLabel={getAgeLabel(user.dateOfBirth)}
                     enrolledDate={formatDate(user.createdAt)}
