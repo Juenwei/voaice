@@ -109,7 +109,7 @@ const LessonProgressPage = ({
   };
 
   return (
-    <div className="flex min-h-screen w-full flex-col items-center justify-start bg-teal-50 px-4 py-4 text-slate-800 sm:px-6 sm:py-6 lg:px-8">
+    <div className="analysis-page flex min-h-screen w-full flex-col items-center justify-start bg-teal-50 px-4 py-4 font-sans text-slate-800 sm:px-6 sm:py-6 lg:px-8">
       <div className="flex w-full max-w-7xl flex-col gap-4">
         <AnalyticsPanel className="gap-3">
           <div className="flex flex-wrap items-center justify-between gap-3">
