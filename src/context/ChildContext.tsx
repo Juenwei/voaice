@@ -1,4 +1,3 @@
-
 import {
   createContext,
   useContext,
@@ -10,6 +9,7 @@ import {
 
 import type { Child } from "../data/mock-data";
 import { getChildren } from "../services/childService";
+import { useAuth } from "./AuthContext";
 
 interface ChildContextType {
   children: Child[];
@@ -31,6 +31,8 @@ interface ChildProviderProps {
 const STORAGE_KEY = "voaice_active_child";
 
 export function ChildProvider({ children }: ChildProviderProps) {
+  const { user, isAuthenticated, isLoading: authLoading } = useAuth();
+
   const [childrenList, setChildrenList] = useState<Child[]>([]);
   const [selectedChild, setSelectedChildState] =
     useState<Child | null>(null);
@@ -39,11 +41,17 @@ export function ChildProvider({ children }: ChildProviderProps) {
   const [error, setError] = useState<string | null>(null);
 
   const refreshChildren = useCallback(async () => {
+    const userId = user?.id;
+    if (!userId) {
+      setLoading(false);
+      return;
+    }
+
     try {
       setLoading(true);
       setError(null);
 
-      const data = await getChildren();
+      const data = await getChildren(userId);
       setChildrenList(data);
 
       const savedId = localStorage.getItem(STORAGE_KEY);
@@ -62,8 +70,6 @@ export function ChildProvider({ children }: ChildProviderProps) {
         localStorage.removeItem(STORAGE_KEY);
       }
     } catch (err) {
-      console.error("Failed to load children:", err);
-
       setError(
         err instanceof Error
           ? err.message
@@ -72,11 +78,22 @@ export function ChildProvider({ children }: ChildProviderProps) {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [user?.id]);
 
   useEffect(() => {
-    void refreshChildren();
-  }, [refreshChildren]);
+    if (authLoading) {
+      return;
+    }
+
+    if (isAuthenticated) {
+      void refreshChildren();
+    } else {
+      setChildrenList([]);
+      setSelectedChildState(null);
+      setError(null);
+      setLoading(false);
+    }
+  }, [authLoading, isAuthenticated, refreshChildren]);
 
   // Select a child and keep the shared list in sync.
   const setSelectedChild = useCallback((child: Child) => {

@@ -7,11 +7,20 @@ import { createContext, useContext, useMemo, type ReactNode } from "react";
 import { authClient, useSession } from "@/src/lib/auth-client";
 
 export type UserProfile = {
-  id?: string;
+  id: string;
   email: string;
-  image?: string | null;
   name: string;
+  image: string | null;
 };
+
+type SessionPayload = {
+  user: {
+    id: string;
+    email: string;
+    name: string;
+    image?: string | null;
+  };
+} | null;
 
 type AuthContextType = {
   isAuthenticated: boolean;
@@ -19,18 +28,16 @@ type AuthContextType = {
   signInWithGoogle: (callbackURL?: string) => Promise<void>;
   signOut: () => Promise<void>;
   user: UserProfile | null;
-  refetchSession: () => void;
 };
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const { data: sessionData, isPending, refetch } = useSession();
+  const { data, isPending } = useSession();
+  const sessionData = data as SessionPayload;
 
   const user: UserProfile | null = useMemo(() => {
-    if (!sessionData?.user) {
-      return null;
-    }
+    if (!sessionData?.user) return null;
     return {
       id: sessionData.user.id,
       email: sessionData.user.email,
@@ -39,7 +46,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, [sessionData]);
 
-  const isAuthenticated = Boolean(sessionData?.user);
+  const isAuthenticated = Boolean(user);
 
   const signInWithGoogle = async (callbackURL: string = "/dashboard") => {
     await authClient.signIn.social({
@@ -49,7 +56,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const signOut = async () => {
-    await authClient.signOut();
+    await authClient.signOut({});
   };
 
   const value = useMemo<AuthContextType>(
@@ -59,9 +66,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       signInWithGoogle,
       signOut,
       user,
-      refetchSession: refetch,
     }),
-    [isAuthenticated, isPending, user, refetch]
+    [isAuthenticated, isPending, user]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

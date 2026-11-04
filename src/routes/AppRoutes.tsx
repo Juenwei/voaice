@@ -1,7 +1,6 @@
 
 import { Route, Routes } from "react-router-dom";
 import ProtectedRoute from "@/src/components/ProtectedRoute";
-import { ChildProvider } from "@/src/context/ChildContext";
 
 import Home from "@/src/pages/Home";
 import Login from "@/src/pages/Login";
@@ -19,29 +18,27 @@ import TTS_PrototypeUI from "../components/tts-modules/tts-ui";
 
 export default function AppRoutes() {
   return (
-    <ChildProvider>
-      <Routes>
-        {/* Public Routes */}
-        <Route path="/" element={<Home />} />
-        <Route path="/login" element={<Login />} />
-        <Route path="/backend" element={<BackendConnection />} />
-        <Route path="/tts-test" element={<TTS_PrototypeUI />} />
+    <Routes>
+      {/* Public Routes */}
+      <Route path="/" element={<Home />} />
+      <Route path="/login" element={<Login />} />
+      <Route path="/backend" element={<BackendConnection />} />
+      <Route path="/tts-test" element={<TTS_PrototypeUI />} />
 
-        {/* Protected Routes */}
-        <Route element={<ProtectedRoute />}>
-          <Route path="/dashboard" element={<Dashboard />} />
-          <Route path="/analysis" element={<Analysis />} />
-          <Route
-            path="/activity"
-            element={<ContinueActivity />}
-          />
-          <Route path="/profiles" element={<Profile />} />
-          <Route path="/settings" element={<Settings />} />
-          {/* TEMP */}
-          <Route path="/select-game" element={<TEMP_SelectGame />} />
-          <Route path="/ingame" element={<InGame />} />
-        </Route>
-      </Routes>
-    </ChildProvider>
+      {/* Protected Routes */}
+      <Route element={<ProtectedRoute />}>
+        <Route path="/dashboard" element={<Dashboard />} />
+        <Route path="/analysis" element={<Analysis />} />
+        <Route
+          path="/activity"
+          element={<ContinueActivity />}
+        />
+        <Route path="/profiles" element={<Profile />} />
+        <Route path="/settings" element={<Settings />} />
+        {/* TEMP */}
+        <Route path="/select-game" element={<TEMP_SelectGame />} />
+        <Route path="/ingame" element={<InGame />} />
+      </Route>
+    </Routes>
   );
 }

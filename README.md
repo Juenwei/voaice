@@ -11,6 +11,7 @@ Currently, two official plugins are available:
 **react-player** React Library to stream video in Website.(npm install react-player)
 **axios** The HTTP Request Client to handling communication & Payload & Response with Backend (npm install axios)
 **lucide-react** The Library of providing SVG icon (npm install lucide-react)
+**better-auth** The Library for client side authetication.(npm install better-auth)
 
 ## React Compiler
 

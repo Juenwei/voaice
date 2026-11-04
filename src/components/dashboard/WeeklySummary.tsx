@@ -34,8 +34,7 @@ interface WeeklyStats {
   minutes: number | null;
 }
 
-const API_BASE_URL =
-  import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:8000";
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
 
 const formatPracticeTime = (minutes: number | null): string => {
   if (minutes === null) return "Not tracked";
@@ -73,15 +72,6 @@ const WeeklySummary = () => {
       !Number.isInteger(childId) ||
       childId <= 0
     ) {
-      setStats({
-        wordsPractised: 0,
-        sessions: 0,
-        accuracy: 0,
-        minutes: null,
-      });
-
-      setError(null);
-      setLoading(false);
       return;
     }
 
@@ -111,16 +101,14 @@ const WeeklySummary = () => {
 
         const data: AnalyticsResponse = await response.json();
 
-        console.log("Practice analytics response:", data);
-
         // Count unique words
         const uniqueWordIds = new Set<number>();
 
-        data.groups?.forEach((group) => {
-          group.words?.forEach((word) => {
+        for (const group of data.groups ?? []) {
+          for (const word of group.words ?? []) {
             uniqueWordIds.add(word.id);
-          });
-        });
+          }
+        }
 
         // Calculate practice time only when backend provides duration
         const totalMinutes =
@@ -141,8 +129,6 @@ const WeeklySummary = () => {
         ) {
           return;
         }
-
-        console.error("Practice summary error:", err);
 
         setError(
           err instanceof Error

@@ -1,4 +1,3 @@
-
 import type { Child } from "../../data/mock-data";
 import {
   Lightbulb,
@@ -15,6 +14,15 @@ const ProgressInsight = ({
   child,
   onContinuePractice,
 }: ProgressInsightProps) => {
+  const isFemale = child.gender.toLowerCase() === "female";
+  const isMale = child.gender.toLowerCase() === "male";
+  const pronounSubject = isMale ? "He" : isFemale ? "She" : "They";
+  const pronounObject = isMale ? "him" : isFemale ? "her" : "them";
+
+  const hasCustomInsight =
+    Boolean(child.therapistNote) &&
+    child.therapistNote !== "No insight available yet.";
+
   return (
     <section className="relative flex min-h-[180px] w-full flex-col justify-between gap-3 sm:min-h-[190px] lg:min-h-[195px]">
       {/* Heading and insight text */}
@@ -28,27 +36,33 @@ const ProgressInsight = ({
           </h2>
         </div>
 
-        {/* Insight text without a second bulb icon */}
+        {/* Insight text */}
         <div className="mt-3">
-          <p className="text-sm font-medium leading-[1.55] text-blue-700 sm:text-base">
-            {child.name} is showing{" "}
-            <span className="font-bold text-emerald-600">
-              strong progress
-            </span>{" "}
-            with sounds at the{" "}
-            <span className="font-bold text-emerald-600">
-              beginning of words.
-            </span>{" "}
-            She is still practising sounds in the{" "}
-            <span className="font-bold text-orange-500">
-              middle
-            </span>{" "}
-            and at the{" "}
-            <span className="font-bold text-orange-500">
-              end of words.
-            </span>{" "}
-            Short, regular practice can help her build confidence.
-          </p>
+          {hasCustomInsight ? (
+            <p className="text-sm font-medium leading-[1.55] text-blue-700 sm:text-base">
+              {child.therapistNote}
+            </p>
+          ) : (
+            <p className="text-sm font-medium leading-[1.55] text-blue-700 sm:text-base">
+              {child.name} is showing{" "}
+              <span className="font-bold text-emerald-600">
+                strong progress
+              </span>{" "}
+              with sounds at the{" "}
+              <span className="font-bold text-emerald-600">
+                beginning of words.
+              </span>{" "}
+              {pronounSubject} is still practising sounds in the{" "}
+              <span className="font-bold text-orange-500">
+                middle
+              </span>{" "}
+              and at the{" "}
+              <span className="font-bold text-orange-500">
+                end of words.
+              </span>{" "}
+              Short, regular practice can help {pronounObject} build confidence.
+            </p>
+          )}
         </div>
       </div>
 

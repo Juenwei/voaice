@@ -23,7 +23,6 @@ import { getContinuePractice } from "../services/gameService";
 
 interface DashboardProps {
   child: Child;
-  parentName: string;
   onViewProfile: () => void;
   onContinuePractice: () => void;
   onContinueActivity: (activity: ContinuePracticeItem) => void;
@@ -38,7 +37,6 @@ interface DashboardProps {
 
 export const Dashboard = ({
   child,
-  parentName,
   onViewProfile,
   onContinuePractice,
   onContinueActivity,
@@ -50,7 +48,7 @@ export const Dashboard = ({
     <div className="flex flex-col gap-4 text-slate-700">
 
       {/* Welcome Section */}
-      <WelcomeSection parentName={parentName} />
+      <WelcomeSection />
 
       {/* Child Profile + Progress Insight */}
       <section
@@ -128,9 +126,6 @@ const DashboardRoute = () => {
 
   useEffect(() => {
     if (!selectedChild?.id) {
-      setActivities([]);
-      setActivitiesLoading(false);
-      setActivitiesError(null);
       return;
     }
 
@@ -152,10 +147,7 @@ const DashboardRoute = () => {
         if (isMounted) {
           setActivities(data);
         }
-
       } catch (err) {
-        console.error("Continue Practice loading error:", err);
-
         if (isMounted) {
           setActivities([]);
 
@@ -197,12 +189,14 @@ const DashboardRoute = () => {
   const handleContinueActivity = (
     activity: ContinuePracticeItem
   ) => {
+    if (!selectedChild) return;
+
     navigate("/activity", {
       state: {
         categoryId: activity.categoryId,
         gameId: activity.refGameId,
         gameSessionId: activity.gameId,
-        childId: Number(selectedChild?.id),
+        childId: Number(selectedChild.id),
       },
     });
   };
@@ -272,7 +266,6 @@ const DashboardRoute = () => {
 
       <Dashboard
         child={selectedChild}
-        parentName="Mia"
         onViewProfile={handleViewProfile}
         onContinuePractice={handleContinuePractice}
         onContinueActivity={handleContinueActivity}
