@@ -1,7 +1,5 @@
-
 from datetime import date
-
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, Field
 
 
 class ChildCreateRequest(BaseModel):
@@ -10,6 +8,10 @@ class ChildCreateRequest(BaseModel):
     avatar: str | None = None
     dob: date
     insight: str | None = None
+    level: str | None = "Beginner Articulation"
+    therapist_name: str | None = None
+    target_sounds: list[str] | None = None
+    streak_days: int = 0
 
 
 class ChildUpdateRequest(BaseModel):
@@ -18,7 +20,7 @@ class ChildUpdateRequest(BaseModel):
     avatar: str | None = None
     dob: date | None = None
     insight: str | None = None
-
-
-class ChildRequestResponse(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
+    level: str | None = None
+    therapist_name: str | None = None
+    target_sounds: list[str] | None = None
+    streak_days: int | None = None
