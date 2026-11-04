@@ -1,16 +1,56 @@
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { ChevronLeft } from "lucide-react";
-import { categories } from "@/src/data/playtime-categories";
+import { getRefCategories } from "@/src/services/activityApi";
 
 interface CategoryHeaderProps {
-  categoryId: string;
+  categoryId: number;
   onChangeCategory: () => void;
 }
 
 const CategoryHeader = ({ categoryId, onChangeCategory }: CategoryHeaderProps) => {
+  const [categoryResult, setCategoryResult] = useState<{
+    categoryId: number;
+    name: string | null;
+    error: string | null;
+  } | null>(null);
+
+  useEffect(() => {
+    let active = true;
+
+    getRefCategories()
+      .then((categories) => {
+        const category = categories.find((item) => item.id === categoryId);
+        if (!category) {
+          throw new Error(`Category ${categoryId} was not found`);
+        }
+
+        if (active) {
+          setCategoryResult({ categoryId, name: category.name, error: null });
+        }
+      })
+      .catch((err: unknown) => {
+        if (active) {
+          setCategoryResult({
+            categoryId,
+            name: null,
+            error:
+              err instanceof Error
+                ? err.message
+                : "Failed to load the selected category",
+          });
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [categoryId]);
+
+  const currentResult =
+    categoryResult?.categoryId === categoryId ? categoryResult : null;
   const categoryLabel =
-    categories.find((category) => category.id === categoryId)?.title ??
-    "Playtime";
+    currentResult?.name ?? (currentResult?.error ? "Category unavailable" : "Loading category...");
 
   return (
     <>
@@ -30,6 +70,11 @@ const CategoryHeader = ({ categoryId, onChangeCategory }: CategoryHeaderProps) =
             <p className="text-primary text-xs leading-4 font-semibold tracking-wide uppercase">
               {categoryLabel}
             </p>
+            {currentResult?.error ? (
+              <p className="text-xs text-red-600" role="alert">
+                {currentResult.error}
+              </p>
+            ) : null}
             <div className="text-3xl font-bold tracking-tight sm:text-lg">
               Let&apos;s Play!
             </div>

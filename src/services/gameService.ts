@@ -1,9 +1,9 @@
 
 import type { ContinuePracticeItem } from "../data/mock-data-activity";
-import animalsImg from "../assets/activity/animals.png";
-import fruitsImg from "../assets/activity/fruits.png";
-import transportationsImg from "../assets/activity/transportation.png";
-import activitiesImg from "../assets/activity/activities.png";
+// import animalsImg from "../assets/activity/animals.png";
+// import fruitsImg from "../assets/activity/fruits.png";
+// import transportationsImg from "../assets/activity/transportation.png";
+// import activitiesImg from "../assets/activity/activities.png";
 
 // Read API URL directly from .env
 const API_BASE_URL =
@@ -89,27 +89,27 @@ export interface GameResume {
 // 2. EXISTING GAME FUNCTIONS
 // ==========================================
 
-export async function generateWordsForGame(
-    game: string,
-    category: string,
-    childId: number,
-): Promise<GeneratedGameContent[]> {
-    const params = new URLSearchParams({
-        game,
-        category,
-        child_id: String(childId),
-    });
+// export async function generateWordsForGame(
+//     game: string,
+//     category: string,
+//     childId: number,
+// ): Promise<GeneratedGameContent[]> {
+//     const params = new URLSearchParams({
+//         game,
+//         category,
+//         child_id: String(childId),
+//     });
 
-    const response = await fetch(
-        `${API_BASE_URL}/word-generated/?${params.toString()}`,
-    );
+//     const response = await fetch(
+//         `${API_BASE_URL}/word-generated/?${params.toString()}`,
+//     );
 
-    if (!response.ok) {
-        throw new Error(`API request failed: ${response.status}`);
-    }
+//     if (!response.ok) {
+//         throw new Error(`API request failed: ${response.status}`);
+//     }
 
-    return response.json();
-}
+//     return response.json();
+// }
 
 export async function getRefCategories(): Promise<RefCategory[]> {
     const response = await fetch(`${API_BASE_URL}/ref-categories/`);
@@ -140,7 +140,7 @@ export async function getIncompleteGames(
     childId: number,
 ): Promise<IncompleteGame[]> {
     const response = await fetch(
-        `${API_BASE_URL}/api/games/?child_id=${childId}`,
+        `${API_BASE_URL}/games/?child_id=${childId}`,
     );
 
     if (!response.ok) {
@@ -157,7 +157,7 @@ export async function getGameResume(
     gameId: number,
 ): Promise<GameResume> {
     const response = await fetch(
-        `${API_BASE_URL}/api/games/${gameId}/resume`,
+        `${API_BASE_URL}/games/${gameId}/resume`,
     );
 
     if (!response.ok) {
@@ -173,40 +173,42 @@ export async function getGameResume(
 // 4. CATEGORY MAPPING
 // ==========================================
 
-const categoryDetails: Record<
-    number,
-    { name: string; image: string }
-> = {
-    1: {
-        name: "Animals",
-        image: animalsImg,
-    },
-    2: {
-        name: "Fruits",
-        image: fruitsImg,
-    },
-    3: {
-        name: "Transportation",
-        image: transportationsImg,
-    },
-    4: {
-        name: "Activities",
-        image: activitiesImg,
-    },
+// const categoryDetails: Record<
+//     number,
+//     { name: string; image: string }
+// > = {
+//     1: {
+//         name: "Animals",
+//         image: animalsImg,
+//     },
+//     2: {
+//         name: "Fruits",
+//         image: fruitsImg,
+//     },
+//     3: {
+//         name: "Transportation",
+//         image: transportationsImg,
+//     },
+//     4: {
+//         name: "Activities",
+//         image: activitiesImg,
+//     },
+// };
+
+const categoryImages: Record<string, string> = {
+    activities: new URL("../assets/activity/activities.png", import.meta.url).href,
+    animals: new URL("../assets/activity/animals.png", import.meta.url).href,
+    fruits: new URL("../assets/activity/fruits.png", import.meta.url).href,
+    transportation: new URL("../assets/activity/transportation.png", import.meta.url).href,
+    transportations: new URL("../assets/activity/transportation.png", import.meta.url).href,
 };
 
-// ==========================================
-// 5. GAME TYPE MAPPING
-// ==========================================
-
-const gameDetails: Record<
-    number,
-    { name: string; type: ContinuePracticeItem["type"] }
-> = {
-    1: { name: "Flashcard", type: "Tap & Speak" },
-    2: { name: "Read-Out-Loud", type: "Read-Out-Loud" },
-    3: { name: "Mock Flashcard", type: "Tap & Speak" },
-    4: { name: "Mock Sentence", type: "Read-Out-Loud" },
+const gameTypeByName: Record<string, ContinuePracticeItem["type"]> = {
+    flashcard: "Tap & Speak",
+    "mock flashcard": "Tap & Speak",
+    "mock sentence": "Read-Out-Loud",
+    reading: "Read-Out-Loud",
+    "read-out-loud": "Read-Out-Loud",
 };
 
 // ==========================================
@@ -240,6 +242,10 @@ export async function getContinuePractice(
 
     // STEP 1: Get game sessions belonging to selected child
     const games = await getIncompleteGames(childId);
+    const [categories, refGames] = await Promise.all([
+        getRefCategories(),
+        getRefGames(),
+    ]);
 
     console.log("All game sessions from API:", games);
 
@@ -278,11 +284,20 @@ export async function getContinuePractice(
         latestGames.map(
             async (game): Promise<ContinuePracticeItem | null> => {
 
-                const category = categoryDetails[game.ref_category_id];
-                const gameInfo = gameDetails[game.ref_game_id];
+                const category = categories.find(
+                    (item) => item.id === game.ref_category_id,
+                );
+                const gameInfo = refGames.find(
+                    (item) => item.id === game.ref_game_id,
+                );
+                const categoryName = category?.name?.trim();
+                const gameName = gameInfo?.name?.trim();
+                const type = gameName
+                    ? gameTypeByName[gameName.toLowerCase()]
+                    : undefined;
 
                 // Skip unknown category or game
-                if (!category || !gameInfo) {
+                if (!category || !categoryName || !gameInfo || !gameName || !type) {
                     console.warn(
                         "Unknown game or category:",
                         game,
@@ -332,12 +347,14 @@ export async function getContinuePractice(
                     // STEP 8: Prepare frontend activity
                     return {
                         id: String(game.game_id),
-                        categoryId: game.ref_category_id,
-                        categoryName: category.name,
+                        categoryId: category.id,
+                        categoryName,
                         gameId: game.game_id,
-                        gameName: gameInfo.name,
-                        type: gameInfo.type,
-                        image: category.image,
+                        refGameId: game.ref_game_id,
+                        gameName,
+                        type,
+                        image:
+                            categoryImages[categoryName.toLowerCase()] ?? "",
                         currentCard: completedContents,
                         totalCards: contents.length,
                         status: "in_progress",

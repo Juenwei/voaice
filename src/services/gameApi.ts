@@ -128,11 +128,11 @@ export function extractFastApiErrorMessage(error: unknown): string {
 }
 
 /**
- * Calls `POST /api/games/start` on the FastAPI backend to start a new game session.
+ * Calls `POST /games/start` on the FastAPI backend to start a new game session.
  * Expects `201 Created` (or 2xx) and returns `GameStartResponse`.
  */
 export async function startNewGame(payload: GameStartRequest): Promise<GameStartResponse> {
-  const endpoint = '/api/games/start';
+  const endpoint = '/games/start';
   try {
     console.log(`Sending New game Request (payload: ${payload})`)
 
@@ -154,11 +154,11 @@ export async function startNewGame(payload: GameStartRequest): Promise<GameStart
 }
 
 /**
- * Calls `GET /api/games/{game_id}/resume` on the FastAPI backend to resume an existing game session.
+ * Calls `GET /games/{game_id}/resume` on the FastAPI backend to resume an existing game session.
  * Returns `GameStartResponse`.
  */
 export async function resumeGame(gameId: number): Promise<GameStartResponse> {
-  const endpoint = `/api/games/${encodeURIComponent(gameId)}/resume`;
+  const endpoint = `/games/${encodeURIComponent(gameId)}/resume`;
   console.log(`Sending Resume game Request (id: ${gameId})`)
   try {
     const response = await apiClient.get<GameStartResponse>(endpoint, {
@@ -247,7 +247,7 @@ export async function startNewGameCourse(payload: GameStartRequest): Promise<{
 }
 
 /**
- * Convenience helper that calls `resumeGame` (`GET /api/games/{game_id}/resume`) and converts the response into a `CourseData` instance.
+ * Convenience helper that calls `resumeGame` (`GET /games/{game_id}/resume`) and converts the response into a `CourseData` instance.
  */
 export async function resumeGameCourse(gameId: number): Promise<{
   response: GameStartResponse;

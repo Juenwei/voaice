@@ -220,7 +220,7 @@ const getInitialErrorMessage = (rawError: string | null): string | null => {
 const Login = () => {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
-  const { isAuthenticated, signIn, signOut, user } = useAuth();
+  const { isAuthenticated, signInWithGoogle, signOut, user } = useAuth();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [customError, setCustomError] = useState<string | null>(null);
 
@@ -233,13 +233,7 @@ const Login = () => {
     setCustomError(null);
 
     try {
-      signIn({
-        email: "parent@example.com",
-        image: null,
-        name: "Parent User",
-      });
-      toast.success("Signed in successfully");
-      navigate(callbackURL, { replace: true });
+      await signInWithGoogle(callbackURL);
     } catch (error) {
       const errorMessage =
         error instanceof Error
@@ -247,7 +241,6 @@ const Login = () => {
           : "Failed to connect to Google SSO.";
       setCustomError(errorMessage);
       toast.error(errorMessage);
-    } finally {
       setIsSubmitting(false);
     }
   };
