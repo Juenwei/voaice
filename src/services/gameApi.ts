@@ -182,7 +182,7 @@ export async function resumeGame(gameId: number): Promise<GameStartResponse> {
 export async function patchGameContent(
   payload: GameContentPatchRequest
 ): Promise<GameContentResponse> {
-  const endpoint = '/api/games/content';
+  const endpoint = '/games/content';
   console.log(`Sending Game Content Patching , (id: ${payload.game_content_id}), to Status : ${payload.status}`)
   try {
     const response = await apiClient.patch<GameContentResponse>(endpoint, payload, {
@@ -305,7 +305,7 @@ export async function createGameCompletion(gameId: number): Promise<GameCompleti
     });
   }
 
-  const endpoint = `/api/games/${encodeURIComponent(gameId)}/completions`;
+  const endpoint = `/games/${encodeURIComponent(gameId)}/completions`;
   console.log(`[GameAPI] Sending Game Completion Request (POST ${endpoint})`);
 
   try {

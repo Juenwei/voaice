@@ -220,18 +220,18 @@ export const CourseCompletionOverlay: React.FC<CourseCompletionOverlayProps> = (
                   </span>
                   <p className="font-extrabold text-sm sm:text-base text-[#091e26] truncate">
                     {completionData
-                      ? `${completionData.avg_score.toFixed(1)}% Overall Score`
+                      ? `${completionData.ovr_score.toFixed(1)}% Overall Score`
                       : 'Speech Superstar 🎖️'}
                   </p>
                   {completionData && (
                     <span className="text-[10px] font-semibold text-slate-500 block truncate">
-                      S: {completionData.avg_substitution.toFixed(0)}% · O: {completionData.avg_omission.toFixed(0)}% · D: {completionData.avg_distortion.toFixed(0)}% · A: {completionData.avg_addition.toFixed(0)}%
+                      S: {completionData.ovr_substitution.toFixed(0)}% · O: {completionData.ovr_omission.toFixed(0)}% · D: {completionData.ovr_distortion.toFixed(0)}% · A: {completionData.ovr_addition.toFixed(0)}%
                     </span>
                   )}
                 </div>
               </div>
               <span className="text-xs font-black px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 shrink-0">
-                {completionData ? `${completionData.avg_score.toFixed(0)}%` : 'Unlocked'}
+                {completionData ? `${completionData.ovr_score.toFixed(0)}%` : 'Unlocked'}
               </span>
             </div>
           </div>
