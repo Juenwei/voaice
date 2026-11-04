@@ -247,10 +247,10 @@ def get_child_analytics(
 
     soda_query = (
         select(
-            func.avg(GameCompletion.avg_substitution).label("substitution"),
-            func.avg(GameCompletion.avg_omission).label("omission"),
-            func.avg(GameCompletion.avg_distortion).label("distortion"),
-            func.avg(GameCompletion.avg_addition).label("addition"),
+            func.avg(GameCompletion.ovr_substitution).label("substitution"),
+            func.avg(GameCompletion.ovr_omission).label("omission"),
+            func.avg(GameCompletion.ovr_distortion).label("distortion"),
+            func.avg(GameCompletion.ovr_addition).label("addition"),
         )
         .select_from(Game)
         .join(GameProgress, GameProgress.game_id == Game.id)
