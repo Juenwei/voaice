@@ -453,11 +453,22 @@
 }
 
 .landing-page .features-heading p {
-  max-width: 1000px;
-  margin: 12px auto 0;
-  color: #36546B;
-  font-size: 15px;
-  line-height: 1.6;
+  max-width: 1350px;
+  margin: 20px auto 0;
+  color: #40516F;
+  font-family: 'Nunito Sans', sans-serif;
+  font-size: clamp(17px, 1.15vw, 20px);
+  font-weight: 600;
+  line-height: 1.65;
+  text-align: center;
+  white-space: normal;
+}
+
+@media (max-width: 600px) {
+  .landing-page .features-heading p {
+    font-size: 15px;
+    line-height: 1.7;
+  }
 }
 
 .landing-page .features-image-grid {
@@ -2733,3 +2744,3113 @@
   border-top: 0;
 }
 
+
+/* =========================================================
+   voAIce LANDING PAGE — FINAL BRAND STANDARDIZATION
+   Matches the Child Profile / dashboard typography and palette.
+   Layout, images, interactions and responsive breakpoints remain intact.
+   ========================================================= */
+
+.landing-page {
+  --navy: #17224D;
+  --navy-soft: #26365F;
+  --teal: #009FA3;
+  --teal-dark: #08777B;
+  --orange: #F36B21;
+  --orange-hover: #DB5B18;
+  --body-text: #40516F;
+  --muted-text: #71809A;
+  --bg-white: #FFFFFF;
+  --bg-aqua: #EAF7F6;
+  --bg-soft: #F5FAF9;
+  --border-soft: #D9ECEA;
+  color: var(--body-text);
+  font-family: 'Nunito Sans', sans-serif;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* One heading font throughout the landing page */
+.landing-page h1,
+.landing-page h2,
+.landing-page h3,
+.landing-page h4,
+.landing-page .navbar-links > a,
+.landing-page .navbar-login,
+.landing-page .navbar-register,
+.landing-page .primary-button,
+.landing-page .secondary-button,
+.landing-page .landing-cta-button {
+  font-family: 'Poppins', sans-serif;
+}
+
+/* Main page title */
+.landing-page .hero-content h1 {
+  color: #17224D;
+  font-weight: 800;
+}
+
+/* Consistent section-heading colour, weight and scale */
+.landing-page .section-heading h2,
+.landing-page .features-heading h2,
+.landing-page .soda-section .section-heading h2,
+.landing-page .how-section .section-heading h2,
+.landing-page .landing-cta-content h2 {
+  color: #17224D;
+  font-family: 'Poppins', sans-serif;
+  font-weight: 800;
+  letter-spacing: -0.6px;
+}
+
+.landing-page .section-heading h2 span,
+.landing-page .landing-cta-content h2 span {
+  color: #009FA3;
+}
+
+/* Card and subsection headings */
+.landing-page .soda-introduction h3,
+.landing-page .soda-card h3,
+.landing-page .step-card h3,
+.landing-page .benefit-item h3,
+.landing-page .landing-footer-column h3 {
+  font-family: 'Poppins', sans-serif;
+  color: #17224D;
+  font-weight: 700;
+}
+
+/* Body copy: one readable family and colour */
+.landing-page .hero-content > p,
+.landing-page .hero-soda-box p,
+.landing-page .section-heading p,
+.landing-page .about-description,
+.landing-page .features-heading p,
+.landing-page .soda-section .section-heading p,
+.landing-page .soda-introduction p,
+.landing-page .soda-card p,
+.landing-page .soda-note,
+.landing-page .how-section .section-heading p,
+.landing-page .step-card p,
+.landing-page .landing-cta-content p,
+.landing-page .landing-footer-brand p,
+.landing-page .landing-footer-column a,
+.landing-page .landing-footer-bottom p {
+  font-family: 'Nunito Sans', sans-serif;
+  color: #40516F;
+  font-weight: 500;
+  line-height: 1.7;
+}
+
+.landing-page .hero-content > p,
+.landing-page .about-description,
+.landing-page .section-heading p,
+.landing-page .soda-section .section-heading p,
+.landing-page .how-section .section-heading p,
+.landing-page .landing-cta-content p {
+  font-size: 16px;
+}
+
+.landing-page .soda-introduction p,
+.landing-page .soda-card p,
+.landing-page .step-card p,
+.landing-page .features-heading p {
+  font-size: 15px;
+}
+
+/* Small labels and metadata */
+.landing-page .section-label,
+.landing-page .hero-label,
+.landing-page .landing-cta-eyebrow {
+  font-family: 'Poppins', sans-serif;
+  font-weight: 700;
+}
+
+.landing-page .landing-cta-note,
+.landing-page .landing-footer-motto,
+.landing-page .landing-footer-brand p,
+.landing-page .landing-footer-column a,
+.landing-page .landing-footer-bottom p {
+  font-family: 'Nunito Sans', sans-serif;
+}
+
+.landing-page .landing-cta-note,
+.landing-page .landing-footer-column a,
+.landing-page .landing-footer-bottom p {
+  color: #71809A;
+}
+
+/* Navigation */
+.landing-page .navbar-links > a {
+  color: #17224D;
+  font-weight: 600;
+}
+
+.landing-page .navbar-links > a:hover {
+  color: #08777B;
+}
+
+/* Consistent button typography and teal secondary action */
+.landing-page .primary-button,
+.landing-page .secondary-button,
+.landing-page .navbar-login,
+.landing-page .navbar-register,
+.landing-page .landing-cta-button {
+  font-family: 'Poppins', sans-serif;
+  font-weight: 600;
+}
+
+.landing-page .secondary-button,
+.landing-page .navbar-login {
+  color: #08777B;
+  border-color: #009FA3;
+}
+
+.landing-page .secondary-button:hover,
+.landing-page .navbar-login:hover {
+  background: #EAF8F7;
+}
+
+.landing-page .primary-button,
+.landing-page .navbar-register,
+.landing-page .landing-cta-button {
+  background: #F36B21;
+  border-color: #F36B21;
+}
+
+.landing-page .primary-button:hover,
+.landing-page .navbar-register:hover,
+.landing-page .landing-cta-button:hover {
+  background: #DB5B18;
+  border-color: #DB5B18;
+}
+
+/* Feature subtitle keeps the approved soft-lavender treatment */
+.landing-page .features-subtitle {
+  color: #6841A5;
+  background: #F0E9FF;
+  border: 1px solid #DED0FA;
+  font-family: 'Poppins', sans-serif;
+  font-weight: 700;
+}
+
+/* Hero motto: retain warm highlight, align text family */
+.landing-page .hero-motto {
+  font-family: 'Poppins', sans-serif;
+  font-weight: 700;
+}
+
+/* SODA and process labels use the same heading/body system */
+.landing-page .soda-letter,
+.landing-page .step-number {
+  font-family: 'Poppins', sans-serif;
+  font-weight: 800;
+}
+
+.landing-page .soda-example {
+  font-family: 'Nunito Sans', sans-serif;
+  font-weight: 700;
+}
+
+/* Footer retains its dark surface; headings stay bright and readable */
+.landing-page .landing-footer {
+  background: linear-gradient(135deg, #17224D 0%, #26365F 100%);
+}
+
+.landing-page .landing-footer-column h3 {
+  color: #FFFFFF;
+}
+
+.landing-page .landing-footer-brand p,
+.landing-page .landing-footer-column a,
+.landing-page .landing-footer-bottom p {
+  color: #D5DFEF;
+}
+
+.landing-page .landing-footer-column a:hover {
+  color: #55D6CE;
+}
+
+/* Keep typography comfortable on smaller screens */
+@media (max-width: 600px) {
+  .landing-page .hero-content > p,
+  .landing-page .about-description,
+  .landing-page .section-heading p,
+  .landing-page .features-heading p,
+  .landing-page .soda-section .section-heading p,
+  .landing-page .soda-introduction p,
+  .landing-page .soda-card p,
+  .landing-page .soda-note,
+  .landing-page .how-section .section-heading p,
+  .landing-page .step-card p,
+  .landing-page .landing-cta-content p {
+    font-size: 15px;
+    line-height: 1.7;
+  }
+}
+
+/* Final Features typography refinement */
+
+.landing-page .features-heading p {
+  color: #40516F;
+  font-family: 'Nunito Sans', sans-serif;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.65;
+  max-width: 1450px;
+  margin: 20px auto 0;
+  white-space: normal;
+}
+
+.landing-page .features-image-grid {
+  margin-top: 36px;
+}
+
+.landing-page .benefit-item h3 {
+  font-family: 'Nunito Sans', sans-serif;
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 1.4;
+}
+
+@media (max-width: 600px) {
+  .landing-page .features-heading p {
+    font-size: 15px;
+  }
+
+  .landing-page .features-image-grid {
+    margin-top: 24px;
+  }
+
+  .landing-page .benefit-item h3 {
+    font-size: 12px;
+  }
+}
+/* SODA introduction: mascot explanation on the left, usage card on the right */
+.soda-introduction-redesigned {
+  display: grid;
+  grid-template-columns: minmax(280px, 0.9fr) minmax(320px, 1.1fr);
+  align-items: center;
+  gap: clamp(24px, 4vw, 56px);
+  width: 100%;
+  max-width: 1120px;
+  margin: 28px auto 32px;
+}
+
+.soda-mascot-panel {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+}
+
+.soda-mascot-image {
+  display: block;
+  width: 100%;
+  max-width: 470px;
+  height: auto;
+  object-fit: contain;
+}
+
+.soda-usage-card {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  min-width: 0;
+  padding: clamp(22px, 3vw, 34px);
+  background: rgba(255, 255, 255, 0.82);
+  border: 1px solid #d9edf0;
+  border-radius: 26px;
+  box-shadow: 0 12px 30px rgba(23, 34, 77, 0.07);
+}
+
+.soda-usage-icon {
+  display: flex;
+  flex: 0 0 68px;
+  width: 68px;
+  height: 68px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: #e2f8f7;
+}
+
+.soda-usage-icon img {
+  display: block;
+  width: 42px;
+  height: 42px;
+  object-fit: contain;
+}
+
+.soda-usage-content h3 {
+  margin: 0 0 10px;
+  color: #17224d;
+  font-family: "Poppins", sans-serif;
+  font-size: clamp(19px, 1.7vw, 25px);
+  font-weight: 800;
+  line-height: 1.3;
+}
+
+.soda-usage-content p {
+  margin: 0;
+  color: #40516f;
+  font-family: "Nunito Sans", sans-serif;
+  font-size: clamp(15px, 1.15vw, 17px);
+  font-weight: 600;
+  line-height: 1.7;
+}
+
+@media (max-width: 760px) {
+  .soda-introduction-redesigned {
+    grid-template-columns: 1fr;
+    gap: 18px;
+    margin: 22px auto 26px;
+  }
+
+  .soda-mascot-image {
+    max-width: 390px;
+  }
+
+  .soda-usage-card {
+    gap: 14px;
+    padding: 20px;
+    border-radius: 20px;
+  }
+
+  .soda-usage-icon {
+    flex-basis: 54px;
+    width: 54px;
+    height: 54px;
+  }
+
+  .soda-usage-icon img {
+    width: 34px;
+    height: 34px;
+  }
+}
+
+@media (max-width: 420px) {
+  .soda-usage-card {
+    align-items: flex-start;
+    padding: 17px;
+  }
+
+  .soda-usage-content p {
+    font-size: 14px;
+  }
+}
+
+/* =========================================================
+   SODA SECTION — REFINED TITLE + TRANSPARENT MASCOT AREA
+   ========================================================= */
+
+.landing-page .soda-section {
+  position: relative;
+  isolation: isolate;
+  padding: clamp(56px, 5vw, 78px) var(--page-gutter) clamp(60px, 5vw, 76px) !important;
+  background:
+    radial-gradient(ellipse at 12% 18%, rgba(210, 247, 244, .48), transparent 34%),
+    radial-gradient(ellipse at 88% 72%, rgba(224, 242, 252, .42), transparent 32%),
+    linear-gradient(180deg, #F5FBFA 0%, #FFFFFF 55%, #F7FBFC 100%) !important;
+}
+
+.landing-page .soda-section > .section-container {
+  width: 100% !important;
+  max-width: 1180px !important;
+  margin-inline: auto !important;
+}
+
+/* Heading inspired by the supplied reference image */
+.landing-page .soda-section .section-heading {
+  position: relative;
+  width: 100%;
+  max-width: 900px !important;
+  margin: 0 auto clamp(30px, 3vw, 42px) !important;
+  text-align: center;
+}
+
+.landing-page .soda-section .section-heading h2 {
+  position: relative;
+  display: inline-block;
+  margin: 0 !important;
+  color: #07515C !important;
+  font-family: 'Poppins', sans-serif !important;
+  font-size: clamp(32px, 3vw, 46px) !important;
+  font-weight: 800 !important;
+  line-height: 1.16 !important;
+  letter-spacing: -1.2px !important;
+}
+
+/* Yellow decorative rays on both sides of the main heading */
+.landing-page .soda-section .section-heading h2::before,
+.landing-page .soda-section .section-heading h2::after {
+  position: absolute;
+  top: 2px;
+  color: #FFC928;
+  font-family: 'Poppins', sans-serif;
+  font-size: clamp(28px, 2.5vw, 38px);
+  font-weight: 800;
+  line-height: 1;
+  content: "✦";
+}
+
+.landing-page .soda-section .section-heading h2::before {
+  left: -52px;
+  transform: rotate(-18deg);
+}
+
+.landing-page .soda-section .section-heading h2::after {
+  right: -52px;
+  transform: rotate(18deg);
+}
+
+.landing-page .soda-section .section-heading h2 span {
+  display: table;
+  width: fit-content;
+  max-width: 100%;
+  margin: 12px auto 0 !important;
+  padding: 7px 28px 9px !important;
+  border-radius: 999px !important;
+  color: #07515C !important;
+  background: linear-gradient(90deg, #D9F7F2 0%, #C9F3ED 50%, #D9F7F2 100%) !important;
+  font-family: 'Poppins', sans-serif !important;
+  font-size: clamp(18px, 1.8vw, 25px) !important;
+  font-weight: 700 !important;
+  line-height: 1.35 !important;
+  letter-spacing: -.35px !important;
+}
+
+/* Introduction row: transparent mascot on the left, explanation on the right */
+.landing-page .soda-section .soda-introduction,
+.landing-page .soda-section .soda-introduction-redesigned {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr) !important;
+  align-items: center !important;
+  gap: clamp(22px, 3vw, 42px) !important;
+  width: 100% !important;
+  max-width: 1080px !important;
+  margin: 0 auto clamp(30px, 3vw, 42px) !important;
+}
+
+/* Remove the visible container/box behind the SODA mascot image */
+.landing-page .soda-section .soda-mascot-panel {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  padding: 0 !important;
+  overflow: visible !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.landing-page .soda-section .soda-mascot-image {
+  display: block !important;
+  width: 100% !important;
+  max-width: 465px !important;
+  max-height: 365px !important;
+  height: auto !important;
+  margin: 0 auto !important;
+  object-fit: contain !important;
+  object-position: center !important;
+  background: transparent !important;
+  filter: none !important;
+}
+
+/* Explanation card */
+.landing-page .soda-section .soda-usage-card {
+  display: flex !important;
+  align-items: flex-start !important;
+  gap: 20px !important;
+  min-width: 0 !important;
+  min-height: 210px !important;
+  padding: clamp(24px, 2.8vw, 36px) !important;
+  border: 1px solid #DCEEF2 !important;
+  border-radius: 24px !important;
+  background: rgba(255, 255, 255, .88) !important;
+  box-shadow: 0 12px 32px rgba(23, 54, 77, .075) !important;
+}
+
+.landing-page .soda-section .soda-usage-icon {
+  display: flex !important;
+  flex: 0 0 60px !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 60px !important;
+  height: 60px !important;
+  border-radius: 19px !important;
+  background: #E0F8F5 !important;
+}
+
+.landing-page .soda-section .soda-usage-icon img {
+  display: block !important;
+  width: 34px !important;
+  height: 34px !important;
+  object-fit: contain !important;
+}
+
+.landing-page .soda-section .soda-usage-content {
+  min-width: 0 !important;
+}
+
+.landing-page .soda-section .soda-usage-content h3 {
+  margin: 0 0 12px !important;
+  color: #17224D !important;
+  font-family: 'Poppins', sans-serif !important;
+  font-size: clamp(18px, 1.6vw, 22px) !important;
+  font-weight: 700 !important;
+  line-height: 1.35 !important;
+}
+
+.landing-page .soda-section .soda-usage-content p {
+  margin: 0 !important;
+  color: #40516F !important;
+  font-family: 'Nunito Sans', sans-serif !important;
+  font-size: clamp(15px, 1.15vw, 17px) !important;
+  font-weight: 500 !important;
+  line-height: 1.75 !important;
+}
+
+/* S / O / D / A category cards */
+.landing-page .soda-section .soda-grid {
+  display: grid !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  gap: clamp(14px, 1.5vw, 20px) !important;
+  width: 100% !important;
+  max-width: 1080px !important;
+  margin: 0 auto clamp(24px, 2.5vw, 32px) !important;
+}
+
+.landing-page .soda-section .soda-card {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  min-width: 0 !important;
+  min-height: 230px !important;
+  padding: 22px 18px 17px !important;
+  border: 1px solid transparent !important;
+  border-radius: 20px !important;
+  text-align: center !important;
+  box-shadow: 0 5px 18px rgba(23, 34, 77, .035) !important;
+  transition: transform .2s ease, box-shadow .2s ease !important;
+}
+
+.landing-page .soda-section .soda-card:hover {
+  transform: translateY(-4px) !important;
+  box-shadow: 0 12px 24px rgba(23, 34, 77, .075) !important;
+}
+
+.landing-page .soda-section .soda-letter {
+  display: grid !important;
+  place-items: center !important;
+  flex: 0 0 58px !important;
+  width: 58px !important;
+  height: 58px !important;
+  margin: 0 0 14px !important;
+  border-radius: 17px !important;
+  color: #FFFFFF !important;
+  font-family: 'Poppins', sans-serif !important;
+  font-size: 29px !important;
+  font-weight: 800 !important;
+  line-height: 1 !important;
+  box-shadow: 0 5px 12px rgba(23, 34, 77, .10) !important;
+}
+
+.landing-page .soda-section .soda-card h3 {
+  margin: 0 0 8px !important;
+  color: #17224D !important;
+  font-family: 'Poppins', sans-serif !important;
+  font-size: clamp(15px, 1.25vw, 18px) !important;
+  font-weight: 700 !important;
+  line-height: 1.35 !important;
+}
+
+.landing-page .soda-section .soda-card p {
+  flex: 1 1 auto !important;
+  margin: 0 0 14px !important;
+  color: #526B87 !important;
+  font-family: 'Nunito Sans', sans-serif !important;
+  font-size: 14px !important;
+  font-weight: 500 !important;
+  line-height: 1.55 !important;
+}
+
+.landing-page .soda-section .soda-example {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 100% !important;
+  min-height: 42px !important;
+  margin-top: auto !important;
+  padding: 9px 10px !important;
+  border-radius: 12px !important;
+  background: #FFFFFF !important;
+  font-family: 'Nunito Sans', sans-serif !important;
+  font-size: 12px !important;
+  font-weight: 800 !important;
+  line-height: 1.4 !important;
+  text-align: center !important;
+}
+
+/* Category colours */
+.landing-page .soda-section .soda-s {
+  border-color: #B8EAF2 !important;
+  background: #EAF8FA !important;
+}
+.landing-page .soda-section .soda-s .soda-letter { background: #10AAA9 !important; }
+.landing-page .soda-section .soda-s .soda-example { color: #078C99 !important; }
+
+.landing-page .soda-section .soda-o {
+  border-color: #FFDFB5 !important;
+  background: #FFF6EA !important;
+}
+.landing-page .soda-section .soda-o .soda-letter { background: #F6A11D !important; }
+.landing-page .soda-section .soda-o .soda-example { color: #D77C0B !important; }
+
+.landing-page .soda-section .soda-d {
+  border-color: #DFCFFA !important;
+  background: #F5F0FC !important;
+}
+.landing-page .soda-section .soda-d .soda-letter { background: #9270DC !important; }
+.landing-page .soda-section .soda-d .soda-example { color: #8050C4 !important; }
+
+.landing-page .soda-section .soda-a {
+  border-color: #C6EDCE !important;
+  background: #EFF9F0 !important;
+}
+.landing-page .soda-section .soda-a .soda-letter { background: #4BBD65 !important; }
+.landing-page .soda-section .soda-a .soda-example { color: #299448 !important; }
+
+/* Clinical note */
+.landing-page .soda-section .soda-note {
+  width: 100% !important;
+  max-width: 820px !important;
+  margin: 0 auto !important;
+  padding: 16px 20px !important;
+  border: 0 !important;
+  border-left: 4px solid #08AAA8 !important;
+  border-radius: 13px !important;
+  color: #526B87 !important;
+  background: #EAF5F8 !important;
+  font-family: 'Nunito Sans', sans-serif !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  line-height: 1.65 !important;
+  text-align: left !important;
+}
+
+/* Tablet */
+@media (max-width: 900px) {
+  .landing-page .soda-section > .section-container {
+    max-width: 760px !important;
+  }
+
+  .landing-page .soda-section .section-heading h2::before {
+    left: -38px;
+  }
+
+  .landing-page .soda-section .section-heading h2::after {
+    right: -38px;
+  }
+
+  .landing-page .soda-section .soda-introduction,
+  .landing-page .soda-section .soda-introduction-redesigned {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
+    gap: 16px !important;
+  }
+
+  .landing-page .soda-section .soda-mascot-image {
+    max-width: 360px !important;
+    max-height: 300px !important;
+  }
+
+  .landing-page .soda-section .soda-usage-card {
+    min-height: 190px !important;
+    padding: 22px !important;
+    gap: 14px !important;
+  }
+
+  .landing-page .soda-section .soda-usage-icon {
+    flex-basis: 48px !important;
+    width: 48px !important;
+    height: 48px !important;
+  }
+
+  .landing-page .soda-section .soda-usage-content p {
+    font-size: 14px !important;
+  }
+
+  .landing-page .soda-section .soda-card {
+    min-height: 215px !important;
+    padding: 18px 12px 14px !important;
+  }
+}
+
+/* Mobile */
+@media (max-width: 640px) {
+  .landing-page .soda-section {
+    padding: 42px 18px 48px !important;
+  }
+
+  .landing-page .soda-section .section-heading {
+    margin-bottom: 24px !important;
+  }
+
+  .landing-page .soda-section .section-heading h2 {
+    font-size: 29px !important;
+    letter-spacing: -.7px !important;
+  }
+
+  .landing-page .soda-section .section-heading h2::before {
+    left: -27px;
+    font-size: 22px;
+  }
+
+  .landing-page .soda-section .section-heading h2::after {
+    right: -27px;
+    font-size: 22px;
+  }
+
+  .landing-page .soda-section .section-heading h2 span {
+    margin-top: 9px !important;
+    padding: 7px 15px 8px !important;
+    font-size: 17px !important;
+  }
+
+  .landing-page .soda-section .soda-introduction,
+  .landing-page .soda-section .soda-introduction-redesigned {
+    grid-template-columns: 1fr !important;
+    max-width: 480px !important;
+    gap: 14px !important;
+    margin-bottom: 24px !important;
+  }
+
+  .landing-page .soda-section .soda-mascot-image {
+    max-width: 340px !important;
+    max-height: 280px !important;
+  }
+
+  .landing-page .soda-section .soda-usage-card {
+    min-height: 0 !important;
+    padding: 20px !important;
+  }
+
+  .landing-page .soda-section .soda-usage-content p {
+    font-size: 14px !important;
+  }
+
+  .landing-page .soda-section .soda-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 12px !important;
+    margin-bottom: 20px !important;
+  }
+
+  .landing-page .soda-section .soda-card {
+    min-height: 205px !important;
+    padding: 17px 11px 13px !important;
+  }
+
+  .landing-page .soda-section .soda-card p {
+    font-size: 12px !important;
+  }
+
+  .landing-page .soda-section .soda-example {
+    font-size: 10px !important;
+  }
+
+  .landing-page .soda-section .soda-note {
+    padding: 13px 15px !important;
+    font-size: 12px !important;
+  }
+}
+
+@media (max-width: 380px) {
+  .landing-page .soda-section .soda-grid {
+    grid-template-columns: 1fr !important;
+  }
+
+  .landing-page .soda-section .soda-card {
+    min-height: 185px !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing-page .soda-section .soda-card,
+  .landing-page .soda-section .soda-card:hover {
+    transition: none !important;
+    transform: none !important;
+  }
+}
+
+/* =========================================================
+   FEATURES SECTION — MATCH SODA TITLE & SUBTITLE SIZES
+   Keeps the existing Features colours, underline and layout.
+   ========================================================= */
+
+/* Desktop */
+.landing-page .features-heading h2 {
+  font-size: clamp(32px, 3vw, 46px) !important;
+  line-height: 1.16 !important;
+  letter-spacing: -1.2px !important;
+}
+
+.landing-page .features-subtitle {
+  font-size: clamp(18px, 1.8vw, 25px) !important;
+  font-weight: 700 !important;
+  line-height: 1.35 !important;
+  padding: 7px 28px 9px !important;
+}
+
+/* Mobile */
+@media (max-width: 640px) {
+  .landing-page .features-heading h2 {
+    font-size: 29px !important;
+    line-height: 1.2 !important;
+    letter-spacing: -0.7px !important;
+  }
+
+  .landing-page .features-subtitle {
+    font-size: 17px !important;
+    padding: 7px 15px 8px !important;
+  }
+}
+
+/* =========================================================
+   GLOBAL LANDING PAGE TYPOGRAPHY — CONSISTENT WITH FEATURES
+   Applies to every section EXCEPT the Hero section.
+   Keeps section-specific colours, decorations and layouts.
+   ========================================================= */
+
+/* Section titles: About, Features, SODA, How It Works and CTA */
+.landing-page .section-heading h2,
+.landing-page .features-heading h2,
+.landing-page .soda-section .section-heading h2,
+.landing-page .how-section .section-heading h2,
+.landing-page .landing-cta-content h2 {
+  font-family: 'Poppins', sans-serif !important;
+  font-size: clamp(32px, 3vw, 46px) !important;
+  font-weight: 800 !important;
+  line-height: 1.16 !important;
+  letter-spacing: -1.2px !important;
+}
+
+/* Subtitle treatments: keep each section's existing visual styling */
+.landing-page .features-subtitle,
+.landing-page .soda-section .section-heading h2 span,
+.landing-page .how-section .section-heading h2 span,
+.landing-page .landing-cta-content h2 span {
+  font-family: 'Poppins', sans-serif !important;
+  font-size: clamp(18px, 1.8vw, 25px) !important;
+  font-weight: 700 !important;
+  line-height: 1.35 !important;
+}
+
+/* Introductory text under section titles */
+.landing-page .section-heading > p,
+.landing-page .features-heading > p,
+.landing-page .soda-section .section-heading > p,
+.landing-page .how-section .section-heading > p,
+.landing-page .landing-cta-content > p,
+.landing-page .about-description {
+  font-family: 'Nunito Sans', sans-serif !important;
+  font-size: 18px !important;
+  font-weight: 600 !important;
+  line-height: 1.65 !important;
+}
+
+/* Card and content headings */
+.landing-page .soda-introduction h3,
+.landing-page .soda-usage-content h3,
+.landing-page .soda-card h3,
+.landing-page .step-card h3 {
+  font-family: 'Poppins', sans-serif !important;
+  font-size: 19px !important;
+  font-weight: 700 !important;
+  line-height: 1.35 !important;
+}
+
+/* Card descriptions and supporting copy */
+.landing-page .soda-introduction p,
+.landing-page .soda-usage-content p,
+.landing-page .soda-card p,
+.landing-page .step-card p {
+  font-family: 'Nunito Sans', sans-serif !important;
+  font-size: 15px !important;
+  font-weight: 500 !important;
+  line-height: 1.65 !important;
+}
+
+/* Keep small explanatory notes readable and consistent */
+.landing-page .soda-note,
+.landing-page .soda-example {
+  font-family: 'Nunito Sans', sans-serif !important;
+  font-size: 13px !important;
+  line-height: 1.55 !important;
+}
+
+/* Tablet: retain the same hierarchy with slightly smaller section titles */
+@media (max-width: 900px) {
+  .landing-page .section-heading h2,
+  .landing-page .features-heading h2,
+  .landing-page .soda-section .section-heading h2,
+  .landing-page .how-section .section-heading h2,
+  .landing-page .landing-cta-content h2 {
+    font-size: clamp(32px, 4.2vw, 40px) !important;
+  }
+
+  .landing-page .features-subtitle,
+  .landing-page .soda-section .section-heading h2 span,
+  .landing-page .how-section .section-heading h2 span,
+  .landing-page .landing-cta-content h2 span {
+    font-size: clamp(17px, 2vw, 21px) !important;
+  }
+
+  .landing-page .section-heading > p,
+  .landing-page .features-heading > p,
+  .landing-page .soda-section .section-heading > p,
+  .landing-page .how-section .section-heading > p,
+  .landing-page .landing-cta-content > p,
+  .landing-page .about-description {
+    font-size: 16px !important;
+  }
+}
+
+/* Mobile: one shared scale across all non-Hero sections */
+@media (max-width: 640px) {
+  .landing-page .section-heading h2,
+  .landing-page .features-heading h2,
+  .landing-page .soda-section .section-heading h2,
+  .landing-page .how-section .section-heading h2,
+  .landing-page .landing-cta-content h2 {
+    font-size: 29px !important;
+    line-height: 1.2 !important;
+    letter-spacing: -0.7px !important;
+  }
+
+  .landing-page .features-subtitle,
+  .landing-page .soda-section .section-heading h2 span,
+  .landing-page .how-section .section-heading h2 span,
+  .landing-page .landing-cta-content h2 span {
+    font-size: 17px !important;
+    line-height: 1.35 !important;
+  }
+
+  .landing-page .section-heading > p,
+  .landing-page .features-heading > p,
+  .landing-page .soda-section .section-heading > p,
+  .landing-page .how-section .section-heading > p,
+  .landing-page .landing-cta-content > p,
+  .landing-page .about-description {
+    font-size: 15px !important;
+    line-height: 1.65 !important;
+  }
+
+  .landing-page .soda-introduction h3,
+  .landing-page .soda-usage-content h3,
+  .landing-page .soda-card h3,
+  .landing-page .step-card h3 {
+    font-size: 17px !important;
+  }
+
+  .landing-page .soda-introduction p,
+  .landing-page .soda-usage-content p,
+  .landing-page .soda-card p,
+  .landing-page .step-card p {
+    font-size: 14px !important;
+  }
+
+  .landing-page .soda-note,
+  .landing-page .soda-example {
+    font-size: 12px !important;
+  }
+}
+/* =========================================================
+   voAIce SODA — reference-inspired redesign
+   Append after all existing CSS. SODA section only.
+   ========================================================= */
+.landing-page .soda-section {
+  position: relative !important;
+  isolation: isolate;
+  overflow: hidden !important;
+  padding: clamp(48px, 5vw, 78px) var(--page-gutter) clamp(76px, 8vw, 125px) !important;
+  background: radial-gradient(ellipse at 50% 20%, #fff 0%, #f4ffff 52%, #e7f9fc 100%) !important;
+}
+/* Decorative aqua waves; do not cover the actual content */
+.landing-page .soda-section::before,
+.landing-page .soda-section::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  left: -8%;
+  width: 116%;
+  height: clamp(90px, 12vw, 175px);
+  background: linear-gradient(110deg, rgba(145,235,233,.48), rgba(209,249,252,.75));
+  border-radius: 48% 52% 0 0 / 52% 62% 0 0;
+}
+.landing-page .soda-section::before { top: -105px; transform: rotate(-2deg); opacity: .55; }
+.landing-page .soda-section::after { bottom: -66px; transform: rotate(2deg); }
+.landing-page .soda-section > .section-container {
+  position: relative;
+  z-index: 1;
+  max-width: 1380px !important;
+}
+.landing-page .soda-section .section-heading {
+  max-width: 1000px !important;
+  margin-bottom: clamp(20px, 2.2vw, 34px) !important;
+}
+.landing-page .soda-section .section-heading h2 {
+  color: #07515c !important;
+  font-size: clamp(32px, 3vw, 46px) !important;
+  letter-spacing: -1.2px !important;
+}
+/* Yellow accent strokes around title */
+.landing-page .soda-section .section-heading h2::before,
+.landing-page .soda-section .section-heading h2::after {
+  content: "✦" !important;
+  color: #ffcb20 !important;
+  top: 5px !important;
+  font-size: clamp(23px, 2.5vw, 36px) !important;
+}
+.landing-page .soda-section .section-heading h2 span {
+  margin-top: 12px !important;
+  padding: 8px 28px !important;
+  border-radius: 999px !important;
+  background: linear-gradient(90deg,#dcfaf7,#b8f2ef,#dcfaf7) !important;
+  color: #07515c !important;
+  font-size: clamp(18px, 1.8vw, 25px) !important;
+  box-shadow: 0 3px 8px rgba(0,158,163,.06);
+}
+.landing-page .soda-section .soda-introduction,
+.landing-page .soda-section .soda-introduction-redesigned {
+  width: 100% !important;
+  max-width: 1220px !important;
+  grid-template-columns: minmax(0,.9fr) minmax(0,1.1fr) !important;
+  gap: clamp(25px,4vw,65px) !important;
+  margin-bottom: clamp(24px,2.5vw,40px) !important;
+}
+.landing-page .soda-section .soda-mascot-panel {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+.landing-page .soda-section .soda-mascot-image {
+  max-width: 580px !important;
+  max-height: 460px !important;
+  filter: drop-shadow(0 8px 8px rgba(21,107,116,.07)) !important;
+}
+.landing-page .soda-section .soda-usage-card {
+  align-items: center !important;
+  gap: clamp(18px,2vw,30px) !important;
+  min-height: 225px !important;
+  padding: clamp(22px,3vw,38px) !important;
+  border: 2px solid #c8edf0 !important;
+  border-left-color: #fff !important;
+  border-top-color: #fff !important;
+  border-radius: 36px !important;
+  background: rgba(255,255,255,.82) !important;
+  box-shadow: 0 13px 25px rgba(17,112,126,.12) !important;
+}
+.landing-page .soda-section .soda-usage-icon {
+  flex: 0 0 92px !important;
+  width: 92px !important;
+  height: 92px !important;
+  border-radius: 50% !important;
+  background: linear-gradient(145deg,#7ee4dc,#00a6a9) !important;
+  box-shadow: 0 8px 14px rgba(0,154,157,.12);
+}
+.landing-page .soda-section .soda-usage-icon img {
+  width: 56px !important;
+  height: 56px !important;
+  object-fit: contain !important;
+}
+.landing-page .soda-section .soda-usage-content {
+  border-left: 2px solid #bfe8eb;
+  padding-left: clamp(15px,2vw,28px);
+}
+.landing-page .soda-section .soda-usage-content h3 {
+  font-size: clamp(19px,1.8vw,27px) !important;
+  color: #17224d !important;
+  margin-bottom: 10px !important;
+}
+.landing-page .soda-section .soda-usage-content p {
+  font-size: clamp(15px,1.15vw,18px) !important;
+  line-height: 1.55 !important;
+  color: #263a65 !important;
+}
+.landing-page .soda-section .soda-grid {
+  max-width: 1280px !important;
+  gap: clamp(10px,1vw,18px) !important;
+  margin-bottom: 24px !important;
+}
+.landing-page .soda-section .soda-card {
+  position: relative;
+  min-height: 272px !important;
+  padding: 20px 16px 18px !important;
+  border: 2px solid rgba(255,255,255,.95) !important;
+  border-radius: 32px !important;
+  box-shadow: 0 4px 0 rgba(255,255,255,.75), 0 10px 22px rgba(23,34,77,.045) !important;
+}
+.landing-page .soda-section .soda-letter {
+  flex-basis: 72px !important;
+  width: 72px !important;
+  height: 72px !important;
+  border-radius: 23px !important;
+  font-size: 39px !important;
+  margin-bottom: 12px !important;
+  box-shadow: inset 0 3px 5px rgba(255,255,255,.22), 0 7px 13px rgba(23,34,77,.10) !important;
+}
+.landing-page .soda-section .soda-card h3 {
+  font-size: clamp(17px,1.4vw,23px) !important;
+  font-weight: 800 !important;
+  margin-bottom: 8px !important;
+}
+.landing-page .soda-section .soda-card p {
+  font-size: clamp(13px,1vw,16px) !important;
+  line-height: 1.45 !important;
+  color: #253a64 !important;
+}
+.landing-page .soda-section .soda-example {
+  min-height: 48px !important;
+  padding: 10px 8px !important;
+  border-radius: 999px !important;
+  background: rgba(255,255,255,.85) !important;
+  box-shadow: 0 5px 10px rgba(23,34,77,.08) !important;
+  font-size: clamp(11px,.85vw,13px) !important;
+  font-weight: 800 !important;
+}
+.landing-page .soda-section .soda-s { background: linear-gradient(145deg,#e3fafa,#d6f5f4) !important; }
+.landing-page .soda-section .soda-o { background: linear-gradient(145deg,#fff6e9,#ffefd7) !important; }
+.landing-page .soda-section .soda-d { background: linear-gradient(145deg,#f7f0ff,#ede2fc) !important; }
+.landing-page .soda-section .soda-a { background: linear-gradient(145deg,#effbee,#e1f6e1) !important; }
+.landing-page .soda-section .soda-note {
+  position: relative;
+  max-width: 1040px !important;
+  min-height: 72px !important;
+  display: flex !important;
+  align-items: center !important;
+  padding: 16px 24px 16px 95px !important;
+  border: 2px solid #fff !important;
+  border-radius: 26px !important;
+  background: rgba(225,248,249,.82) !important;
+  box-shadow: 0 5px 14px rgba(18,109,122,.06) !important;
+  color: #23375d !important;
+  font-size: 14px !important;
+  line-height: 1.55 !important;
+}
+.landing-page .soda-section .soda-note::before {
+  content: "i";
+  position: absolute;
+  left: 24px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  width: 43px;
+  height: 43px;
+  border-radius: 50%;
+  background: linear-gradient(140deg,#64ded4,#00a5a7);
+  color: #fff;
+  font: 800 26px/1 'Poppins',sans-serif;
+}
+.landing-page .soda-section .soda-note::after {
+  content: "";
+  position: absolute;
+  left: 80px;
+  top: 18px;
+  bottom: 18px;
+  width: 2px;
+  background: #22b5bb;
+}
+@media (max-width: 900px) {
+  .landing-page .soda-section .soda-introduction,
+  .landing-page .soda-section .soda-introduction-redesigned { gap: 18px !important; }
+  .landing-page .soda-section .soda-usage-card { padding: 20px !important; gap: 14px !important; }
+  .landing-page .soda-section .soda-usage-icon { flex-basis: 58px !important; width: 58px !important; height: 58px !important; }
+  .landing-page .soda-section .soda-usage-icon img { width: 36px !important; height: 36px !important; }
+  .landing-page .soda-section .soda-grid { grid-template-columns: repeat(2,minmax(0,1fr)) !important; max-width: 650px !important; }
+}
+@media (max-width: 640px) {
+  .landing-page .soda-section { padding: 42px 16px 88px !important; }
+  .landing-page .soda-section .section-heading h2 { font-size: 29px !important; }
+  .landing-page .soda-section .section-heading h2::before { left: -26px !important; }
+  .landing-page .soda-section .section-heading h2::after { right: -26px !important; }
+  .landing-page .soda-section .section-heading h2 span { font-size: 17px !important; padding: 8px 15px !important; }
+  .landing-page .soda-section .soda-introduction,
+  .landing-page .soda-section .soda-introduction-redesigned {
+    grid-template-columns: minmax(0,1fr) !important;
+    max-width: 480px !important;
+    gap: 12px !important;
+  }
+  .landing-page .soda-section .soda-mascot-image { max-width: 360px !important; max-height: 320px !important; }
+  .landing-page .soda-section .soda-usage-card { min-height: 0 !important; border-radius: 24px !important; }
+  .landing-page .soda-section .soda-usage-content { padding-left: 13px; }
+  .landing-page .soda-section .soda-usage-content h3 { font-size: 17px !important; }
+  .landing-page .soda-section .soda-usage-content p { font-size: 14px !important; }
+  .landing-page .soda-section .soda-grid { grid-template-columns: repeat(2,minmax(0,1fr)) !important; gap: 12px !important; }
+  .landing-page .soda-section .soda-card { min-height: 230px !important; padding: 16px 10px 13px !important; border-radius: 22px !important; }
+  .landing-page .soda-section .soda-letter { flex-basis: 52px !important; width: 52px !important; height: 52px !important; border-radius: 16px !important; font-size: 28px !important; }
+  .landing-page .soda-section .soda-card h3 { font-size: 16px !important; }
+  .landing-page .soda-section .soda-card p { font-size: 12px !important; }
+  .landing-page .soda-section .soda-example { min-height: 48px !important; font-size: 10px !important; padding: 7px 6px !important; }
+  .landing-page .soda-section .soda-note { padding: 14px 13px 14px 62px !important; font-size: 12px !important; border-radius: 18px !important; }
+  .landing-page .soda-section .soda-note::before { left: 12px; width: 34px; height: 34px; font-size: 21px; }
+  .landing-page .soda-section .soda-note::after { left: 54px; }
+}
+@media (max-width: 380px) {
+  .landing-page .soda-section .soda-grid { grid-template-columns: 1fr !important; max-width: 300px !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .landing-page .soda-section .soda-card { transition: none !important; }
+}
+
+/* =========================================================
+   SODA SECTION — ALIGN ALL CONTENT TO FEATURES SECTION WIDTH
+   Uses the same 1600px content width and page gutters as Features.
+   Keeps existing mascot artwork; this is layout-only.
+   ========================================================= */
+.landing-page .soda-section > .section-container {
+  width: 100% !important;
+  max-width: 1600px !important;
+  margin-left: auto !important;
+  margin-right: auto !important;
+}
+
+.landing-page .soda-section .section-heading {
+  width: 100% !important;
+  max-width: 1600px !important;
+  margin-left: auto !important;
+  margin-right: auto !important;
+}
+
+.landing-page .soda-section .soda-introduction,
+.landing-page .soda-section .soda-introduction-redesigned {
+  width: 100% !important;
+  max-width: 1600px !important;
+  margin-left: auto !important;
+  margin-right: auto !important;
+  box-sizing: border-box !important;
+}
+
+.landing-page .soda-section .soda-grid {
+  width: 100% !important;
+  max-width: 1600px !important;
+  margin-left: auto !important;
+  margin-right: auto !important;
+  box-sizing: border-box !important;
+}
+
+.landing-page .soda-section .soda-note {
+  width: 100% !important;
+  max-width: 1600px !important;
+  margin-left: auto !important;
+  margin-right: auto !important;
+  box-sizing: border-box !important;
+}
+
+/* Tablet: keep the same shared outer alignment while allowing cards to wrap */
+@media (max-width: 900px) {
+  .landing-page .soda-section > .section-container,
+  .landing-page .soda-section .section-heading,
+  .landing-page .soda-section .soda-introduction,
+  .landing-page .soda-section .soda-introduction-redesigned,
+  .landing-page .soda-section .soda-grid,
+  .landing-page .soda-section .soda-note {
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+}
+
+/* Mobile: match Features section's page gutters and avoid horizontal overflow */
+@media (max-width: 640px) {
+  .landing-page .soda-section {
+    padding-left: var(--page-gutter) !important;
+    padding-right: var(--page-gutter) !important;
+  }
+
+  .landing-page .soda-section > .section-container,
+  .landing-page .soda-section .section-heading,
+  .landing-page .soda-section .soda-introduction,
+  .landing-page .soda-section .soda-introduction-redesigned,
+  .landing-page .soda-section .soda-grid,
+  .landing-page .soda-section .soda-note {
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+}
+
+
+/* =========================================================
+   SODA SECTION — CENTER TITLE AND SUBTITLE ONLY
+   No changes to the mascot, cards, description, or other sections.
+   ========================================================= */
+.landing-page .soda-section .section-heading h2 {
+  display: block !important;
+  width: 100% !important;
+  text-align: center !important;
+}
+
+.landing-page .soda-section .section-heading h2 span {
+  display: table !important;
+  margin-left: auto !important;
+  margin-right: auto !important;
+  text-align: center !important;
+}
+
+/* =========================================================
+   HERO TITLE — KEEP THE FULL TITLE ON ONE LINE
+   Only affects the main "voAIce: Speech Buddy" heading.
+   ========================================================= */
+.landing-page .hero-content h1 {
+  white-space: nowrap !important;
+  font-size: clamp(22px, 5vw, 48px) !important;
+  letter-spacing: -1.5px !important;
+}
+
+
+/* =========================================================
+   HERO TITLE — KEEP "voAIce: Speech Buddy" ON ONE LINE
+   Responsive sizing so the heading can fit smaller screens.
+   ========================================================= */
+.landing-page .hero-content h1 {
+  white-space: nowrap !important;
+  width: max-content !important;
+  max-width: none !important;
+  font-size: clamp(20px, 5.5vw, 48px) !important;
+  letter-spacing: -1.5px !important;
+  line-height: 1.1 !important;
+}
+
+.landing-page .hero-content h1 span {
+  white-space: nowrap !important;
+}
+
+@media (max-width: 640px) {
+  .landing-page .hero-content h1 {
+    font-size: clamp(18px, 5.2vw, 32px) !important;
+    letter-spacing: -1px !important;
+  }
+}
+
+
+/* =========================================================
+   HOW IT WORKS — COMPACT HORIZONTAL PROCESS STRIP
+   Matches the slim one-row reference instead of large cards.
+   Other landing-page sections remain unchanged.
+   ========================================================= */
+
+@media (min-width: 901px) {
+  .landing-page .how-section {
+    padding: 22px var(--page-gutter) !important;
+  }
+
+  .landing-page .how-section .section-container {
+    max-width: 1600px !important;
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    gap: 18px !important;
+  }
+
+  .landing-page .how-section .section-heading {
+    flex: 0 0 182px !important;
+    width: 182px !important;
+    max-width: 182px !important;
+    margin: 0 !important;
+    text-align: left !important;
+  }
+
+  .landing-page .how-section .section-heading .section-label,
+  .landing-page .how-section .section-heading h2 span,
+  .landing-page .how-section .section-heading > p {
+    display: none !important;
+  }
+
+  .landing-page .how-section .section-heading h2 {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 100% !important;
+    min-height: 58px !important;
+    margin: 0 !important;
+    padding: 10px 18px !important;
+    border-radius: 999px !important;
+    background: linear-gradient(135deg, #009B7B, #00B99D) !important;
+    color: #FFFFFF !important;
+    font-size: 19px !important;
+    line-height: 1.15 !important;
+    letter-spacing: -0.3px !important;
+    text-align: center !important;
+    white-space: nowrap !important;
+    box-shadow: 0 5px 12px rgba(0, 153, 125, 0.18) !important;
+  }
+
+  .landing-page .steps-grid {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    display: grid !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    align-items: center !important;
+    gap: 14px !important;
+  }
+
+  .landing-page .step-card {
+    min-width: 0 !important;
+    min-height: 0 !important;
+    display: grid !important;
+    grid-template-columns: 58px minmax(0, 1fr) !important;
+    grid-template-rows: auto auto !important;
+    align-items: center !important;
+    column-gap: 11px !important;
+    row-gap: 2px !important;
+    padding: 4px 18px 4px 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    text-align: left !important;
+    transition: none !important;
+  }
+
+  .landing-page .step-card:hover {
+    transform: none !important;
+    box-shadow: none !important;
+  }
+
+  .landing-page .step-icon {
+    grid-column: 1 !important;
+    grid-row: 1 / 3 !important;
+    width: 58px !important;
+    height: 58px !important;
+    margin: 0 !important;
+    border-radius: 50% !important;
+    background: linear-gradient(135deg, #27E3D0, #00B99D) !important;
+    color: #FFFFFF !important;
+    font-size: 27px !important;
+    box-shadow: 0 4px 10px rgba(0, 180, 160, 0.18) !important;
+  }
+
+  .landing-page .step-card:nth-child(2) .step-icon,
+  .landing-page .step-card:nth-child(3) .step-icon,
+  .landing-page .step-card:nth-child(4) .step-icon {
+    background: linear-gradient(135deg, #27E3D0, #00B99D) !important;
+  }
+
+  .landing-page .step-number {
+    grid-column: 2 !important;
+    grid-row: 1 !important;
+    margin: 0 !important;
+    color: #0A234F !important;
+    font-size: 14px !important;
+    font-weight: 800 !important;
+    letter-spacing: 0 !important;
+    text-align: left !important;
+  }
+
+  .landing-page .step-card h3 {
+    grid-column: 2 !important;
+    grid-row: 1 !important;
+    align-self: start !important;
+    margin: 0 0 0 25px !important;
+    color: #0A234F !important;
+    font-size: 14px !important;
+    font-weight: 800 !important;
+    line-height: 1.2 !important;
+    text-align: left !important;
+  }
+
+  .landing-page .step-card p {
+    grid-column: 2 !important;
+    grid-row: 2 !important;
+    margin: 2px 0 0 !important;
+    color: #172B50 !important;
+    font-size: 13px !important;
+    font-weight: 500 !important;
+    line-height: 1.3 !important;
+    text-align: left !important;
+  }
+
+  .landing-page .step-card:not(:last-child)::after {
+    content: "➜" !important;
+    position: absolute !important;
+    right: -8px !important;
+    top: 50% !important;
+    transform: translateY(-50%) !important;
+    color: #00A98F !important;
+    font-size: 21px !important;
+    font-weight: 800 !important;
+  }
+}
+
+/* Tablet and mobile: retain readable stacked steps */
+@media (max-width: 900px) {
+  .landing-page .how-section {
+    padding: 42px 18px !important;
+  }
+
+  .landing-page .how-section .section-container {
+    display: block !important;
+  }
+
+  .landing-page .how-section .section-heading {
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 auto 26px !important;
+    text-align: center !important;
+  }
+
+  .landing-page .how-section .section-heading h2 {
+    white-space: normal !important;
+  }
+
+  .landing-page .step-card {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    text-align: center !important;
+    padding: 22px 16px !important;
+    border: 1px solid #DCEFF1 !important;
+    border-radius: 18px !important;
+    background: #FFFFFF !important;
+    box-shadow: 0 5px 16px rgba(26, 102, 120, 0.06) !important;
+  }
+
+  .landing-page .step-card::after {
+    display: none !important;
+  }
+
+  .landing-page .step-icon {
+    width: 58px !important;
+    height: 58px !important;
+    margin: 0 0 12px !important;
+    border-radius: 50% !important;
+  }
+
+  .landing-page .step-number {
+    margin-bottom: 6px !important;
+  }
+
+  .landing-page .step-card h3 {
+    margin: 0 0 8px !important;
+    text-align: center !important;
+  }
+
+  .landing-page .step-card p {
+    text-align: center !important;
+  }
+}
+
+
+/* =========================================================
+   HOW IT WORKS — UX REFINEMENT
+   Cleaner spacing, readable hierarchy, consistent alignment.
+   ========================================================= */
+@media (min-width: 901px) {
+  .landing-page .how-section {
+    padding: 26px clamp(24px, 4vw, 64px) !important;
+  }
+
+  .landing-page .how-section .section-container {
+    width: 100% !important;
+    max-width: 1640px !important;
+    margin: 0 auto !important;
+    display: grid !important;
+    grid-template-columns: 176px minmax(0, 1fr) !important;
+    align-items: center !important;
+    column-gap: clamp(20px, 2vw, 34px) !important;
+  }
+
+  .landing-page .how-section .section-heading {
+    width: 176px !important;
+    max-width: 176px !important;
+    margin: 0 !important;
+  }
+
+  .landing-page .how-section .section-heading h2 {
+    min-height: 56px !important;
+    padding: 12px 16px !important;
+    font-size: 18px !important;
+    letter-spacing: -0.2px !important;
+    box-shadow: 0 5px 14px rgba(0, 153, 125, 0.16) !important;
+  }
+
+  .landing-page .steps-grid {
+    display: grid !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    gap: clamp(14px, 1.5vw, 26px) !important;
+    align-items: stretch !important;
+  }
+
+  .landing-page .step-card {
+    position: relative !important;
+    min-width: 0 !important;
+    min-height: 88px !important;
+    display: grid !important;
+    grid-template-columns: 54px minmax(0, 1fr) !important;
+    grid-template-rows: auto auto auto !important;
+    align-content: center !important;
+    align-items: center !important;
+    column-gap: 12px !important;
+    row-gap: 3px !important;
+    padding: 8px 18px 8px 0 !important;
+    border: 0 !important;
+    border-radius: 14px !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    text-align: left !important;
+  }
+
+  .landing-page .step-card:hover {
+    transform: translateY(-2px) !important;
+    background: rgba(255, 255, 255, 0.42) !important;
+  }
+
+  .landing-page .step-icon {
+    grid-column: 1 !important;
+    grid-row: 1 / 4 !important;
+    width: 54px !important;
+    height: 54px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    margin: 0 !important;
+    border-radius: 50% !important;
+    background: linear-gradient(145deg, #35E4D2, #00B99D) !important;
+    font-size: 25px !important;
+    box-shadow: 0 5px 12px rgba(0, 177, 155, 0.18) !important;
+  }
+
+  .landing-page .step-number {
+    grid-column: 2 !important;
+    grid-row: 1 !important;
+    margin: 0 !important;
+    color: #00A995 !important;
+    font-size: 10px !important;
+    line-height: 1.1 !important;
+    font-weight: 900 !important;
+    letter-spacing: 1.1px !important;
+    text-align: left !important;
+  }
+
+  .landing-page .step-card h3 {
+    grid-column: 2 !important;
+    grid-row: 2 !important;
+    margin: 0 !important;
+    color: #10234F !important;
+    font-size: clamp(13px, 0.95vw, 15px) !important;
+    line-height: 1.25 !important;
+    font-weight: 800 !important;
+    text-align: left !important;
+  }
+
+  .landing-page .step-card p {
+    grid-column: 2 !important;
+    grid-row: 3 !important;
+    margin: 1px 0 0 !important;
+    color: #425875 !important;
+    font-size: clamp(11px, 0.78vw, 13px) !important;
+    line-height: 1.35 !important;
+    font-weight: 500 !important;
+    text-align: left !important;
+  }
+
+  .landing-page .step-card:not(:last-child)::after {
+    content: "→" !important;
+    position: absolute !important;
+    top: 50% !important;
+    right: -13px !important;
+    transform: translateY(-50%) !important;
+    color: #00A995 !important;
+    font-size: 20px !important;
+    font-weight: 800 !important;
+  }
+}
+
+@media (min-width: 901px) and (max-width: 1200px) {
+  .landing-page .how-section .section-container {
+    grid-template-columns: 150px minmax(0, 1fr) !important;
+    column-gap: 16px !important;
+  }
+
+  .landing-page .how-section .section-heading {
+    width: 150px !important;
+    max-width: 150px !important;
+  }
+
+  .landing-page .how-section .section-heading h2 {
+    font-size: 16px !important;
+    padding-inline: 10px !important;
+  }
+
+  .landing-page .steps-grid {
+    gap: 10px !important;
+  }
+
+  .landing-page .step-card {
+    grid-template-columns: 46px minmax(0, 1fr) !important;
+    column-gap: 8px !important;
+    padding-right: 10px !important;
+  }
+
+  .landing-page .step-icon {
+    width: 46px !important;
+    height: 46px !important;
+    font-size: 22px !important;
+  }
+
+  .landing-page .step-card:not(:last-child)::after {
+    right: -9px !important;
+    font-size: 16px !important;
+  }
+}
+
+
+/* =========================================================
+   HOW IT WORKS — MATCH THE PROVIDED SODA SCREENSHOT
+   Only targets the How It Works strip. Other sections remain unchanged.
+   ========================================================= */
+
+.landing-page .how-section {
+  padding: 18px 24px 22px !important;
+  background: transparent !important;
+}
+
+.landing-page .how-section .section-container {
+  width: 100% !important;
+  max-width: 1000px !important;
+  margin: 0 auto !important;
+  display: grid !important;
+  grid-template-columns: 112px minmax(0, 1fr) !important;
+  align-items: center !important;
+  column-gap: 18px !important;
+}
+
+.landing-page .how-section .section-heading {
+  width: 112px !important;
+  max-width: 112px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  text-align: center !important;
+}
+
+.landing-page .how-section .section-heading .section-label,
+.landing-page .how-section .section-heading h2 span,
+.landing-page .how-section .section-heading > p {
+  display: none !important;
+}
+
+.landing-page .how-section .section-heading h2 {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 100% !important;
+  min-height: 36px !important;
+  margin: 0 !important;
+  padding: 9px 12px !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  background: #00AE91 !important;
+  color: #FFFFFF !important;
+  font-size: 12px !important;
+  font-weight: 800 !important;
+  line-height: 1.15 !important;
+  letter-spacing: 0 !important;
+  white-space: nowrap !important;
+  box-shadow: 0 5px 12px rgba(0, 174, 145, 0.18) !important;
+}
+
+.landing-page .how-section .steps-grid {
+  display: grid !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  align-items: center !important;
+  gap: 12px !important;
+  width: 100% !important;
+  min-width: 0 !important;
+}
+
+.landing-page .how-section .step-card {
+  position: relative !important;
+  display: grid !important;
+  grid-template-columns: 36px minmax(0, 1fr) !important;
+  grid-template-rows: auto auto !important;
+  align-items: center !important;
+  align-content: center !important;
+  column-gap: 8px !important;
+  row-gap: 2px !important;
+  min-width: 0 !important;
+  min-height: 48px !important;
+  margin: 0 !important;
+  padding: 3px 10px 3px 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  text-align: left !important;
+}
+
+.landing-page .how-section .step-card:hover {
+  transform: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.landing-page .how-section .step-icon {
+  grid-column: 1 !important;
+  grid-row: 1 / 3 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 34px !important;
+  height: 34px !important;
+  margin: 0 !important;
+  border-radius: 50% !important;
+  background: linear-gradient(145deg, #45E0D1, #00B99D) !important;
+  font-size: 16px !important;
+  line-height: 1 !important;
+  box-shadow: 0 4px 10px rgba(0, 177, 155, 0.18) !important;
+}
+
+.landing-page .how-section .step-number {
+  grid-column: 2 !important;
+  grid-row: 1 !important;
+  display: block !important;
+  margin: 0 0 1px !important;
+  color: #00A995 !important;
+  font-size: 7px !important;
+  line-height: 1 !important;
+  font-weight: 900 !important;
+  letter-spacing: 0.6px !important;
+  text-align: left !important;
+}
+
+.landing-page .how-section .step-card h3 {
+  grid-column: 2 !important;
+  grid-row: 2 !important;
+  margin: 0 !important;
+  color: #10234F !important;
+  font-size: 9px !important;
+  line-height: 1.2 !important;
+  font-weight: 800 !important;
+  text-align: left !important;
+}
+
+.landing-page .how-section .step-card p {
+  grid-column: 2 !important;
+  grid-row: 3 !important;
+  margin: 2px 0 0 !important;
+  color: #526783 !important;
+  font-size: 7px !important;
+  line-height: 1.25 !important;
+  font-weight: 500 !important;
+  text-align: left !important;
+}
+
+.landing-page .how-section .step-card:not(:last-child)::after {
+  content: "→" !important;
+  position: absolute !important;
+  top: 50% !important;
+  right: -8px !important;
+  transform: translateY(-50%) !important;
+  color: #00B99D !important;
+  font-size: 15px !important;
+  line-height: 1 !important;
+  font-weight: 800 !important;
+}
+
+@media (min-width: 901px) and (max-width: 1100px) {
+  .landing-page .how-section .section-container {
+    max-width: 940px !important;
+    grid-template-columns: 105px minmax(0, 1fr) !important;
+    column-gap: 12px !important;
+  }
+
+  .landing-page .how-section .section-heading {
+    width: 105px !important;
+    max-width: 105px !important;
+  }
+
+  .landing-page .how-section .steps-grid {
+    gap: 8px !important;
+  }
+
+  .landing-page .how-section .step-card {
+    grid-template-columns: 30px minmax(0, 1fr) !important;
+    column-gap: 6px !important;
+  }
+
+  .landing-page .how-section .step-icon {
+    width: 30px !important;
+    height: 30px !important;
+    font-size: 14px !important;
+  }
+
+  .landing-page .how-section .step-card:not(:last-child)::after {
+    right: -7px !important;
+  }
+}
+
+@media (max-width: 900px) {
+  .landing-page .how-section {
+    padding: 24px 18px !important;
+  }
+
+  .landing-page .how-section .section-container {
+    display: block !important;
+    max-width: 680px !important;
+  }
+
+  .landing-page .how-section .section-heading {
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 auto 18px !important;
+  }
+
+  .landing-page .how-section .section-heading h2 {
+    width: auto !important;
+    min-height: 36px !important;
+    display: inline-flex !important;
+    padding: 9px 18px !important;
+  }
+
+  .landing-page .how-section .steps-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 12px !important;
+  }
+
+  .landing-page .how-section .step-card {
+    grid-template-columns: 38px minmax(0, 1fr) !important;
+    min-height: 58px !important;
+    padding: 8px !important;
+    border: 1px solid #DDF1EF !important;
+    border-radius: 13px !important;
+    background: rgba(255, 255, 255, 0.82) !important;
+    box-shadow: 0 4px 12px rgba(26, 102, 120, 0.05) !important;
+  }
+
+  .landing-page .how-section .step-icon {
+    width: 34px !important;
+    height: 34px !important;
+    font-size: 16px !important;
+  }
+
+  .landing-page .how-section .step-card h3 {
+    font-size: 11px !important;
+  }
+
+  .landing-page .how-section .step-card p {
+    font-size: 9px !important;
+  }
+
+  .landing-page .how-section .step-card:not(:last-child)::after {
+    display: none !important;
+  }
+}
+
+@media (max-width: 520px) {
+  .landing-page .how-section .steps-grid {
+    grid-template-columns: 1fr !important;
+    gap: 9px !important;
+  }
+
+  .landing-page .how-section .step-card {
+    min-height: 54px !important;
+  }
+}
+
+
+/* HOW IT WORKS — MATCH THE FULL CONTENT WIDTH OF THE SODA COMPONENTS */
+@media (min-width: 901px) {
+  .landing-page .how-section .section-container {
+    width: 100% !important;
+    max-width: 1500px !important;
+    margin-left: auto !important;
+    margin-right: auto !important;
+    grid-template-columns: 112px minmax(0, 1fr) !important;
+    column-gap: 20px !important;
+  }
+
+  .landing-page .how-section .steps-grid {
+    width: 100% !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    gap: 18px !important;
+  }
+
+  .landing-page .how-section .step-card {
+    width: 100% !important;
+    min-width: 0 !important;
+  }
+}
+
+/* =========================================================
+   HOW IT WORKS — MATCH THE NEW FIGMA REFERENCE
+   Scope: How It Works component only.
+   ========================================================= */
+.landing-page .how-section {
+  width: 100% !important;
+  padding: 0 24px 28px !important;
+  margin: 0 auto !important;
+  background: transparent !important;
+}
+
+.landing-page .how-section .section-container {
+  position: relative !important;
+  display: block !important;
+  width: 100% !important;
+  max-width: 1314px !important;
+  min-height: 190px !important;
+  margin: 38px auto 0 !important;
+  padding: 76px 24px 34px !important;
+  border: 1.5px solid #28D5C5 !important;
+  border-radius: 28px !important;
+  background: rgba(255, 255, 255, 0.82) !important;
+  box-shadow: 0 8px 22px rgba(15, 130, 133, 0.045) !important;
+}
+
+.landing-page .how-section .section-heading {
+  position: absolute !important;
+  top: -27px !important;
+  left: 50% !important;
+  z-index: 2 !important;
+  width: auto !important;
+  max-width: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  transform: translateX(-50%) !important;
+  text-align: center !important;
+}
+
+.landing-page .how-section .section-heading .section-label,
+.landing-page .how-section .section-heading h2 span,
+.landing-page .how-section .section-heading > p {
+  display: none !important;
+}
+
+.landing-page .how-section .section-heading h2 {
+  position: relative !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 186px !important;
+  min-height: 48px !important;
+  margin: 0 !important;
+  padding: 10px 18px !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  background: #00AE91 !important;
+  color: #FFFFFF !important;
+  font-size: 20px !important;
+  line-height: 1.1 !important;
+  font-weight: 900 !important;
+  letter-spacing: -0.5px !important;
+  white-space: nowrap !important;
+  box-shadow: 0 7px 15px rgba(0, 174, 145, 0.2) !important;
+}
+
+.landing-page .how-section .section-heading h2::before,
+.landing-page .how-section .section-heading h2::after {
+  position: absolute !important;
+  top: 50% !important;
+  color: #FFC928 !important;
+  font-size: 27px !important;
+  line-height: 1 !important;
+  font-weight: 900 !important;
+  transform: translateY(-50%) !important;
+}
+.landing-page .how-section .section-heading h2::before {
+  content: "✦" !important;
+  left: -47px !important;
+}
+.landing-page .how-section .section-heading h2::after {
+  content: "✦" !important;
+  right: -47px !important;
+}
+
+.landing-page .how-section .steps-grid {
+  display: grid !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  align-items: center !important;
+  gap: 24px !important;
+  width: 100% !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+.landing-page .how-section .step-card {
+  position: relative !important;
+  display: grid !important;
+  grid-template-columns: 62px minmax(0, 1fr) !important;
+  grid-template-rows: auto auto auto !important;
+  align-items: center !important;
+  align-content: center !important;
+  column-gap: 12px !important;
+  row-gap: 3px !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  min-height: 66px !important;
+  margin: 0 !important;
+  padding: 0 8px 0 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  text-align: left !important;
+}
+.landing-page .how-section .step-card:hover {
+  transform: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.landing-page .how-section .step-icon {
+  grid-column: 1 !important;
+  grid-row: 1 / 4 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 62px !important;
+  height: 62px !important;
+  margin: 0 !important;
+  border-radius: 50% !important;
+  background: linear-gradient(145deg, #40D9C8, #08BCA8) !important;
+  color: #FFFFFF !important;
+  font-size: 27px !important;
+  line-height: 1 !important;
+  box-shadow: 0 7px 14px rgba(0, 178, 161, 0.16) !important;
+}
+
+.landing-page .how-section .step-number {
+  grid-column: 2 !important;
+  grid-row: 1 !important;
+  justify-self: start !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  min-width: 30px !important;
+  height: 20px !important;
+  margin: 0 0 1px !important;
+  padding: 2px 8px !important;
+  border-radius: 999px !important;
+  background: #DDF8F5 !important;
+  color: #008E89 !important;
+  font-size: 11px !important;
+  line-height: 1 !important;
+  font-weight: 900 !important;
+  text-align: center !important;
+}
+
+.landing-page .how-section .step-card h3 {
+  grid-column: 2 !important;
+  grid-row: 2 !important;
+  margin: 0 !important;
+  color: #10234F !important;
+  font-size: 15px !important;
+  line-height: 1.15 !important;
+  font-weight: 900 !important;
+  text-align: left !important;
+  white-space: nowrap !important;
+}
+
+.landing-page .how-section .step-card p {
+  grid-column: 2 !important;
+  grid-row: 3 !important;
+  margin: 2px 0 0 !important;
+  color: #31496D !important;
+  font-size: 12px !important;
+  line-height: 1.35 !important;
+  font-weight: 500 !important;
+  text-align: left !important;
+}
+
+.landing-page .how-section .step-card:not(:last-child)::after {
+  content: "⟶" !important;
+  position: absolute !important;
+  top: 50% !important;
+  right: -20px !important;
+  transform: translateY(-50%) !important;
+  color: #00BDAA !important;
+  font-size: 25px !important;
+  line-height: 1 !important;
+  font-weight: 500 !important;
+}
+
+@media (max-width: 1100px) and (min-width: 761px) {
+  .landing-page .how-section .section-container {
+    padding: 68px 18px 28px !important;
+  }
+  .landing-page .how-section .steps-grid {
+    gap: 14px !important;
+  }
+  .landing-page .how-section .step-card {
+    grid-template-columns: 50px minmax(0, 1fr) !important;
+    column-gap: 9px !important;
+  }
+  .landing-page .how-section .step-icon {
+    width: 50px !important;
+    height: 50px !important;
+    font-size: 23px !important;
+  }
+  .landing-page .how-section .step-card h3 {
+    font-size: 12px !important;
+  }
+  .landing-page .how-section .step-card p {
+    font-size: 10px !important;
+  }
+  .landing-page .how-section .step-card:not(:last-child)::after {
+    right: -13px !important;
+    font-size: 19px !important;
+  }
+}
+
+@media (max-width: 760px) {
+  .landing-page .how-section {
+    padding: 0 16px 24px !important;
+  }
+  .landing-page .how-section .section-container {
+    min-height: 0 !important;
+    margin-top: 34px !important;
+    padding: 62px 16px 22px !important;
+    border-radius: 22px !important;
+  }
+  .landing-page .how-section .section-heading {
+    top: -23px !important;
+  }
+  .landing-page .how-section .section-heading h2 {
+    width: 166px !important;
+    min-height: 44px !important;
+    font-size: 18px !important;
+  }
+  .landing-page .how-section .steps-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 22px 16px !important;
+  }
+  .landing-page .how-section .step-card {
+    grid-template-columns: 48px minmax(0, 1fr) !important;
+    min-height: 56px !important;
+    column-gap: 9px !important;
+  }
+  .landing-page .how-section .step-icon {
+    width: 48px !important;
+    height: 48px !important;
+    font-size: 21px !important;
+  }
+  .landing-page .how-section .step-card h3 {
+    font-size: 12px !important;
+    white-space: normal !important;
+  }
+  .landing-page .how-section .step-card p {
+    font-size: 10px !important;
+  }
+  .landing-page .how-section .step-card:not(:last-child)::after {
+    display: none !important;
+  }
+}
+
+@media (max-width: 480px) {
+  .landing-page .how-section .steps-grid {
+    grid-template-columns: 1fr !important;
+    gap: 16px !important;
+  }
+  .landing-page .how-section .step-card {
+    grid-template-columns: 52px minmax(0, 1fr) !important;
+  }
+  .landing-page .how-section .step-icon {
+    width: 50px !important;
+    height: 50px !important;
+  }
+}
+
+
+/* =========================================================
+   HOW IT WORKS — COMPACT HEIGHT + MATCH SODA CONTENT WIDTH
+   Uses the same 1180px max-width as .soda-section > .section-container.
+   Only affects the How It Works component.
+   ========================================================= */
+.landing-page .how-section {
+  width: 100% !important;
+  padding: 0 var(--page-gutter) 22px !important;
+  margin: 0 auto !important;
+}
+
+.landing-page .how-section .section-container {
+  width: 100% !important;
+  max-width: 1180px !important;
+  min-height: 0 !important;
+  margin: 28px auto 0 !important;
+  padding: 58px 22px 22px !important;
+}
+
+.landing-page .how-section .steps-grid {
+  gap: 18px !important;
+}
+
+.landing-page .how-section .step-card {
+  min-height: 58px !important;
+  grid-template-columns: 56px minmax(0, 1fr) !important;
+  column-gap: 10px !important;
+}
+
+.landing-page .how-section .step-icon {
+  width: 56px !important;
+  height: 56px !important;
+  font-size: 24px !important;
+}
+
+.landing-page .how-section .step-card:not(:last-child)::after {
+  right: -16px !important;
+  font-size: 22px !important;
+}
+
+@media (max-width: 1100px) and (min-width: 761px) {
+  .landing-page .how-section .section-container {
+    padding: 56px 18px 20px !important;
+  }
+}
+
+@media (max-width: 760px) {
+  .landing-page .how-section .section-container {
+    padding: 58px 16px 20px !important;
+  }
+}
+
+
+/* =========================================================
+   FINAL CTA CARD — ALIGN WITH THE SODA SECTION CONTENT WIDTH
+   Matches .soda-section content width and centered page margins.
+   ========================================================= */
+.landing-page .landing-cta-container {
+  width: 100% !important;
+  max-width: 1600px !important;
+  margin-left: auto !important;
+  margin-right: auto !important;
+  box-sizing: border-box !important;
+}
+
+@media (max-width: 900px) {
+  .landing-page .landing-cta-container {
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+}
+
+
+/* =========================================================
+   VOAICE CTA REDESIGN — NO MASCOT
+   Centered, welcoming call-to-action.
+   Width aligns with the SODA section (1600px max).
+   ========================================================= */
+
+.landing-page .landing-cta {
+  position: relative !important;
+  padding: clamp(34px, 5vw, 68px) var(--page-gutter) !important;
+  overflow: hidden !important;
+  background: linear-gradient(180deg, #EAF8F7 0%, #F5FBFA 100%) !important;
+}
+
+.landing-page .landing-cta-container {
+  position: relative !important;
+  isolation: isolate !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 100% !important;
+  max-width: 1600px !important;
+  min-height: 300px !important;
+  margin: 0 auto !important;
+  padding: clamp(38px, 5vw, 64px) clamp(22px, 5vw, 72px) !important;
+  overflow: hidden !important;
+  box-sizing: border-box !important;
+  border: 1px solid rgba(17, 169, 164, 0.16) !important;
+  border-radius: 30px !important;
+  background:
+    radial-gradient(circle at 8% 12%, rgba(255,255,255,.78) 0 2px, transparent 3px),
+    radial-gradient(circle at 92% 82%, rgba(255,255,255,.72) 0 3px, transparent 4px),
+    linear-gradient(115deg, #E1F6F2 0%, #EAF6FA 100%) !important;
+  box-shadow: 0 18px 45px rgba(28, 105, 112, 0.07) !important;
+}
+
+/* Subtle decorative shapes instead of the mascot illustration */
+.landing-page .landing-cta-container::before,
+.landing-page .landing-cta-container::after {
+  content: "" !important;
+  position: absolute !important;
+  z-index: -1 !important;
+  pointer-events: none !important;
+  border-radius: 50% !important;
+}
+
+.landing-page .landing-cta-container::before {
+  width: 260px !important;
+  height: 260px !important;
+  top: -145px !important;
+  right: 7% !important;
+  border: 1px solid rgba(0, 174, 164, 0.14) !important;
+  box-shadow:
+    0 0 0 22px rgba(255,255,255,.15),
+    0 0 0 48px rgba(0,174,164,.035) !important;
+}
+
+.landing-page .landing-cta-container::after {
+  width: 180px !important;
+  height: 180px !important;
+  bottom: -115px !important;
+  left: 5% !important;
+  background: rgba(255,255,255,.28) !important;
+}
+
+.landing-page .landing-cta-content {
+  position: relative !important;
+  z-index: 1 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  width: 100% !important;
+  max-width: 760px !important;
+  margin: 0 auto !important;
+  text-align: center !important;
+}
+
+.landing-page .landing-cta-eyebrow {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  margin: 0 0 16px !important;
+  padding: 8px 14px !important;
+  border: 1px solid rgba(0, 169, 160, .16) !important;
+  border-radius: 999px !important;
+  color: #009E98 !important;
+  background: rgba(255,255,255,.58) !important;
+  font-size: 10px !important;
+  font-weight: 800 !important;
+  line-height: 1.2 !important;
+  letter-spacing: 1.5px !important;
+}
+
+.landing-page .landing-cta-content h2 {
+  max-width: 720px !important;
+  margin: 0 0 16px !important;
+  color: #172653 !important;
+  font-family: 'Poppins', sans-serif !important;
+  font-size: clamp(34px, 4.2vw, 56px) !important;
+  font-weight: 850 !important;
+  line-height: 1.12 !important;
+  letter-spacing: -1.8px !important;
+  text-align: center !important;
+}
+
+.landing-page .landing-cta-content h2 span {
+  color: #00A9A1 !important;
+}
+
+.landing-page .landing-cta-content > p {
+  max-width: 620px !important;
+  margin: 0 auto !important;
+  color: #4F6682 !important;
+  font-size: clamp(14px, 1.2vw, 16px) !important;
+  font-weight: 400 !important;
+  line-height: 1.75 !important;
+  text-align: center !important;
+}
+
+.landing-page .landing-cta-button {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 18px !important;
+  min-width: 164px !important;
+  min-height: 48px !important;
+  margin: 26px 0 0 !important;
+  padding: 13px 25px !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  color: #FFFFFF !important;
+  background: linear-gradient(135deg, #FF762B 0%, #F45B1B 100%) !important;
+  font-size: 13px !important;
+  font-weight: 800 !important;
+  text-decoration: none !important;
+  box-shadow: 0 8px 18px rgba(244, 91, 27, .20) !important;
+  transition: transform .22s ease, box-shadow .22s ease, filter .22s ease !important;
+}
+
+.landing-page .landing-cta-button:hover {
+  transform: translateY(-3px) !important;
+  filter: brightness(1.03) !important;
+  box-shadow: 0 12px 24px rgba(244, 91, 27, .25) !important;
+}
+
+.landing-page .landing-cta-button span {
+  font-size: 19px !important;
+  line-height: 1 !important;
+}
+
+.landing-page .landing-cta-note {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 9px !important;
+  margin: 18px 0 0 !important;
+  color: #647B91 !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  text-align: center !important;
+}
+
+.landing-page .landing-cta-dot {
+  flex: 0 0 7px !important;
+  width: 7px !important;
+  height: 7px !important;
+  border-radius: 50% !important;
+  background: #13B8A8 !important;
+}
+
+/* Remove the mascot, circle and speech bubble completely */
+.landing-page .landing-cta-visual {
+  display: none !important;
+}
+
+/* Tablet */
+@media (max-width: 900px) {
+  .landing-page .landing-cta {
+    padding: 38px 20px !important;
+  }
+
+  .landing-page .landing-cta-container {
+    max-width: 100% !important;
+    min-height: 270px !important;
+    padding: 42px 28px !important;
+    border-radius: 24px !important;
+  }
+
+  .landing-page .landing-cta-content {
+    max-width: 680px !important;
+  }
+
+  .landing-page .landing-cta-content h2 {
+    font-size: clamp(32px, 5vw, 44px) !important;
+    letter-spacing: -1.2px !important;
+  }
+}
+
+/* Mobile */
+@media (max-width: 600px) {
+  .landing-page .landing-cta {
+    padding: 28px 16px !important;
+  }
+
+  .landing-page .landing-cta-container {
+    min-height: 0 !important;
+    padding: 36px 20px 32px !important;
+    border-radius: 20px !important;
+  }
+
+  .landing-page .landing-cta-eyebrow {
+    margin-bottom: 14px !important;
+    padding: 7px 11px !important;
+    font-size: 8px !important;
+    letter-spacing: 1.1px !important;
+  }
+
+  .landing-page .landing-cta-content h2 {
+    margin-bottom: 13px !important;
+    font-size: clamp(29px, 8vw, 38px) !important;
+    line-height: 1.16 !important;
+    letter-spacing: -1px !important;
+  }
+
+  .landing-page .landing-cta-content > p {
+    font-size: 13px !important;
+    line-height: 1.65 !important;
+  }
+
+  .landing-page .landing-cta-button {
+    width: auto !important;
+    min-width: 155px !important;
+    min-height: 46px !important;
+    margin-top: 22px !important;
+  }
+
+  .landing-page .landing-cta-note {
+    margin-top: 15px !important;
+    font-size: 10px !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing-page .landing-cta-button {
+    transition: none !important;
+  }
+}
+
+
+/* =========================================================
+   CTA — RESTORE THE OFFICIAL VOAICE CAT MASCOT
+   Uses the existing .landing-cta-visual markup in the JSX.
+   ========================================================= */
+.landing-page .landing-cta-container {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1.2fr) minmax(280px, 0.8fr) !important;
+  align-items: center !important;
+  justify-content: stretch !important;
+  gap: clamp(24px, 4vw, 64px) !important;
+  min-height: 330px !important;
+  padding: clamp(34px, 4vw, 58px) clamp(28px, 4.5vw, 72px) !important;
+}
+
+.landing-page .landing-cta-content {
+  align-items: flex-start !important;
+  max-width: 700px !important;
+  margin: 0 !important;
+  text-align: left !important;
+}
+
+.landing-page .landing-cta-eyebrow {
+  justify-content: flex-start !important;
+  margin-bottom: 16px !important;
+}
+
+.landing-page .landing-cta-content h2 {
+  max-width: 700px !important;
+  text-align: left !important;
+}
+
+.landing-page .landing-cta-content > p {
+  max-width: 570px !important;
+  margin: 0 !important;
+  text-align: left !important;
+}
+
+.landing-page .landing-cta-note {
+  justify-content: flex-start !important;
+  text-align: left !important;
+}
+
+.landing-page .landing-cta-visual {
+  position: relative !important;
+  display: flex !important;
+  flex: none !important;
+  align-items: center !important;
+  justify-content: center !important;
+  justify-self: center !important;
+  width: min(100%, 360px) !important;
+  height: 290px !important;
+  min-width: 0 !important;
+}
+
+.landing-page .landing-cta-circle {
+  position: absolute !important;
+  width: 250px !important;
+  height: 250px !important;
+  border-radius: 50% !important;
+  background: rgba(255,255,255,.72) !important;
+  box-shadow: 0 0 0 16px rgba(255,255,255,.18) !important;
+}
+
+.landing-page .landing-cta-mascot {
+  position: relative !important;
+  z-index: 2 !important;
+  display: block !important;
+  width: min(100%, 320px) !important;
+  height: 290px !important;
+  object-fit: contain !important;
+  object-position: center bottom !important;
+  filter: drop-shadow(0 12px 15px rgba(30,80,90,.12)) !important;
+}
+
+.landing-page .landing-cta-floating-card {
+  position: absolute !important;
+  right: -4px !important;
+  bottom: 12px !important;
+  z-index: 3 !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+  padding: 11px 14px !important;
+  border: 1px solid #E1EEEE !important;
+  border-radius: 14px !important;
+  background: #FFFFFF !important;
+  box-shadow: 0 8px 20px rgba(25,70,85,.10) !important;
+}
+
+/* Remove the old decorative circles; the mascot circle is retained. */
+.landing-page .landing-cta-container::before,
+.landing-page .landing-cta-container::after {
+  opacity: .45 !important;
+}
+
+@media (max-width: 900px) {
+  .landing-page .landing-cta-container {
+    grid-template-columns: minmax(0, 1fr) minmax(210px, .75fr) !important;
+    gap: 18px !important;
+    min-height: 290px !important;
+    padding: 34px 28px !important;
+  }
+  .landing-page .landing-cta-visual {
+    width: 100% !important;
+    height: 240px !important;
+  }
+  .landing-page .landing-cta-mascot {
+    width: 100% !important;
+    height: 240px !important;
+  }
+  .landing-page .landing-cta-circle {
+    width: 195px !important;
+    height: 195px !important;
+  }
+  .landing-page .landing-cta-floating-card {
+    right: -4px !important;
+    bottom: 4px !important;
+    padding: 8px 10px !important;
+  }
+}
+
+@media (max-width: 600px) {
+  .landing-page .landing-cta-container {
+    grid-template-columns: 1fr !important;
+    gap: 12px !important;
+    min-height: 0 !important;
+    padding: 30px 22px 22px !important;
+  }
+  .landing-page .landing-cta-content {
+    align-items: center !important;
+    text-align: center !important;
+  }
+  .landing-page .landing-cta-eyebrow {
+    justify-content: center !important;
+    text-align: center !important;
+  }
+  .landing-page .landing-cta-content h2,
+  .landing-page .landing-cta-content > p {
+    text-align: center !important;
+  }
+  .landing-page .landing-cta-note {
+    justify-content: center !important;
+  }
+  .landing-page .landing-cta-visual {
+    width: min(100%, 260px) !important;
+    height: 210px !important;
+    margin: 0 auto !important;
+  }
+  .landing-page .landing-cta-mascot {
+    height: 210px !important;
+  }
+  .landing-page .landing-cta-circle {
+    width: 175px !important;
+    height: 175px !important;
+  }
+  .landing-page .landing-cta-floating-card {
+    right: -8px !important;
+    bottom: 0 !important;
+    transform: scale(.88) !important;
+    transform-origin: bottom right !important;
+  }
+}
+
+
+/* =========================================================
+   FOOTER — ALIGN CONTENT WITH THE SODA SECTION
+   Keep the dark footer background full width.
+   ========================================================= */
+.landing-page .landing-footer-container,
+.landing-page .landing-footer-bottom {
+  width: 100% !important;
+  max-width: 1600px !important;
+  margin-left: auto !important;
+  margin-right: auto !important;
+  box-sizing: border-box !important;
+}
+
+/* Add a clean white backing behind the voAIce logo */
+.landing-page .landing-footer-logo {
+  display: block !important;
+  width: 165px !important;
+  max-height: 75px !important;
+  padding: 8px 12px !important;
+  box-sizing: border-box !important;
+  border-radius: 10px !important;
+  background: #FFFFFF !important;
+  object-fit: contain !important;
+  object-position: center !important;
+}
+
+/* Keep the same responsive page gutters on smaller screens */
+@media (max-width: 900px) {
+  .landing-page .landing-footer-container,
+  .landing-page .landing-footer-bottom {
+    max-width: 100% !important;
+  }
+}
+
+
+/* =========================================================
+   PAGE SPACING — REDUCE VERTICAL GAPS BETWEEN SECTIONS
+   Keeps each section's content/layout intact; trims outer
+   top and bottom padding for a more connected page flow.
+   ========================================================= */
+@media (min-width: 901px) {
+  .landing-page .features-section,
+  .landing-page .about-section,
+  .landing-page .benefits-section,
+  .landing-page .soda-section,
+  .landing-page .how-section,
+  .landing-page .landing-cta {
+    padding-top: clamp(28px, 3vw, 46px) !important;
+    padding-bottom: clamp(28px, 3vw, 46px) !important;
+  }
+}
+
+@media (max-width: 900px) {
+  .landing-page .features-section,
+  .landing-page .about-section,
+  .landing-page .benefits-section,
+  .landing-page .soda-section,
+  .landing-page .how-section,
+  .landing-page .landing-cta {
+    padding-top: 32px !important;
+    padding-bottom: 32px !important;
+  }
+}
+
+@media (max-width: 640px) {
+  .landing-page .features-section,
+  .landing-page .about-section,
+  .landing-page .benefits-section,
+  .landing-page .soda-section,
+  .landing-page .how-section,
+  .landing-page .landing-cta {
+    padding-top: 24px !important;
+    padding-bottom: 24px !important;
+  }
+}
+
+
+/* =========================================================
+   TYPOGRAPHY — IMPROVE PARAGRAPH READABILITY
+   Slightly increase body copy without changing headings,
+   labels, badges, buttons, or small decorative captions.
+   ========================================================= */
+
+/* Hero and general section descriptions */
+.landing-page .hero-content > p {
+  font-size: 18px !important;
+  line-height: 1.75 !important;
+}
+
+.landing-page .section-heading p,
+.landing-page .about-description {
+  font-size: 17px !important;
+  line-height: 1.8 !important;
+}
+
+.landing-page .features-heading p {
+  font-size: clamp(18px, 1.25vw, 21px) !important;
+  line-height: 1.7 !important;
+}
+
+/* SODA introduction and explanation cards */
+.landing-page .soda-introduction p {
+  font-size: 16px !important;
+  line-height: 1.75 !important;
+}
+
+.landing-page .soda-card p {
+  font-size: 15px !important;
+  line-height: 1.65 !important;
+}
+
+/* How It Works step descriptions */
+.landing-page .how-section .step-card p {
+  font-size: 10px !important;
+  line-height: 1.4 !important;
+}
+
+/* Bottom CTA description */
+.landing-page .landing-cta-content > p {
+  font-size: 16px !important;
+  line-height: 1.75 !important;
+}
+
+/* Footer descriptive copy */
+.landing-page .landing-footer-container p {
+  font-size: 14px !important;
+  line-height: 1.7 !important;
+}
+
+/* Tablet */
+@media (max-width: 900px) {
+  .landing-page .hero-content > p,
+  .landing-page .section-heading p,
+  .landing-page .about-description,
+  .landing-page .soda-introduction p,
+  .landing-page .soda-card p,
+  .landing-page .landing-cta-content > p {
+    font-size: 16px !important;
+  }
+
+  .landing-page .how-section .step-card p {
+    font-size: 11px !important;
+  }
+}
+
+/* Mobile */
+@media (max-width: 600px) {
+  .landing-page .hero-content > p,
+  .landing-page .section-heading p,
+  .landing-page .about-description,
+  .landing-page .features-heading p,
+  .landing-page .soda-introduction p,
+  .landing-page .soda-card p,
+  .landing-page .landing-cta-content > p {
+    font-size: 15px !important;
+    line-height: 1.7 !important;
+  }
+
+  .landing-page .how-section .step-card p {
+    font-size: 12px !important;
+  }
+
+  .landing-page .landing-footer-container p {
+    font-size: 13px !important;
+  }
+}
+
+
+/* =========================================================
+   BRAND LOGO — INCREASE VOAICE SPEECH BUDDY WORDMARK SIZE
+   Applies to navbar and footer logo images only.
+   ========================================================= */
+.landing-page .navbar-logo-image {
+  width: 190px !important;
+  max-height: 56px !important;
+}
+
+.landing-page .landing-footer-logo {
+  width: 190px !important;
+  max-height: 84px !important;
+  padding: 9px 14px !important;
+}
+
+/* Keep the logo comfortable on smaller screens */
+@media (max-width: 640px) {
+  .landing-page .navbar-logo-image {
+    width: 160px !important;
+    max-height: 48px !important;
+  }
+
+  .landing-page .landing-footer-logo {
+    width: 170px !important;
+    max-height: 76px !important;
+  }
+}
+
+/* =========================================================
+   SODA SECTION — CLEAN, CONSISTENT BACKGROUND
+   Remove the large decorative waves that create abrupt
+   horizontal colour bands at the top and bottom of the section.
+   Keep all SODA content, cards, mascot and typography unchanged.
+   ========================================================= */
+.landing-page .soda-section {
+  background: linear-gradient(
+    180deg,
+    #f1fcfb 0%,
+    #f8ffff 48%,
+    #effbfa 100%
+  ) !important;
+  overflow: hidden !important;
+}
+
+.landing-page .soda-section::before,
+.landing-page .soda-section::after {
+  display: none !important;
+  content: none !important;
+}
+
+
+/* =========================================================
+   SODA — ENLARGE THE "WHAT IS SODA?" MASCOT GRAPHIC
+   Desktop/tablet: give the mascot more visual presence.
+   Mobile: retain a controlled size to avoid crowding.
+   ========================================================= */
+@media (min-width: 901px) {
+  .landing-page .soda-section .soda-mascot-panel {
+    width: 100% !important;
+    transform: scale(1.08) !important;
+    transform-origin: center center !important;
+  }
+
+  .landing-page .soda-section .soda-mascot-image {
+    width: 100% !important;
+    max-width: 650px !important;
+    max-height: 510px !important;
+  }
+}
+
+@media (min-width: 601px) and (max-width: 900px) {
+  .landing-page .soda-section .soda-mascot-image {
+    width: 100% !important;
+    max-width: 500px !important;
+    max-height: 400px !important;
+  }
+}
+
+@media (max-width: 600px) {
+  .landing-page .soda-section .soda-mascot-panel {
+    transform: none !important;
+  }
+
+  .landing-page .soda-section .soda-mascot-image {
+    max-width: 360px !important;
+    max-height: 320px !important;
+  }
+}
+
+
+/* =========================================================
+   SODA INTRO — ALIGN MASCOT GRAPHIC BOTTOM WITH USAGE CARD
+   Both columns share the same row height; the mascot artwork
+   sits flush with the bottom edge of the adjacent white card.
+   ========================================================= */
+@media (min-width: 901px) {
+  .landing-page .soda-section .soda-introduction,
+  .landing-page .soda-section .soda-introduction-redesigned {
+    align-items: stretch !important;
+  }
+
+  .landing-page .soda-section .soda-mascot-panel {
+    align-self: stretch !important;
+    height: 100% !important;
+    display: flex !important;
+    align-items: flex-end !important;
+    justify-content: center !important;
+    margin-bottom: 0 !important;
+    transform: none !important;
+  }
+
+  .landing-page .soda-section .soda-mascot-image {
+    display: block !important;
+    width: 100% !important;
+    max-width: 650px !important;
+    height: auto !important;
+    max-height: 225px !important;
+    object-fit: contain !important;
+    object-position: center bottom !important;
+    margin: 0 !important;
+  }
+
+  .landing-page .soda-section .soda-usage-card {
+    align-self: stretch !important;
+    height: 100% !important;
+    box-sizing: border-box !important;
+  }
+}
+
+@media (max-width: 900px) {
+  .landing-page .soda-section .soda-mascot-panel {
+    margin-bottom: 0 !important;
+    transform: none !important;
+  }
+
+  .landing-page .soda-section .soda-mascot-image {
+    object-fit: contain !important;
+    object-position: center bottom !important;
+  }
+}

@@ -4,16 +4,16 @@ import Navbar from "../components/landing-page/navbar";
 import "../styles/landing-page.css";
 
 import heroBackground1 from "../assets/landing-page/hero-bg.png";
-import heroBackground from "../assets/landing-page/hero-background.png";
 import voaiceLogo from "../assets/voaice-logo.png";
 import sodaWaveIcon from "../assets/landing-page/soda-wave-icon.png";
+import sodaMascotImage from "../assets/landing-page/SODA.png";
 import tapSpeakImage from "../assets/landing-page/tap-speak.png";
 import readAloudImage from "../assets/landing-page/read-aloud-studio.png";
 import personalisedIcon from "../assets/landing-page/personalised-learning.png";
 import speechIcon from "../assets/landing-page/speech-recognition.png";
 import progressIcon from "../assets/landing-page/progress-monitoring.png";
 import sodaIcon from "../assets/landing-page/soda-analysis.png";
-import catMascot from "../assets/mascot/cat-mascot1.png";
+import catMascot from "../assets/reading-book.png";
 
 function LandingPage() {
   return (
@@ -71,7 +71,7 @@ function LandingPage() {
                 Login to voAIce
               </Link>
 
-              <Link to="/register" className="secondary-button">
+              <Link to="/login" className="secondary-button">
                 Register as a Parent
               </Link>
             </div>
@@ -183,29 +183,36 @@ function LandingPage() {
           <div className="section-heading centered-heading">
             <h2>
               Understanding SODA
-              <span>A Guide to Speech Sound Patterns</span>
+              <span>The Speech Analysis Framework</span>
             </h2>
           </div>
 
           {/* SODA INTRODUCTION */}
-          <div className="soda-introduction">
+          <div className="soda-introduction soda-introduction-redesigned">
 
-            <div>
-              <h3>What is SODA?</h3>
-              <p>
-                A framework that categorises speech sound errors
-                into four types.
-              </p>
+            {/* Mascot + What is SODA? explanation */}
+            <div className="soda-mascot-panel">
+              <img
+                src={sodaMascotImage}
+                alt="Cute voAIce cat mascot introducing the SODA speech analysis framework"
+                className="soda-mascot-image"
+              />
             </div>
 
-            <div>
-              <h3>How voAIce Uses SODA</h3>
-              <p>
-                voAIce uses the SODA framework to analyse children's
-                speech, identify possible pronunciation error patterns
-                and generate understandable analysis results to help
-                monitor their progress.
-              </p>
+            {/* How voAIce Uses SODA */}
+            <div className="soda-usage-card">
+              <div className="soda-usage-icon" aria-hidden="true">
+                <img src={sodaWaveIcon} alt="" />
+              </div>
+              <div className="soda-usage-content">
+                <h3>How voAIce Uses SODA</h3>
+                <p>
+                  voAIce uses the SODA framework to analyse children's
+                  speech, identify possible pronunciation error patterns
+                  and generate understandable analysis results to help
+                  monitor their progress.
+                </p>
+              </div>
             </div>
 
           </div>
@@ -260,11 +267,8 @@ function LandingPage() {
             speech-language assessment or provide a clinical diagnosis.
           </div>
 
-        </div>
-      </section>
-
       {/* HOW IT WORKS SECTION */}
-      <section className="how-section section-padding">
+      <section className="how-section section-padding" id="how-it-works">
         <div className="section-container">
 
           <div className="section-heading centered-heading">
@@ -317,6 +321,9 @@ function LandingPage() {
         </div>
       </section>
 
+        </div>
+      </section>
+
       {/* =========================
           CTA SECTION
       ========================= */}
@@ -338,10 +345,10 @@ function LandingPage() {
               build confidence and grow through fun interactive activities.
             </p>
 
-            <a href="/login" className="landing-cta-button">
+            <Link to="/login" className="landing-cta-button">
               Get Started
               <span aria-hidden="true">→</span>
-            </a>
+            </Link>
 
             <div className="landing-cta-note">
               <span className="landing-cta-dot"></span>
@@ -408,7 +415,7 @@ function LandingPage() {
           <div className="landing-footer-column">
             <h3>Get Started</h3>
             <a href="/login">Login</a>
-            <a href="/register">Parent Registration</a>
+            <Link to="/login">Parent Registration</Link>
           </div>
         </div>
 
