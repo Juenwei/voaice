@@ -1,16 +1,14 @@
-/**
- * @license
- * SPDX-License-Identifier: Apache-2.0
- */
-
 /* ========================================================================= */
 /* FASTAPI REQUEST & RESPONSE SCHEMAS (/games/start & /resume & PATCH)   */
 /* ========================================================================= */
+
+import type { GeneratedGameContent } from "../services/activityApi";
 
 export interface GameStartRequest {
   ref_game_id: number;
   child_id: number;
   ref_category: number;
+  generated_content: GeneratedGameContent[];
 }
 
 export interface SodaErrorDetail {
@@ -105,6 +103,16 @@ export interface GameCompletionResponse {
   avg_tried_attempt : number;
   created_at: string | null; // ISO 8601 timestamp
   updated_at: string | null; // ISO 8601 timestamp
+}
+
+/**
+ * Reference game template and default questions (`GET /api/ref-games/{game_id}`).
+ */
+export interface RefGameResponse {
+  id: number;
+  name: string;
+  description: string | null;
+  questions: any;
 }
 
 /* ========================================================================= */

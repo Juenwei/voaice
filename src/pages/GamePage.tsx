@@ -14,6 +14,7 @@ import {
   type PatchableGameContentStatus,
   type WordEvaluationInput
 } from '../types/GameModels';
+import type { GeneratedGameContent } from '../services/activityApi';
 import {
   completeGameContentLevel,
   resumeGame,
@@ -71,6 +72,7 @@ interface InGameLocationState {
   ref_game_id?: number;
   child_id?: number;
   ref_category?: number;
+  generated_content?: GeneratedGameContent[];
   initialSessionResponse?: GameStartResponse;
 }
 
@@ -231,7 +233,8 @@ export default function InGame() {
       payload: {
         ref_game_id: refGameId,
         child_id: childId,
-        ref_category: refCategory
+        ref_category: refCategory,
+        generated_content: stateObj.generated_content ?? []
       }
     };
   }, [location.state, searchParams, childUser.id]);

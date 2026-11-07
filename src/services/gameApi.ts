@@ -20,6 +20,7 @@ import {
   type GameStartRequest,
   type GameStartResponse,
   type GameCompletionResponse,
+  type RefGameResponse,
   type PatchableGameContentStatus,
   type SodaErrorDetail,
   type WordEvaluationInput
@@ -29,6 +30,7 @@ export type {
   GameStartRequest,
   GameStartResponse,
   GameCompletionResponse,
+  RefGameResponse,
   GameProgress,
   GameContentData,
   GameContentResponse,
@@ -389,5 +391,31 @@ export async function createGameCompletion(gameId: number): Promise<GameCompleti
     const fallbackMessage =
       error instanceof Error ? error.message : 'Failed to create game completion record.';
     throw new GameCompletionError(fallbackMessage);
+  }
+}
+
+/**
+ * Calls `GET /ref-games/{game_id}` on the FastAPI backend to retrieve template details and questions.
+ * Handles 404 Not Found explicitly.
+ */
+export async function getRefGameById(gameId: number): Promise<RefGameResponse> {
+  const endpoint = `/ref-games/${encodeURIComponent(gameId)}`;
+  console.log(`Sending RefGame Request (id: ${gameId})`);
+  try {
+    const response = await apiClient.get<RefGameResponse>(endpoint, {
+      validateStatus: (status) => status >= 200 && status < 300
+    });
+
+    console.log(`Loaded RefGame, id: ${response.data.id}, name: ${response.data.name}`);
+    return response.data;
+  } catch (error: unknown) {
+    if (axios.isAxiosError(error) && error.response?.status === 404) {
+      logServerException(`GET ${endpoint}`, error);
+      throw new Error(`RefGame with id=${gameId} not found.`);
+    }
+
+    logServerException(`GET ${endpoint}`, error);
+    const message = extractFastApiErrorMessage(error);
+    throw new Error(message);
   }
 }
