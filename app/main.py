@@ -26,6 +26,7 @@ from app.components.games import (
     GameController,
     GameContentPatchingController,
     GameCompletionController,
+    TEST_G2PController
 )
 
 
@@ -63,7 +64,7 @@ app.include_router(GameController.router)
 app.include_router(GameCompletionController.router)
 app.include_router(GameContentPatchingController.router)
 app.include_router(GameProgressController.router)
-
+app.include_router(TEST_G2PController.router) #TODO : Temp for testingt the phonem is in database
 
 # CHILD ROUTER
 app.include_router(ChildController.router, prefix="/api/v1")
@@ -72,7 +73,6 @@ app.include_router(ChildController.router)
 
 # TTS ROUTER
 app.include_router(tts_router)
-
 
 # ROOT ENDPOINT
 @app.get("/")

@@ -1,5 +1,8 @@
 # from enum import StrEnum
-from pydantic import BaseModel, Field
+import json
+from typing import Any
+from pydantic import BaseModel, Field, field_validator
+from app.schemas.games.QuestionParserSchema import ExtractedLevelItem
 from app.schemas.games.SodaJsonSchema import SodaErrorDetail
 from app.components.games.enums.GameStatus import GameContentStatus
 from typing import Literal
@@ -9,6 +12,21 @@ class GameStartRequest(BaseModel):
     ref_game_id : int = Field(..., description="ID of the use game template for this game session")
     child_id : int = Field(..., description="ID of the owner creating this game session")
     ref_category : int = Field(..., description="ID of the category of game mode will be used for this game session")
+    generated_content: list[ExtractedLevelItem] = Field(
+        ...,
+        min_length=1,
+        description="Generated game content levels including sentence, media URLs, words, and phonemes",
+    )
+
+    @field_validator("generated_content", mode="before")
+    @classmethod
+    def parse_generated_content(cls, v: Any) -> Any:
+        if isinstance(v, str):
+            try:
+                return json.loads(v)
+            except Exception as e:
+                raise ValueError(f"Invalid JSON string for generated_content: {e}")
+        return v
 
 # Request for Modified the table 'contents_word' (PATCH) (child)
 class WordEvaluationInput(BaseModel):

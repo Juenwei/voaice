@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session, joinedload
 from app.database import get_db
 from app.schemas.games.GameResponse import GameStartResponse, GameContentResponse, GameProgressResponse, GameListOverviewResponse
 from app.schemas.games.GameRequest import GameStartRequest
-from app.schemas.games.QuestionParserSchema import RefQuestionPayload, ExtractedWordItem
+from app.schemas.games.QuestionParserSchema import ExtractedWordItem
 
 from app.models.RefGameModel import RefGame
 from app.models.RefCategoryModel import RefCategory
@@ -40,7 +40,7 @@ def start_new_game_full(
     db: DbSessionDep,
 ) -> GameStartResponse:
     """
-    Creates a new game from the master `ref_game` template (`game` -> `game_progresses`
+    Creates a new game from `payload.generated_content` (`game` -> `game_progresses`
     -> `game_contents` -> `contents_word` -> `contentword_phoneme`) and returns
     `game_content_ids` (ordered: incomplete first, then skipped, excluding completed)
     so the frontend can immediately launch the first and subsequent levels.
@@ -52,8 +52,8 @@ def start_new_game_full(
             detail=f"ref_game id={payload.ref_game_id} not found",
         )
 
-    extracted_data = RefQuestionPayload.model_validate(ref_game.questions)
-    category_id = payload.ref_category or extracted_data.ref_category_id
+    # Use payload.ref_category and payload.generated_content (ref_game.questions is no longer accessed)
+    category_id = payload.ref_category
     phoneme_lookup = get_phoneme_lookup_map(db)
 
     # 1. Create `game`
@@ -75,7 +75,7 @@ def start_new_game_full(
     db.flush()
 
     # 3. Create `game_contents`, `contents_word`, and `contentword_phoneme`
-    for level_item in extracted_data.levels:
+    for level_item in payload.generated_content:
         new_content = GameContent(
             game_progress_id=new_progress.id,
             status=GameContentStatus.INCOMPLETE.value,
@@ -253,8 +253,12 @@ def create_words_and_phonemes_for_content(
         for p_item in word_item.phonemes:
             resolved_phoneme_id = p_item.phoneme_id
             if resolved_phoneme_id is None:
-                key = (p_item.phoneme_value or "", p_item.phoneme_position or 0)
+                val = p_item.phoneme_value or ""
+                pos = p_item.phoneme_position if p_item.phoneme_position is not None else 0
+                key = (val, pos)
                 resolved_phoneme_id = phoneme_lookup.get(key)
+                if resolved_phoneme_id is None and "ː" in val:
+                    resolved_phoneme_id = phoneme_lookup.get((val.replace("ː", ""), pos))
 
             if resolved_phoneme_id is None:
                 raise HTTPException(
