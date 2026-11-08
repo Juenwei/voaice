@@ -13,7 +13,7 @@ import personalisedIcon from "../assets/landing-page/personalised-learning.png";
 import speechIcon from "../assets/landing-page/speech-recognition.png";
 import progressIcon from "../assets/landing-page/progress-monitoring.png";
 import sodaIcon from "../assets/landing-page/soda-analysis.png";
-import catMascot from "../assets/reading-book.png";
+import catMascot from "../assets/mascot/mother-cat.png";
 
 function LandingPage() {
   return (
