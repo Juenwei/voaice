@@ -260,13 +260,6 @@ function LandingPage() {
 
           </div>
 
-          {/* SODA NOTE */}
-          <div className="soda-note">
-            Note: SODA analysis is AI-assisted and intended to support
-            practice monitoring. It does not replace professional
-            speech-language assessment or provide a clinical diagnosis.
-          </div>
-
       {/* HOW IT WORKS SECTION */}
       <section className="how-section section-padding" id="how-it-works">
         <div className="section-container">
@@ -278,48 +271,62 @@ function LandingPage() {
 
             <h2>
               How It Works
-              <span> Four Simple Steps</span>
+              <span> Five Simple Steps</span>
             </h2>
           </div>
 
           <div className="steps-grid">
 
-            <div className="step-card">
-              <div className="step-icon">🎙️</div>
-              <span className="step-number">01</span>
-              <h3>Capture Speech</h3>
-              <p>Record the child's spoken response.</p>
-            </div>
-
+            {/* STEP 01: AI plays the target pronunciation */}
             <div className="step-card">
               <div className="step-icon">🔊</div>
-              <span className="step-number">02</span>
-              <h3>Speech Recognition</h3>
-              <p>AI processes the recorded speech.</p>
+              <span className="step-number">01</span>
+              <h3>AI Voice Prompt</h3>
+              <p>AI says the target word for the child to listen.</p>
             </div>
 
+            {/* STEP 02: Child repeats the word and is recorded */}
+            <div className="step-card">
+              <div className="step-icon">🎙️</div>
+              <span className="step-number">02</span>
+              <h3>Capture Speech</h3>
+              <p>The child repeats the word while voAIce records.</p>
+            </div>
+
+            {/* STEP 03: Recorded speech is converted into text */}
+            <div className="step-card">
+              <div className="step-icon">🗣️</div>
+              <span className="step-number">03</span>
+              <h3>Speech Recognition</h3>
+              <p>AI converts the recorded response into text.</p>
+            </div>
+
+            {/* STEP 04: SODA checks possible sound error patterns */}
             <div className="step-card">
               <div className="step-icon">🔎</div>
-              <span className="step-number">03</span>
+              <span className="step-number">04</span>
               <h3>SODA Analysis</h3>
-              <p>
-                Identify possible SODA error patterns (S, O, D, A).
-              </p>
+              <p>Identifies possible SODA error patterns (S, O, D, A).</p>
             </div>
 
+            {/* STEP 05: Results are available for review */}
             <div className="step-card">
               <div className="step-icon">📋</div>
-              <div className="step-number">04</div>
+              <span className="step-number">05</span>
               <h3>Performance Report</h3>
-              <p>
-                Generate analysis results for parents and therapists
-                to review.
-              </p>
+              <p>Generates results for parents and therapists to review.</p>
             </div>
 
           </div>
         </div>
       </section>
+
+          {/* SODA NOTE - placed below How It Works */}
+          <div className="soda-note">
+            Note: SODA analysis is AI-assisted and intended to support
+            practice monitoring. It does not replace professional
+            speech-language assessment or provide a clinical diagnosis.
+          </div>
 
         </div>
       </section>

@@ -6432,3 +6432,583 @@
     font-size: 9px !important;
   }
 }
+
+/* =========================================================
+   SODA V5 — ENLARGE THE MASCOT GRAPHIC
+   This final override comes after the laptop rules so the
+   old 175px / 225px max-height limits no longer shrink it.
+   ========================================================= */
+@media (min-width: 1281px) {
+  .landing-page .soda-section .soda-mascot-panel {
+    width: 100% !important;
+    align-self: stretch !important;
+    transform: none !important;
+  }
+
+  .landing-page .soda-section .soda-mascot-image {
+    width: 100% !important;
+    max-width: 720px !important;
+    max-height: 300px !important;
+    height: auto !important;
+    object-fit: contain !important;
+    object-position: center bottom !important;
+  }
+}
+
+@media (min-width: 901px) and (max-width: 1280px) {
+  .landing-page .soda-section .soda-mascot-panel {
+    width: 100% !important;
+    align-self: stretch !important;
+    transform: none !important;
+  }
+
+  .landing-page .soda-section .soda-mascot-image {
+    width: 100% !important;
+    max-width: 620px !important;
+    max-height: 260px !important;
+    height: auto !important;
+    object-fit: contain !important;
+    object-position: center bottom !important;
+  }
+}
+
+@media (min-width: 601px) and (max-width: 900px) {
+  .landing-page .soda-section .soda-mascot-image {
+    width: 100% !important;
+    max-width: 540px !important;
+    max-height: 400px !important;
+  }
+}
+
+@media (max-width: 600px) {
+  .landing-page .soda-section .soda-mascot-image {
+    width: 100% !important;
+    max-width: 390px !important;
+    max-height: 340px !important;
+  }
+}
+
+/* =========================================================
+   SODA V6 — MAKE THE "HOW VOAICE USES SODA" CARD WIDER
+   AND MORE COMPACT (DESKTOP ONLY). Keep mobile layout intact.
+   ========================================================= */
+@media (min-width: 901px) {
+  .landing-page .soda-section .soda-introduction,
+  .landing-page .soda-section .soda-introduction-redesigned {
+    grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.18fr) !important;
+    column-gap: clamp(22px, 2.5vw, 40px) !important;
+    align-items: center !important;
+  }
+
+  .landing-page .soda-section .soda-usage-card {
+    width: 100% !important;
+    min-height: 0 !important;
+    height: auto !important;
+    padding: 24px clamp(26px, 2.4vw, 36px) !important;
+    gap: clamp(18px, 2vw, 28px) !important;
+    align-items: center !important;
+    box-sizing: border-box !important;
+  }
+
+  .landing-page .soda-section .soda-usage-content {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+  }
+
+  .landing-page .soda-section .soda-usage-content p {
+    line-height: 1.45 !important;
+  }
+}
+
+@media (max-width: 900px) {
+  .landing-page .soda-section .soda-introduction,
+  .landing-page .soda-section .soda-introduction-redesigned {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  .landing-page .soda-section .soda-usage-card {
+    min-height: 0 !important;
+    height: auto !important;
+  }
+}
+
+/* =========================================================
+   SODA + HOW IT WORKS — LAYOUT UPDATE
+   - Keep the SODA explanation note below the How It Works box
+     (JSX order updated in LandingPage).
+   - Compact the How It Works outer box vertically.
+   - Preserve the requested 0.77 : 1.23 SODA column ratio.
+   ========================================================= */
+
+/* Requested SODA columns: mascot 0.77 / explanation 1.23 */
+@media (min-width: 901px) {
+  .landing-page .soda-section .soda-introduction,
+  .landing-page .soda-section .soda-introduction-redesigned {
+    grid-template-columns: minmax(0, 0.77fr) minmax(0, 1.23fr) !important;
+  }
+}
+
+/* Reduce excess vertical space in the How It Works frame */
+.landing-page .how-section {
+  padding-top: 0 !important;
+  padding-bottom: 14px !important;
+  margin-top: 0 !important;
+}
+
+.landing-page .how-section .section-container {
+  min-height: 0 !important;
+  height: auto !important;
+  margin-top: 24px !important;
+  padding: 44px 22px 18px !important;
+  box-sizing: border-box !important;
+}
+
+.landing-page .how-section .section-heading {
+  margin-bottom: 20px !important;
+}
+
+.landing-page .how-section .steps-grid {
+  align-items: center !important;
+  gap: 14px !important;
+}
+
+.landing-page .how-section .step-card {
+  min-height: 62px !important;
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+}
+
+/* The note now follows the How It Works section */
+.landing-page .soda-section .soda-note {
+  margin: 18px auto 0 !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+}
+
+/* Keep the compact layout comfortable on smaller screens */
+@media (max-width: 900px) {
+  .landing-page .how-section .section-container {
+    margin-top: 24px !important;
+    padding: 48px 18px 20px !important;
+  }
+
+  .landing-page .how-section .section-heading {
+    margin-bottom: 22px !important;
+  }
+
+  .landing-page .soda-section .soda-note {
+    margin-top: 16px !important;
+  }
+}
+
+@media (max-width: 760px) {
+  .landing-page .how-section .section-container {
+    padding: 46px 14px 18px !important;
+  }
+}
+
+/* =========================================================
+   HOW IT WORKS — FINAL COMPACT BOX HEIGHT
+   Reduces excess top/bottom whitespace while keeping the
+   step icons and text readable.
+   ========================================================= */
+
+.landing-page .how-section .section-container {
+  min-height: 0 !important;
+  height: auto !important;
+  padding: 30px 22px 12px !important;
+  box-sizing: border-box !important;
+}
+
+.landing-page .how-section .section-heading {
+  margin-bottom: 10px !important;
+}
+
+.landing-page .how-section .steps-grid {
+  align-items: center !important;
+  gap: 12px !important;
+}
+
+.landing-page .how-section .step-card {
+  min-height: 56px !important;
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+}
+
+@media (max-width: 900px) {
+  .landing-page .how-section .section-container {
+    padding: 34px 18px 14px !important;
+  }
+}
+
+@media (max-width: 760px) {
+  .landing-page .how-section .section-container {
+    padding: 32px 14px 14px !important;
+  }
+}
+
+/* =========================================================
+   HOW IT WORKS — FIVE-STEP VOICE PRACTICE FLOW
+   ========================================================= */
+@media (min-width: 901px) {
+  .landing-page .how-section .section-container {
+    max-width: 1600px !important;
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    gap: 16px !important;
+  }
+
+  .landing-page .how-section .section-heading {
+    flex: 0 0 170px !important;
+    width: 170px !important;
+    max-width: 170px !important;
+  }
+
+  .landing-page .how-section .steps-grid {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    display: grid !important;
+    grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+    align-items: center !important;
+  }
+
+  .landing-page .how-section .step-card {
+    min-width: 0 !important;
+    grid-template-columns: 48px minmax(0, 1fr) !important;
+    column-gap: 8px !important;
+    padding-right: 8px !important;
+  }
+
+  .landing-page .how-section .step-icon {
+    width: 48px !important;
+    height: 48px !important;
+    font-size: 23px !important;
+  }
+
+  .landing-page .how-section .step-card h3 {
+    font-size: clamp(11px, 0.82vw, 14px) !important;
+    line-height: 1.2 !important;
+    white-space: normal !important;
+  }
+
+  .landing-page .how-section .step-card p {
+    font-size: clamp(9px, 0.7vw, 11px) !important;
+    line-height: 1.3 !important;
+  }
+
+  .landing-page .how-section .step-card:not(:last-child)::after {
+    right: -7px !important;
+    font-size: 16px !important;
+  }
+
+  .landing-page .how-section .step-card:nth-child(1) .step-icon,
+  .landing-page .how-section .step-card:nth-child(2) .step-icon,
+  .landing-page .how-section .step-card:nth-child(3) .step-icon,
+  .landing-page .how-section .step-card:nth-child(4) .step-icon,
+  .landing-page .how-section .step-card:nth-child(5) .step-icon {
+    background: linear-gradient(135deg, #27E3D0, #00B99D) !important;
+  }
+}
+
+/* Tablet: use two columns to keep each step readable. */
+@media (min-width: 601px) and (max-width: 900px) {
+  .landing-page .how-section .section-container {
+    display: block !important;
+    height: auto !important;
+    padding: 46px 18px 20px !important;
+  }
+
+  .landing-page .how-section .section-heading {
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 auto 20px !important;
+    text-align: center !important;
+  }
+
+  .landing-page .how-section .steps-grid {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 18px !important;
+  }
+
+  .landing-page .how-section .step-card {
+    min-height: 64px !important;
+    padding: 4px 8px !important;
+  }
+
+  .landing-page .how-section .step-card:last-child {
+    grid-column: 1 / -1 !important;
+  }
+}
+
+/* Mobile: stack all five steps vertically. */
+@media (max-width: 600px) {
+  .landing-page .how-section .section-container {
+    display: block !important;
+    height: auto !important;
+    padding: 42px 14px 18px !important;
+  }
+
+  .landing-page .how-section .section-heading {
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 auto 18px !important;
+    text-align: center !important;
+  }
+
+  .landing-page .how-section .steps-grid {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 14px !important;
+  }
+
+  .landing-page .how-section .step-card {
+    min-height: 58px !important;
+    padding: 4px 8px !important;
+  }
+
+  .landing-page .how-section .step-card:not(:last-child)::after {
+    display: none !important;
+  }
+}
+
+
+/* =========================================================
+   HOW IT WORKS — MATCH SODA CONTENT WIDTH
+   Make the How It Works frame as wide as the SODA cards above.
+   ========================================================= */
+@media (min-width: 901px) {
+  .landing-page .how-section .section-container {
+    width: 100% !important;
+    max-width: 1326px !important;
+    margin-left: auto !important;
+    margin-right: auto !important;
+  }
+}
+
+
+/* =========================================================
+   FINAL WIDTH FIX — HOW IT WORKS = SODA + NOTE
+   Desktop: use the same 1326px content width as the SODA area.
+   Tablet/mobile: return to the available viewport width.
+   ========================================================= */
+@media (min-width: 901px) {
+  .landing-page .how-section {
+    width: 100% !important;
+    padding-left: var(--page-gutter) !important;
+    padding-right: var(--page-gutter) !important;
+    overflow: visible !important;
+  }
+
+  .landing-page .how-section .section-container {
+    display: block !important;
+    width: min(1326px, calc(100vw - 2 * var(--page-gutter))) !important;
+    max-width: 1326px !important;
+    margin-left: auto !important;
+    margin-right: auto !important;
+    box-sizing: border-box !important;
+  }
+}
+
+@media (max-width: 900px) {
+  .landing-page .how-section .section-container {
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+}
+
+
+/* =========================================================
+   DEFINITIVE ALIGNMENT FIX
+   The How It Works outer frame must match the SODA cards
+   and the Note width. Keep the five-step horizontal layout.
+   ========================================================= */
+@media (min-width: 901px) {
+  .landing-page .how-section {
+    width: 100% !important;
+    padding-left: var(--page-gutter) !important;
+    padding-right: var(--page-gutter) !important;
+    box-sizing: border-box !important;
+  }
+
+  .landing-page .how-section .section-container {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    gap: 16px !important;
+
+    /* Same fixed content width as the SODA cards and Note */
+    width: min(1326px, 100%) !important;
+    max-width: 1326px !important;
+    margin-left: auto !important;
+    margin-right: auto !important;
+
+    box-sizing: border-box !important;
+  }
+
+  .landing-page .how-section .section-heading {
+    flex: 0 0 170px !important;
+    width: 170px !important;
+    max-width: 170px !important;
+    margin-bottom: 0 !important;
+  }
+
+  .landing-page .how-section .steps-grid {
+    flex: 1 1 0 !important;
+    width: auto !important;
+    min-width: 0 !important;
+    display: grid !important;
+    grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+  }
+}
+
+
+/* =========================================================
+   SHARED BOX WIDTH — SODA, HOW IT WORKS & NOTE
+   Align all three outer components to one centered width.
+   This overrides older max-width rules without changing
+   the existing card/step layout.
+   ========================================================= */
+@media (min-width: 901px) {
+  .landing-page .soda-section .section-container,
+  .landing-page .how-section .section-container {
+    width: min(1326px, calc(100vw - 2 * var(--page-gutter))) !important;
+    max-width: 1326px !important;
+    margin-left: auto !important;
+    margin-right: auto !important;
+    box-sizing: border-box !important;
+  }
+
+  .landing-page .soda-section .soda-grid,
+  .landing-page .soda-section .soda-note,
+  .landing-page .soda-section .soda-introduction,
+  .landing-page .soda-section .soda-introduction-redesigned {
+    width: 100% !important;
+    max-width: 100% !important;
+    margin-left: auto !important;
+    margin-right: auto !important;
+    box-sizing: border-box !important;
+  }
+
+  .landing-page .how-section {
+    padding-left: var(--page-gutter) !important;
+    padding-right: var(--page-gutter) !important;
+    box-sizing: border-box !important;
+  }
+}
+
+@media (max-width: 900px) {
+  .landing-page .soda-section .section-container,
+  .landing-page .how-section .section-container,
+  .landing-page .soda-section .soda-grid,
+  .landing-page .soda-section .soda-note {
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+}
+
+
+/* =========================================================
+   HOW IT WORKS — CENTER THE WHOLE COMPONENT
+   Center the title badge above the five steps and make the
+   outer frame share the same centered width as the SODA
+   cards and the Note below it.
+   ========================================================= */
+@media (min-width: 901px) {
+  .landing-page .how-section {
+    width: 100% !important;
+    padding-left: var(--page-gutter) !important;
+    padding-right: var(--page-gutter) !important;
+    box-sizing: border-box !important;
+  }
+
+  .landing-page .how-section .section-container {
+    position: relative !important;
+    display: block !important;
+    width: min(1490px, calc(100vw - 2 * var(--page-gutter))) !important;
+    max-width: 1490px !important;
+    margin-left: auto !important;
+    margin-right: auto !important;
+    padding: 46px 22px 18px !important;
+    box-sizing: border-box !important;
+  }
+
+  /* Center the green How It Works title badge */
+  .landing-page .how-section .section-heading {
+    position: absolute !important;
+    top: -20px !important;
+    left: 50% !important;
+    transform: translateX(-50%) !important;
+    z-index: 5 !important;
+    width: max-content !important;
+    max-width: calc(100% - 32px) !important;
+    margin: 0 !important;
+    text-align: center !important;
+  }
+
+  .landing-page .how-section .steps-grid {
+    display: grid !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    margin: 0 auto !important;
+    grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+    gap: 12px !important;
+    align-items: center !important;
+    box-sizing: border-box !important;
+  }
+}
+
+
+/* =========================================================
+   FINAL OVERRIDE — MATCH THE SODA / NOTE OUTER EDGES
+   SODA's section-container is 1250px max-width. Use that
+   exact same width for the How It Works frame.
+   ========================================================= */
+@media (min-width: 901px) {
+  .landing-page .how-section {
+    width: 100% !important;
+    padding-left: var(--page-gutter) !important;
+    padding-right: var(--page-gutter) !important;
+    box-sizing: border-box !important;
+  }
+
+  .landing-page .how-section .section-container {
+    position: relative !important;
+    display: block !important;
+    width: 100% !important;
+    max-width: 1250px !important;
+    margin-left: auto !important;
+    margin-right: auto !important;
+    padding: 46px 22px 18px !important;
+    box-sizing: border-box !important;
+  }
+
+  .landing-page .how-section .section-heading {
+    position: absolute !important;
+    top: -20px !important;
+    left: 50% !important;
+    right: auto !important;
+    transform: translateX(-50%) !important;
+    width: max-content !important;
+    max-width: calc(100% - 32px) !important;
+    margin: 0 !important;
+    text-align: center !important;
+  }
+
+  .landing-page .how-section .steps-grid {
+    display: grid !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    margin: 0 auto !important;
+    grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+    gap: 12px !important;
+    align-items: center !important;
+    box-sizing: border-box !important;
+  }
+}
