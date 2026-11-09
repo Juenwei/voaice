@@ -27,3 +27,6 @@ pyyaml
 
 # Speech / Phonetics (if using G2P conversion)
 espyak
+
+# Cloud Storage
+boto3

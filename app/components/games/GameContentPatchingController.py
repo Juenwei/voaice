@@ -7,7 +7,6 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session 
 
 from app.database import get_db
-from app.schemas.games.SodaJsonSchema import SodaErrorDetail
 from app.schemas.games.GameRequest import GameContentPatchRequest, GameContentBatchPatchRequest, WordEvaluationInput
 from app.schemas.games.GameResponse import GameContentResponse
 from app.models.games.GameContentModel import GameContent, ContentsWord

@@ -1,0 +1,150 @@
+from typing import Annotated, Any
+from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi.responses import Response
+from pydantic import AliasChoices, BaseModel, ConfigDict, Field, field_validator
+from sqlalchemy.orm import Session
+
+from app.database import get_db
+from app.services.TextToSpeechService import (
+    TTSMode,
+    TTSSpeed,
+    _coerce_mode,
+    _coerce_speed,
+    create_speech,
+    generate_and_store_game_audio,
+)
+
+router = APIRouter(tags=["Text To Speech (TTS & S3 Audio)"])
+DbSessionDep = Annotated[Session, Depends(get_db)]
+
+
+# =========================================================
+# REQUEST & RESPONSE SCHEMAS
+# =========================================================
+
+class TTSRequest(BaseModel):
+    word: str
+    mode: TTSMode = TTSMode.NORMAL
+    speed: TTSSpeed = TTSSpeed.NORMAL
+
+    @field_validator("mode", mode="before")
+    @classmethod
+    def validate_mode(cls, value: Any) -> TTSMode:
+        return _coerce_mode(value)
+
+    @field_validator("speed", mode="before")
+    @classmethod
+    def validate_speed(cls, value: Any) -> TTSSpeed:
+        return _coerce_speed(value)
+
+
+class TTSBatchGenerateRequest(BaseModel):
+    game_id: int = Field(
+        ...,
+        gt=0,
+        description="Game ID in table 'game' to load vetted content from DB, generate audio in S3, and update columns",
+    )
+    speed: TTSSpeed = Field(
+        default=TTSSpeed.NORMAL,
+        description="Speech speed: 'slow' or 'normal'",
+    )
+
+    @field_validator("speed", mode="before")
+    @classmethod
+    def validate_speed(cls, value: Any) -> TTSSpeed:
+        return _coerce_speed(value)
+
+
+class TTSWordAudioResponse(BaseModel):
+    word_id: int | None = None
+    word: str
+    syllables: list[str]
+    audio_url: str
+    syllable_audio_url: list[str]
+
+
+class TTSContentAudioResponse(BaseModel):
+    game_content_id: int | None = None
+    status: str | None = None
+    sentence: str | None = None
+    sentence_audio_url: str | None = None
+    audio_url: str | None = Field(default=None, validation_alias=AliasChoices("audio_url", "sentence_audio_url"))
+    words: list[TTSWordAudioResponse] = []
+    model_config = ConfigDict(populate_by_name=True)
+
+
+class TTSBatchAudioResponse(BaseModel):
+    game_id: int | None = None
+    contents: list[TTSContentAudioResponse]
+
+
+# =========================================================
+# ENDPOINTS
+# =========================================================
+
+@router.post(
+    "/api/v1/tts/generate",
+    response_model=TTSBatchAudioResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Generate 3-tier TTS audio for game levels/words by game_id, upload to AWS S3, and update DB",
+)
+def generate_batch_tts_to_s3(
+    payload: TTSBatchGenerateRequest,
+    db: DbSessionDep,
+) -> TTSBatchAudioResponse:
+    """
+    Loads all verified `game_contents` and `contents_word` for the given `game_id` directly from the database,
+    generates any missing audio (Sentence, Word Normal, Word Syllables) via Gemini TTS, uploads to AWS S3,
+    updates PostgreSQL columns, and returns the complete audio manifest.
+    """
+    try:
+        result = generate_and_store_game_audio(
+            game_id=payload.game_id,
+            db=db,
+            speed=payload.speed,
+        )
+        return TTSBatchAudioResponse.model_validate(result)
+
+    except ValueError as error:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=str(error),
+        )
+    except Exception as error:
+        print("TTS S3 Generation Error:", error)
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Unable to generate and store speech in S3: {error}",
+        )
+
+
+@router.post(
+    "/api/v1/tts/testing",
+    summary="TESTING Feature : Generate raw WAV audio stream for a single word",
+)
+def generate_tts(request: TTSRequest):
+    try:
+        audio_bytes, syllables = create_speech(
+            word=request.word,
+            mode=request.mode,
+            speed=request.speed,
+        )
+
+        return Response(
+            content=audio_bytes,
+            media_type="audio/wav",
+            headers={"X-Syllables": "-".join(syllables)},
+        )
+
+    except ValueError as error:
+        raise HTTPException(
+            status_code=400,
+            detail=str(error),
+        )
+
+    except Exception as error:
+        print("TTS error:", error)
+        raise HTTPException(
+            status_code=500,
+            detail="Unable to generate speech.",
+        )
