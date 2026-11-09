@@ -7012,3 +7012,600 @@
     box-sizing: border-box !important;
   }
 }
+
+
+/* =========================================================
+   voAIce UI/UX STANDARDIZATION
+   Shared typography, spacing, card sizing and visual rhythm.
+   Keeps the existing content, colours and section structure.
+   ========================================================= */
+
+.landing-page {
+  --ui-content-width: 1250px;
+  --ui-section-space: clamp(44px, 5vw, 68px);
+  --ui-card-radius: 24px;
+  --ui-panel-radius: 26px;
+  --ui-card-border: 1px solid rgba(18, 63, 85, 0.08);
+  --ui-card-shadow: 0 8px 22px rgba(25, 75, 90, 0.07);
+
+  --ui-heading-xl: clamp(32px, 3vw, 42px);
+  --ui-heading-lg: clamp(21px, 1.8vw, 25px);
+  --ui-heading-md: 18px;
+  --ui-body: 16px;
+  --ui-body-small: 14px;
+  --ui-caption: 12px;
+}
+
+/* One heading system for every main section */
+.landing-page .section-heading h2,
+.landing-page .features-heading h2,
+.landing-page .landing-cta-content h2 {
+  font-family: 'Poppins', sans-serif !important;
+  font-size: var(--ui-heading-xl) !important;
+  font-weight: 800 !important;
+  line-height: 1.2 !important;
+  letter-spacing: -0.7px !important;
+}
+
+/* Section subtitles share one scale */
+.landing-page .features-subtitle,
+.landing-page .soda-section .section-heading h2 span,
+.landing-page .how-section .section-heading h2 span {
+  font-family: 'Poppins', sans-serif !important;
+  font-size: var(--ui-heading-lg) !important;
+  font-weight: 700 !important;
+  line-height: 1.35 !important;
+}
+
+/* Introductory paragraphs: consistent width and readability */
+.landing-page .features-heading > p,
+.landing-page .section-heading > p,
+.landing-page .about-description,
+.landing-page .landing-cta-content > p {
+  font-family: 'Nunito Sans', sans-serif !important;
+  font-size: var(--ui-body) !important;
+  font-weight: 500 !important;
+  line-height: 1.7 !important;
+}
+
+/* Shared card title size */
+.landing-page .soda-introduction h3,
+.landing-page .soda-usage-content h3,
+.landing-page .soda-card h3,
+.landing-page .step-card h3,
+.landing-page .benefit-item h3 {
+  font-family: 'Poppins', sans-serif !important;
+  font-size: var(--ui-heading-md) !important;
+  font-weight: 700 !important;
+  line-height: 1.35 !important;
+}
+
+/* Shared card description size */
+.landing-page .soda-introduction p,
+.landing-page .soda-usage-content p,
+.landing-page .soda-card p,
+.landing-page .step-card p,
+.landing-page .benefit-item p {
+  font-family: 'Nunito Sans', sans-serif !important;
+  font-size: var(--ui-body-small) !important;
+  font-weight: 500 !important;
+  line-height: 1.6 !important;
+}
+
+/* Small labels and examples */
+.landing-page .soda-example,
+.landing-page .soda-note,
+.landing-page .step-number,
+.landing-page .landing-cta-note,
+.landing-page .landing-footer-bottom p {
+  font-family: 'Nunito Sans', sans-serif !important;
+  font-size: var(--ui-caption) !important;
+  line-height: 1.55 !important;
+}
+
+/* Standardize card corners, borders and shadows */
+.landing-page .features-image-card,
+.landing-page .benefits-container,
+.landing-page .soda-introduction > div,
+.landing-page .soda-card,
+.landing-page .step-card,
+.landing-page .landing-cta-container {
+  border-radius: var(--ui-card-radius) !important;
+  border: var(--ui-card-border);
+  box-shadow: var(--ui-card-shadow);
+}
+
+/* SODA and How It Works use the same centered content width */
+@media (min-width: 901px) {
+  .landing-page .soda-section .section-container,
+  .landing-page .how-section .section-container {
+    width: min(var(--ui-content-width), calc(100vw - 2 * var(--page-gutter))) !important;
+    max-width: var(--ui-content-width) !important;
+    margin-left: auto !important;
+    margin-right: auto !important;
+    box-sizing: border-box !important;
+  }
+
+  .landing-page .soda-section .soda-grid,
+  .landing-page .soda-section .soda-introduction,
+  .landing-page .soda-section .soda-note {
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
+  .landing-page .how-section .section-container {
+    position: relative !important;
+    display: block !important;
+    padding: 46px 22px 18px !important;
+  }
+
+  .landing-page .how-section .section-heading {
+    position: absolute !important;
+    top: -20px !important;
+    left: 50% !important;
+    right: auto !important;
+    transform: translateX(-50%) !important;
+    width: max-content !important;
+    max-width: calc(100% - 32px) !important;
+    margin: 0 !important;
+    text-align: center !important;
+  }
+
+  .landing-page .how-section .steps-grid {
+    display: grid !important;
+    grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+    gap: 12px !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 auto !important;
+    box-sizing: border-box !important;
+  }
+}
+
+/* Consistent section spacing */
+.landing-page .soda-section,
+.landing-page .how-section {
+  padding-top: var(--ui-section-space) !important;
+  padding-bottom: var(--ui-section-space) !important;
+}
+
+/* Tablet: keep the hierarchy but reduce scale slightly */
+@media (max-width: 900px) {
+  .landing-page {
+    --ui-section-space: 44px;
+    --ui-heading-xl: clamp(29px, 4vw, 36px);
+    --ui-heading-lg: 20px;
+    --ui-heading-md: 17px;
+    --ui-body: 15px;
+    --ui-body-small: 14px;
+  }
+
+  .landing-page .soda-section .section-container,
+  .landing-page .how-section .section-container {
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+}
+
+/* Mobile: readable text and consistent spacing */
+@media (max-width: 600px) {
+  .landing-page {
+    --ui-section-space: 36px;
+    --ui-heading-xl: 28px;
+    --ui-heading-lg: 18px;
+    --ui-heading-md: 16px;
+    --ui-body: 15px;
+    --ui-body-small: 14px;
+    --ui-caption: 12px;
+  }
+
+  .landing-page .section-heading h2,
+  .landing-page .features-heading h2,
+  .landing-page .landing-cta-content h2 {
+    letter-spacing: -0.4px !important;
+  }
+
+  .landing-page .soda-section .section-container,
+  .landing-page .how-section .section-container {
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+  }
+
+  .landing-page .soda-card,
+  .landing-page .step-card {
+    border-radius: 20px !important;
+  }
+}
+
+
+/* Match the "Discover..." paragraph to the other section paragraphs */
+.landing-page .features-heading > p {
+  font-family: 'Nunito Sans', sans-serif !important;
+  font-size: 16px !important;
+  font-weight: 500 !important;
+  line-height: 1.7 !important;
+}
+
+@media (max-width: 900px) {
+  .landing-page .features-heading > p {
+    font-size: 15px !important;
+  }
+}
+
+
+/* Benefits container: align its desktop width with the feature cards above */
+@media (min-width: 901px) {
+  .landing-page .benefits-container {
+    width: min(100%, 1400px) !important;
+    max-width: 1400px !important;
+    margin-left: auto !important;
+    margin-right: auto !important;
+    box-sizing: border-box !important;
+  }
+}
+
+
+/* =========================================================
+   FINAL TYPOGRAPHY SYSTEM — DESKTOP-FIRST
+   Unified font sizing for a readable, consistent interface.
+   Keeps existing layout, colours, images and components.
+   ========================================================= */
+
+.landing-page {
+  /* Desktop type scale */
+  --type-hero: 52px;
+  --type-h2: 40px;
+  --type-h3: 20px;
+  --type-h4: 18px;
+  --type-body: 16px;
+  --type-body-small: 14px;
+  --type-control: 15px;
+  --type-nav: 14px;
+  --type-label: 13px;
+  --type-caption: 12px;
+}
+
+/* Main hero heading */
+.landing-page .hero-content h1 {
+  font-family: 'Poppins', sans-serif !important;
+  font-size: var(--type-hero) !important;
+  line-height: 1.15 !important;
+  font-weight: 800 !important;
+}
+
+/* All primary section headings share one size */
+.landing-page .section-heading h2,
+.landing-page .features-heading h2,
+.landing-page .soda-section .section-heading h2,
+.landing-page .how-section .section-heading h2,
+.landing-page .landing-cta-content h2 {
+  font-family: 'Poppins', sans-serif !important;
+  font-size: var(--type-h2) !important;
+  line-height: 1.22 !important;
+  font-weight: 800 !important;
+}
+
+/* Card and subsection headings */
+.landing-page .soda-introduction h3,
+.landing-page .soda-usage-content h3,
+.landing-page .soda-card h3,
+.landing-page .step-card h3,
+.landing-page .benefit-item h3,
+.landing-page .features-image-card h3,
+.landing-page .landing-cta-floating-card strong {
+  font-family: 'Poppins', sans-serif !important;
+  font-size: var(--type-h3) !important;
+  line-height: 1.35 !important;
+  font-weight: 700 !important;
+}
+
+/* Main paragraphs and introductory copy */
+.landing-page .hero-content > p,
+.landing-page .section-heading > p,
+.landing-page .features-heading > p,
+.landing-page .about-description,
+.landing-page .landing-cta-content > p,
+.landing-page .soda-section .section-heading > p,
+.landing-page .how-section .section-heading > p {
+  font-family: 'Nunito Sans', sans-serif !important;
+  font-size: var(--type-body) !important;
+  line-height: 1.7 !important;
+  font-weight: 500 !important;
+}
+
+/* Card descriptions and supporting text */
+.landing-page .soda-introduction p,
+.landing-page .soda-usage-content p,
+.landing-page .soda-card p,
+.landing-page .step-card p,
+.landing-page .benefit-item p,
+.landing-page .hero-soda-box p,
+.landing-page .landing-cta-content p {
+  font-family: 'Nunito Sans', sans-serif !important;
+  font-size: var(--type-body-small) !important;
+  line-height: 1.65 !important;
+  font-weight: 500 !important;
+}
+
+/* Navigation */
+.landing-page .navbar-links > a {
+  font-family: 'Poppins', sans-serif !important;
+  font-size: var(--type-nav) !important;
+  line-height: 1.4 !important;
+  font-weight: 600 !important;
+}
+
+/* Buttons and interactive controls */
+.landing-page .navbar-login,
+.landing-page .navbar-register,
+.landing-page .primary-button,
+.landing-page .secondary-button,
+.landing-page .landing-cta-button {
+  font-family: 'Poppins', sans-serif !important;
+  font-size: var(--type-control) !important;
+  line-height: 1.35 !important;
+  font-weight: 700 !important;
+}
+
+/* Labels, badges, examples and captions */
+.landing-page .hero-label,
+.landing-page .section-label,
+.landing-page .landing-cta-eyebrow,
+.landing-page .step-number,
+.landing-page .soda-example,
+.landing-page .soda-note,
+.landing-page .landing-cta-note,
+.landing-page .landing-footer-bottom p {
+  font-family: 'Nunito Sans', sans-serif !important;
+  font-size: var(--type-caption) !important;
+  line-height: 1.55 !important;
+}
+
+/* Hero motto and feature subtitle */
+.landing-page .hero-motto,
+.landing-page .features-subtitle {
+  font-family: 'Poppins', sans-serif !important;
+  font-size: var(--type-h4) !important;
+  line-height: 1.4 !important;
+  font-weight: 700 !important;
+}
+
+/* Small decorative text should remain readable, not shrink excessively */
+.landing-page .hero-soda-box p strong {
+  font-weight: 800 !important;
+}
+
+/* Large desktop screens: retain the same hierarchy */
+@media (min-width: 1440px) {
+  .landing-page {
+    --type-hero: 54px;
+    --type-h2: 42px;
+  }
+}
+
+/* Laptop and smaller desktop screens */
+@media (min-width: 901px) and (max-width: 1200px) {
+  .landing-page {
+    --type-hero: 46px;
+    --type-h2: 36px;
+    --type-h3: 19px;
+    --type-body: 15px;
+    --type-body-small: 14px;
+  }
+}
+
+/* Tablet */
+@media (max-width: 900px) {
+  .landing-page {
+    --type-hero: 40px;
+    --type-h2: 32px;
+    --type-h3: 18px;
+    --type-h4: 17px;
+    --type-body: 15px;
+    --type-body-small: 14px;
+    --type-control: 14px;
+    --type-nav: 13px;
+    --type-label: 12px;
+    --type-caption: 12px;
+  }
+}
+
+/* Mobile */
+@media (max-width: 600px) {
+  .landing-page {
+    --type-hero: 34px;
+    --type-h2: 28px;
+    --type-h3: 17px;
+    --type-h4: 16px;
+    --type-body: 15px;
+    --type-body-small: 14px;
+    --type-control: 14px;
+    --type-nav: 13px;
+    --type-label: 12px;
+    --type-caption: 12px;
+  }
+
+  .landing-page .hero-content h1,
+  .landing-page .section-heading h2,
+  .landing-page .features-heading h2,
+  .landing-page .soda-section .section-heading h2,
+  .landing-page .how-section .section-heading h2,
+  .landing-page .landing-cta-content h2 {
+    letter-spacing: -0.4px !important;
+  }
+}
+
+
+/* =========================================================
+   BENEFITS STRIP — SOFTER SEMI-BOLD TYPOGRAPHY
+   Applies only to the four benefit labels in the strip.
+   ========================================================= */
+.landing-page .benefit-item h3 {
+  font-family: 'Poppins', sans-serif !important;
+  font-size: 18px !important;
+  font-weight: 600 !important;
+  line-height: 1.45 !important;
+  letter-spacing: 0 !important;
+}
+
+@media (max-width: 900px) {
+  .landing-page .benefit-item h3 {
+    font-size: 16px !important;
+    font-weight: 600 !important;
+  }
+}
+
+@media (max-width: 600px) {
+  .landing-page .benefit-item h3 {
+    font-size: 15px !important;
+    font-weight: 600 !important;
+  }
+}
+
+
+/* =========================================================
+   HOW IT WORKS — ALIGN WITH THE SODA CARDS ABOVE
+   - Shift the frame slightly left to align with the row above
+   - Reduce the vertical gap between SODA and How It Works
+   - Keep the title centered on the frame
+   ========================================================= */
+@media (min-width: 901px) {
+  /* Reduce the whitespace at the boundary between these sections */
+  .landing-page .soda-section {
+    padding-bottom: 14px !important;
+  }
+
+  .landing-page .how-section {
+    padding-top: 14px !important;
+  }
+
+  /* Align the How It Works frame with the wider SODA card row */
+  .landing-page .how-section .section-container {
+    width: min(100%, 1500px) !important;
+    max-width: 1500px !important;
+    margin-left: auto !important;
+    margin-right: auto !important;
+    transform: translateX(-24px) !important;
+    box-sizing: border-box !important;
+  }
+
+  /* Keep the green title centered after shifting the frame */
+  .landing-page .how-section .section-heading {
+    left: 50% !important;
+    right: auto !important;
+    transform: translateX(-50%) !important;
+  }
+}
+
+/* Avoid unwanted section gaps on tablet and mobile too */
+@media (max-width: 900px) {
+  .landing-page .soda-section {
+    padding-bottom: 24px !important;
+  }
+
+  .landing-page .how-section {
+    padding-top: 24px !important;
+  }
+
+  .landing-page .how-section .section-container {
+    transform: none !important;
+  }
+}
+
+
+/* =========================================================
+   HOW IT WORKS — COMPACT HEIGHT + NOTE SPACING
+   Reduce excess vertical padding inside the How It Works
+   frame and remove the gap before the SODA note.
+   ========================================================= */
+@media (min-width: 901px) {
+  .landing-page .how-section {
+    padding-top: 12px !important;
+    padding-bottom: 0 !important;
+    margin-bottom: 0 !important;
+  }
+
+  .landing-page .how-section .section-container {
+    padding-top: 38px !important;
+    padding-bottom: 12px !important;
+    min-height: 0 !important;
+    height: auto !important;
+  }
+
+  .landing-page .how-section .steps-grid {
+    margin-top: 0 !important;
+    margin-bottom: 0 !important;
+    align-items: center !important;
+  }
+
+  /* The note follows directly after How It Works */
+  .landing-page .soda-note {
+    margin-top: 0 !important;
+  }
+}
+
+/* Tablet and mobile: reduce vertical space without crowding content */
+@media (max-width: 900px) {
+  .landing-page .how-section {
+    padding-top: 22px !important;
+    padding-bottom: 0 !important;
+    margin-bottom: 0 !important;
+  }
+
+  .landing-page .how-section .section-container {
+    padding-top: 38px !important;
+    padding-bottom: 14px !important;
+    min-height: 0 !important;
+    height: auto !important;
+  }
+
+  .landing-page .soda-note {
+    margin-top: 0 !important;
+  }
+}
+
+
+/* =========================================================
+   HOW IT WORKS — TITLE SIZE + NOTE WIDTH ALIGNMENT
+   ========================================================= */
+
+/* Match the How It Works frame width to the Note container */
+.landing-page .how-section .section-container {
+  width: 100% !important;
+  max-width: 1250px !important;
+  margin-left: auto !important;
+  margin-right: auto !important;
+  box-sizing: border-box !important;
+}
+
+/* Reduce the green title badge while keeping it centered */
+.landing-page .how-section .section-heading h2 {
+  font-size: 32px !important;
+  line-height: 1.2 !important;
+  font-weight: 700 !important;
+}
+
+.landing-page .how-section .section-heading {
+  left: 50% !important;
+  right: auto !important;
+  transform: translateX(-50%) !important;
+}
+
+/* Keep the title proportional on smaller screens */
+@media (max-width: 900px) {
+  .landing-page .how-section .section-container {
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+
+  .landing-page .how-section .section-heading h2 {
+    font-size: 28px !important;
+  }
+}
+
+@media (max-width: 600px) {
+  .landing-page .how-section .section-heading h2 {
+    font-size: 24px !important;
+  }
+}
