@@ -1,6 +1,6 @@
 from typing import Any
 
-from pydantic import BaseModel,Field, ConfigDict,computed_field
+from pydantic import BaseModel, Field, ConfigDict, computed_field, AliasChoices
 from datetime import datetime
 from app.schemas.games.SodaJsonSchema import SodaErrorDetail
 from app.components.games.enums.GameStatus import GameContentStatus
@@ -29,6 +29,8 @@ class ContentsWordResponse(BaseModel):
     game_content_id : int
     word : str 
     syllabus : str 
+    audio_url : str | None = None
+    syllable_audio_url : list[str] | None = None
     substitution : SodaErrorDetail | None = None
     addition : SodaErrorDetail | None = None
     distortion: SodaErrorDetail | None = None
@@ -42,13 +44,15 @@ class GameContentResponse(BaseModel):
     id : int
     game_progress_id : int
     status : GameContentStatus
-    sentence : str 
+    sentence : str
     img_url : str
     video_url : str | None = None
+    sentence_audio_url : str | None = None
+    audio_url : str | None = Field(default=None, validation_alias=AliasChoices("audio_url", "sentence_audio_url"))
     tried_attempts : int = 0
     sentence_pcc_score : float | None = None
     words : list[ContentsWordResponse] = []
-    model_config = ConfigDict(from_attributes=True)
+    model_config = ConfigDict(from_attributes=True, populate_by_name=True)
 
 #GameProgressRead
 class GameProgressResponse(BaseModel): 

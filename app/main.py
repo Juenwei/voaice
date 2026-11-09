@@ -13,7 +13,7 @@ from app.analytics import router as analytics_router
 from app.database import get_db, settings
 
 # TTS
-from app.components.tts.ttsController import router as tts_router
+from app.components.text_to_speech.TextToSpeechController import router as tts_router
 
 # Child
 from app.components.child import ChildController
