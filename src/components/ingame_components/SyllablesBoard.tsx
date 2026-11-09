@@ -74,48 +74,28 @@ export const SingleSyllablesVisual: React.FC<SingleSyllablesVisualProps> = ({
   clickTheme = ORANGE_CLICK_THEME,
   hintTheme = WHITE_HINT_THEME,
   compact = false,
-  attemptsCount
+  attemptsCount = 0
 }) => {
-  const [isHighlighted, setIsHighlighted] = useState<boolean>(false);
-  const [isDisabled, setIsDisabled] = useState<boolean>(true);
+  // Button disabled is false when viewState == 'Idle' and attemptsCount >= 1
+  const isInteractive = viewState === 'Idle' && (attemptsCount ?? 0) > 0;
+  const isBoardDisabled = !isInteractive;
 
-  // Button disabled is false when viewState == 'Idle' and attemptsCount >= 1, other is true
-  useEffect(() => {
-    switch (viewState) {
-      case 'Idle':
-        setIsDisabled(attemptsCount !== undefined ? attemptsCount < 1 : false);
-        break;
-      case 'Preparing':
-      case 'Hinting':
-      case 'Recording':
-      case 'Evaluating':
-      default:
-        setIsDisabled(true);
-        break;
-    }
-  }, [viewState, attemptsCount]);
+  const isHighlighted = Boolean(isSelected && (activeHighlightIndex === null || activeHighlightIndex === id));
 
-  useEffect(() => {
-    const isTarget = Boolean(isSelected && (activeHighlightIndex === null || activeHighlightIndex === id));
-    if (isTarget && !isHighlighted) {
-      setIsHighlighted(true);
-    } else if (!isTarget && isHighlighted) {
-      setIsHighlighted(false);
-    }
-  }, [isSelected, activeHighlightIndex, id, isHighlighted]);
-
-  let stateClasses = '';
+  let stateClasses: string;
   if (isHighlighted) {
     stateClasses = `${hintTheme.bgColor} ${hintTheme.borderColor} border-3 text-[#855300] shadow-[0_0_24px_rgba(255,255,255,0.95)] scale-105 cursor-default`;
-  } else if (isSelected) {
+  } else if (isSelected && isInteractive) {
     stateClasses = `${clickTheme.bgColor} ${clickTheme.borderColor} border-3 text-[#855300] shadow-[0_0_24px_rgba(234,88,12,0.35)] scale-105 cursor-pointer`;
-  } else if (isDisabled) {
+  } else if (isSelected && !isInteractive) {
+    stateClasses = 'bg-white/95 border-2 border-[#855300]/30 text-[#855300] scale-105 cursor-default pointer-events-none shadow-sm';
+  } else if (isBoardDisabled) {
     stateClasses = 'bg-transparent border-2 border-[#855300]/20 text-[#4d2800]/80 pointer-events-none cursor-default shadow-none';
   } else {
     stateClasses = `${clickTheme.bgColor} ${clickTheme.borderColor} border-2 hover:bg-[#fed7aa] active:scale-95 text-[#855300] cursor-pointer shadow-sm`;
   }
 
-  const isButtonDisabled = isDisabled && !isHighlighted;
+  const isButtonDisabled = isBoardDisabled && !isHighlighted;
 
   return (
     <button
@@ -165,7 +145,7 @@ export const SingleSyllablesVisual: React.FC<SingleSyllablesVisualProps> = ({
         {id + 1}
       </span>
 
-      {isSelected && !isHighlighted && <MusicalNoteBadge />}
+      {(attemptsCount ?? 0) > 0 && <MusicalNoteBadge />}
     </button>
   );
 };
@@ -358,7 +338,11 @@ export const SyllablesBoard: React.FC<SyllablesBoardProps> = ({
       setHighlightedSyllableIndices([]);
     }, 4000);
 
-    speakTherapyWord(mappedData.fullSentence.toLowerCase(), () => {
+    const sentenceAudioUrl =
+      levelData.sentence_audio_url ??
+      (levelData.words?.length === 1 ? (levelData.words[0]?.audio_url ?? null) : null);
+
+    speakTherapyWord(mappedData.fullSentence.toLowerCase(), sentenceAudioUrl, () => {
       if (activeTimeoutRef.current) clearTimeout(activeTimeoutRef.current);
       setIsFullSentenceActive(false);
       setActiveWordIndex(null);
@@ -385,7 +369,10 @@ export const SyllablesBoard: React.FC<SyllablesBoardProps> = ({
       setHighlightedSyllableIndices([]);
     }, 2500);
 
-    speakTherapyWord(wordText.toLowerCase(), () => {
+    const wordObj = levelData.words?.[wordIdx];
+    const wordAudioUrl = wordObj?.audio_url ?? null;
+
+    speakTherapyWord(wordText.toLowerCase(), wordAudioUrl, () => {
       if (activeTimeoutRef.current) clearTimeout(activeTimeoutRef.current);
       setActiveWordIndex(null);
       setHighlightedSyllableIndices([]);
@@ -396,7 +383,12 @@ export const SyllablesBoard: React.FC<SyllablesBoardProps> = ({
    * TTS Playback for an Individual Syllable in Row 2.
    * Highlights the specific syllable and its parent word.
    */
-  const handleSyllableClick = (syllableText: string, globalIndex: number, parentWordIdx: number) => {
+  const handleSyllableClick = (
+    syllableText: string,
+    globalIndex: number,
+    parentWordIdx: number,
+    indexInWord: number
+  ) => {
     if (isBoardDisabled) return;
     playTapSound();
 
@@ -411,7 +403,10 @@ export const SyllablesBoard: React.FC<SyllablesBoardProps> = ({
       setHighlightedSyllableIndices([]);
     }, 2000);
 
-    speakTherapyWord(syllableText.toLowerCase(), () => {
+    const wordObj = levelData.words?.[parentWordIdx];
+    const syllableAudioUrl = wordObj?.syllable_audio_url?.[indexInWord] ?? null;
+
+    speakTherapyWord(syllableText.toLowerCase(), syllableAudioUrl, () => {
       if (activeTimeoutRef.current) clearTimeout(activeTimeoutRef.current);
       setActiveWordIndex(null);
       setHighlightedSyllableIndices([]);
@@ -431,7 +426,7 @@ export const SyllablesBoard: React.FC<SyllablesBoardProps> = ({
             disabled={isBoardDisabled}
             onClick={handlePlayFullSentence}
             className={`w-10 h-10 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl flex items-center justify-center shrink-0 transition-all duration-300 shadow-sm ${
-              isFullSentenceActive
+              isFullSentenceActive && !isBoardDisabled
                 ? 'bg-white text-[#d97706] border-2 border-[#d97706] shadow-[0_0_16px_rgba(255,255,255,0.9)] scale-105 animate-pulse cursor-pointer'
                 : isBoardDisabled
                 ? 'bg-transparent text-[#4d2800]/40 border-2 border-[#855300]/20 cursor-default pointer-events-none shadow-none'
@@ -461,8 +456,10 @@ export const SyllablesBoard: React.FC<SyllablesBoardProps> = ({
                   disabled={isBoardDisabled}
                   onClick={() => handleWordClick(word.text, word.wordIndex, word.syllableIndices)}
                   className={`relative px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl sm:rounded-2xl transition-all duration-300 font-extrabold text-base sm:text-xl lg:text-2xl tracking-wide flex items-center justify-center ${
-                    isSelected
+                    isSelected && !isBoardDisabled
                       ? 'bg-[#fef3c7] border-2 border-[#d97706] text-[#78350f] scale-105 shadow-[0_0_16px_rgba(245,158,11,0.5)] ring-2 ring-white cursor-pointer'
+                      : isSelected && isBoardDisabled
+                      ? 'bg-white/90 border-2 border-[#d97706]/40 text-[#78350f] scale-105 shadow-sm cursor-default pointer-events-none'
                       : isBoardDisabled
                       ? 'bg-transparent border-2 border-[#855300]/20 text-[#4d2800]/70 cursor-default pointer-events-none shadow-none'
                       : 'bg-[#fffbeb] hover:bg-white text-[#78350f] border-2 border-[#f59e0b] shadow-xs active:scale-95 cursor-pointer'
@@ -470,7 +467,7 @@ export const SyllablesBoard: React.FC<SyllablesBoardProps> = ({
                   title={isBoardDisabled ? undefined : `Tap to listen to "${word.text}"`}
                 >
                   <span>{word.text}</span>
-                  {isWordHighlighted && !isKaraokeHighlighted && <MusicalNoteBadge />}
+                  {attemptsCount > 0 && <MusicalNoteBadge />}
                 </button>
               );
             })}
@@ -509,10 +506,14 @@ export const SyllablesBoard: React.FC<SyllablesBoardProps> = ({
                 <button
                   type="button"
                   disabled={isBoardDisabled}
-                  onClick={() => handleSyllableClick(syl.text, syl.globalIndex, syl.wordIndex)}
+                  onClick={() =>
+                    handleSyllableClick(syl.text, syl.globalIndex, syl.wordIndex, syl.indexInWord)
+                  }
                   className={`relative px-3.5 sm:px-5 py-2 sm:py-2.5 rounded-2xl sm:rounded-3xl flex flex-col items-center justify-center transition-all duration-300 ease-in-out ${
-                    isSelected
+                    isSelected && !isBoardDisabled
                       ? 'bg-white border-3 border-[#ea580c] text-[#855300] shadow-[0_0_24px_rgba(255,255,255,0.95)] scale-105 cursor-pointer'
+                      : isSelected && isBoardDisabled
+                      ? 'bg-white/95 border-3 border-[#ea580c]/50 text-[#855300] shadow-[0_0_16px_rgba(255,255,255,0.8)] scale-105 cursor-default pointer-events-none'
                       : isBoardDisabled
                       ? 'bg-transparent border-2 border-[#855300]/20 text-[#4d2800]/80 pointer-events-none cursor-default shadow-none'
                       : 'bg-[#ffedd5] hover:bg-[#fed7aa] border-2 border-[#ea580c] text-[#855300] active:scale-95 shadow-sm cursor-pointer'
@@ -545,7 +546,7 @@ export const SyllablesBoard: React.FC<SyllablesBoardProps> = ({
                   </span>
 
                   {/* Musical Note Badge */}
-                  {isSelected && !isKaraokeHighlighted && <MusicalNoteBadge />}
+                  {attemptsCount > 0 && <MusicalNoteBadge />}
                 </button>
               </React.Fragment>
             );

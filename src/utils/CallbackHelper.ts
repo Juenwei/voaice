@@ -7,7 +7,7 @@ import type React from 'react';
 import { CourseData, GameContent, type GameStartResponse, type GameCompletionResponse } from '../types/GameModels';
 import { runUniversalLoading } from '../components/ingame_components/sub_components/UniversalLoadingPanel';
 import { playFlyingStarsAnimation } from '../components/ingame_components/sub_components/FlyingStarsAnimation';
-import { speakTherapyWord } from './SoundEffects';
+import { speakTherapyWord, audioPreloadManager } from './SoundEffects';
 
 /* ========================================================================= */
 /* TYPES & INTERFACES                                                        */
@@ -24,6 +24,7 @@ export type TimerHandle = ReturnType<typeof setInterval>;
 
 export interface VideoCompleteParams {
   sentence: string;
+  audioUrl?: string | null;
   clearHintTimer: () => void;
   setIsKaraokeHighlighted: (value: boolean) => void;
   isPlayingSpeechRef: ReturnType<typeof React.useRef<boolean>>;
@@ -53,7 +54,7 @@ export interface SkipHintParams {
 
 export interface SessionPreparationParams {
   mode: 'start' | 'resume';
-  fetchSession: () => Promise<GameStartResponse>;
+  fetchSession: (onSessionFetched?: () => void) => Promise<GameStartResponse>;
   sessionId: number;
   preparingSessionIdRef: ReturnType<typeof React.useRef<number>>;
   lastLoadedLevelIdRef: ReturnType<typeof React.useRef<number | null>>;
@@ -81,6 +82,7 @@ export interface NextLevelFlowParams {
   triggerNextLevel: () => void;
   startHintSequence: (level: GameContent) => void;
   onGameCompleted?: (gameId: number) => Promise<GameCompletionResponse | null>;
+  earnedStars?: number;
 }
 
 export interface SkipLevelFlowParams {
@@ -115,6 +117,7 @@ export interface BackToDashboardFlowParams {
 export function executeVideoCompleteHelper(params: VideoCompleteParams): void {
   const {
     sentence,
+    audioUrl,
     clearHintTimer,
     setIsKaraokeHighlighted,
     isPlayingSpeechRef,
@@ -137,9 +140,9 @@ export function executeVideoCompleteHelper(params: VideoCompleteParams): void {
   // Safety fallback timeout: if TTS hangs or fails to fire callback, advance to Idle after 3.5s
   const safetyTimeout = setTimeout(finishTts, 3500);
 
-  // Speak target sentence with yellow karaoke highlight
+  // Speak target sentence with yellow karaoke highlight (S3 audio -> fallback localTTS)
   setIsKaraokeHighlighted(true);
-  speakTherapyWord(sentence, () => {
+  speakTherapyWord(sentence, audioUrl, () => {
     clearTimeout(safetyTimeout);
     finishTts();
   });
@@ -163,6 +166,7 @@ export function executeSkipHintHelper(params: SkipHintParams): void {
   } = params;
 
   clearHintTimer();
+  audioPreloadManager.stop();
   if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
     try {
       window.speechSynthesis.cancel();
@@ -259,13 +263,36 @@ export async function executeSessionPreparationLoading(
     mascotIcon: '🐿️',
     enableSound: false,
     checkpoints: [
-      { label: 'Connecting to therapy server...', percent: 45, icon: 'cloud_sync' },
-      { label: 'Loading sound cards & clinician demo...', percent: 90, icon: 'video_library' },
+      { label: 'Connecting to therapy server...', percent: 40, icon: 'cloud_sync' },
+      { label: 'Preloading sound cards from cloud...', percent: 85, icon: 'record_voice_over' },
       { label: 'Mission ready!', percent: 100, icon: 'check_circle' }
     ],
     task: async (progressNext) => {
-      progressNext();
-      response = await fetchSession();
+      let step2Triggered = false;
+      const advanceToPreloadStep = () => {
+        if (!step2Triggered) {
+          step2Triggered = true;
+          progressNext();
+        }
+      };
+
+      // Step 1: Connect and fetch session data
+      response = await fetchSession(advanceToPreloadStep);
+      advanceToPreloadStep();
+
+      // Step 2: Ensure initial level's S3 audio is preloaded into memory cache
+      if (response) {
+        const firstLevelId = response.game_content_ids?.[0];
+        const firstContent =
+          response.progress?.contents?.find((c) => c.id === firstLevelId) ??
+          response.progress?.contents?.[0];
+
+        if (firstContent) {
+          await audioPreloadManager.preloadLevelAudio(firstContent);
+        }
+      }
+
+      // Step 3: Mission ready!
       progressNext();
     }
   });
@@ -314,7 +341,8 @@ export async function executeNextLevelHelper(params: NextLevelFlowParams): Promi
     setAttemptsCount,
     triggerNextLevel,
     startHintSequence,
-    onGameCompleted
+    onGameCompleted,
+    earnedStars
   } = params;
 
   const isFromLevelComplete = overlayState === 'flashcard_complete_menu';
@@ -325,7 +353,9 @@ export async function executeNextLevelHelper(params: NextLevelFlowParams): Promi
   setIsKaraokeHighlighted(false);
 
   if (isFromLevelComplete) {
-    playFlyingStarsAnimation(4);
+    const starsToAnimate =
+      typeof earnedStars === 'number' && earnedStars > 0 ? earnedStars : 4;
+    playFlyingStarsAnimation(starsToAnimate);
     setStarBounce(true);
     setTimeout(() => setStarBounce(false), 1400);
   }
