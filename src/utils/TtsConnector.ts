@@ -3,13 +3,21 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-export type TTSDelegate = (word: string, onEnd?: () => void) => void;
+import type { TTSMode, TTSSpeed } from '../services/gameApi';
+import { audioPreloadManager } from './AudioPreloadManager';
+
 export type TTSConnectorType = 'localTTS' | 'serverTTS';
 
 /**
- * Local browser Web Speech API TTS implementation (toddler-friendly clear pronunciation)
+ * Local browser Web Speech API TTS implementation (toddler-friendly clear pronunciation).
+ * Used as the fallback whenever S3 audio is null, missing, or fails to play.
  */
-export function localTTS(word: string, onEnd?: () => void): void {
+export function localTTS(
+  word: string,
+  onEnd?: () => void,
+  options?: { mode?: TTSMode; speed?: TTSSpeed }
+): void {
+  audioPreloadManager.stop();
   if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
     if (onEnd) setTimeout(onEnd, 1200);
     return;
@@ -17,7 +25,12 @@ export function localTTS(word: string, onEnd?: () => void): void {
   try {
     window.speechSynthesis.cancel();
     const utterance = new SpeechSynthesisUtterance(word);
-    utterance.rate = 0.85; // slightly slower for pediatric clarity
+    const speedMap: Record<TTSSpeed, number> = {
+      '1': 0.65,
+      '2': 0.85,
+      '3': 1.0
+    };
+    utterance.rate = options?.speed ? speedMap[options.speed] : 0.85; // slightly slower for pediatric clarity
     utterance.pitch = 1.25; // warmer, friendly pediatric pitch
     utterance.lang = 'en-US';
 
@@ -61,20 +74,13 @@ export function localTTS(word: string, onEnd?: () => void): void {
 }
 
 /**
- * Server-side TTS placeholder that throws a not-implemented exception
- */
-export function serverTTS(_word: string, _onEnd?: () => void): void {
-  throw new Error('NotImplementedException: serverTTS is not implemented.');
-}
-
-/**
- * Class-based singleton managing the active TTS delegate (localTTS vs serverTTS)
+ * Singleton managing TTS playback:
+ * Primary: Preloaded S3 audio from `audioPreloadManager`
+ * Fallback: Browser `localTTS` using the word text
  */
 export class TTSConnector {
   private static instance: TTSConnector;
-
-  public delegate: TTSDelegate = localTTS;
-  private connectorType: TTSConnectorType = 'localTTS';
+  private connectorType: TTSConnectorType = 'serverTTS';
 
   private constructor() {}
 
@@ -87,32 +93,51 @@ export class TTSConnector {
 
   public setConnector(type: TTSConnectorType): void {
     this.connectorType = type;
-    this.delegate = type === 'serverTTS' ? serverTTS : localTTS;
   }
 
   public getConnectorType(): TTSConnectorType {
     return this.connectorType;
   }
 
-  public speak(word: string, onEnd?: () => void): void {
-    try {
-      this.delegate(word, onEnd);
-    } catch (error) {
-      console.warn('[TTSConnector] Active TTS delegate failed, falling back to localTTS:', error);
-      try {
-        localTTS(word, onEnd);
-      } catch {
-        if (onEnd) onEnd();
+  public speak(
+    word: string,
+    audioUrl?: string | null,
+    onEnd?: () => void,
+    options?: { mode?: TTSMode; speed?: TTSSpeed }
+  ): void {
+    const trimmedUrl = typeof audioUrl === 'string' ? audioUrl.trim() : '';
+
+    // 1. Primary: Play preloaded S3 audio if URL is valid (unless explicitly forced to localTTS in dev panel)
+    if (this.connectorType !== 'localTTS' && trimmedUrl.length > 0) {
+      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+        try {
+          window.speechSynthesis.cancel();
+        } catch {
+          // Ignore
+        }
       }
+
+      const played = audioPreloadManager.play(trimmedUrl, onEnd, () => {
+        localTTS(word, onEnd, options);
+      });
+      if (played) return;
     }
+
+    // 2. Fallback: Browser Web Speech API (localTTS) using the word text
+    localTTS(word, onEnd, options);
   }
 }
 
 export const ttsConnector = TTSConnector.getInstance();
 
 /**
- * Invokes the currently configured TTS delegate on the singleton connector
+ * Plays the preloaded S3 audio (`audioUrl`) if available, falling back to `localTTS(word)`.
  */
-export function speakTherapyWord(word: string, onEnd?: () => void): void {
-  ttsConnector.speak(word, onEnd);
+export function speakTherapyWord(
+  word: string,
+  audioUrl?: string | null,
+  onEnd?: () => void,
+  options?: { mode?: TTSMode; speed?: TTSSpeed }
+): void {
+  ttsConnector.speak(word, audioUrl, onEnd, options);
 }
