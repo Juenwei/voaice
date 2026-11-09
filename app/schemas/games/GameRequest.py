@@ -9,9 +9,9 @@ from typing import Literal
 
 # Request for creating a Game
 class GameStartRequest(BaseModel):
-    ref_game_id : int = Field(..., description="ID of the use game template for this game session")
+    ref_game_id : int = Field(..., description="ID of the use category of game mode for this game session")
     child_id : int = Field(..., description="ID of the owner creating this game session")
-    ref_category : int = Field(..., description="ID of the category of game mode will be used for this game session")
+    ref_category : int = Field(..., description="ID of the category of the question/course will be used for this game session")
     generated_content: list[ExtractedLevelItem] = Field(
         ...,
         min_length=1,

@@ -48,7 +48,6 @@ class GameContentResponse(BaseModel):
     img_url : str
     video_url : str | None = None
     sentence_audio_url : str | None = None
-    audio_url : str | None = Field(default=None, validation_alias=AliasChoices("audio_url", "sentence_audio_url"))
     tried_attempts : int = 0
     sentence_pcc_score : float | None = None
     words : list[ContentsWordResponse] = []
