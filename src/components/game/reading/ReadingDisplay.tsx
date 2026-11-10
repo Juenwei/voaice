@@ -21,7 +21,7 @@ const ReadingDisplay = ({
     <div className="relative w-full overflow-hidden">
       <img
         alt={sentence.words[sentence.targetWordIndex]}
-        className="h-48 w-full object-cover sm:h-64"
+        className="h-40 w-full object-contain bg-[#e2f8fb] sm:h-52"
         src={sentence.image}
       />
       <GameMascot
