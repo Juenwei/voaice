@@ -5,6 +5,7 @@ import base64
 import hashlib
 import threading
 from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import Path
 from typing import Any
@@ -18,6 +19,7 @@ from sqlalchemy.orm import Session, joinedload, selectinload
 
 from app.models.games.GameModel import Game, GameProgress
 from app.models.games.GameContentModel import GameContent, ContentsWord
+from app.schemas.games.QuestionParserSchema import ExtractedLevelItem
 from app.services.storage.BaseStorageService import BaseStorageService
 from app.services.storage.S3StorageService import get_storage_service
 
@@ -69,14 +71,6 @@ SPEEDS: dict[str, tuple[str, str]] = {
         "Speak slowly, with clear pauses."
     ),
     TTSSpeed.NORMAL: (
-        "Normal",
-        "Speak at a natural, moderate pace."
-    ),
-    "1": (
-        "Slow",
-        "Speak slowly, with clear pauses."
-    ),
-    "2": (
         "Normal",
         "Speak at a natural, moderate pace."
     ),
@@ -417,6 +411,126 @@ def get_or_upload_word_audio(
     )
     s3_url = storage_svc.upload_audio(audio_bytes, s3_key)
     return s3_url, syllables
+
+
+# =========================================================
+# IN-MEMORY AUDIO RESOLUTION FOR GAME INITIALIZATION
+# =========================================================
+
+@dataclass
+class ResolvedWordAudio:
+    word: str
+    syllables: list[str]
+    audio_url: str
+    syllable_audio_url: list[str]
+
+
+@dataclass
+class ResolvedLevelAudio:
+    sentence_audio_url: str | None
+    words: list[ResolvedWordAudio]
+
+
+def generate_and_store_level_items_audio(
+    levels: list[ExtractedLevelItem],
+    speed: TTSSpeed | str = TTSSpeed.NORMAL,
+    storage: BaseStorageService | None = None,
+) -> list[ResolvedLevelAudio]:
+    """
+    Resolves and uploads all 3 tiers of audio (Sentence, Word Normal, Word Syllables)
+    for in-memory `levels` BEFORE creating `GameContent` and `ContentsWord` database rows.
+    If S3 files already exist, reuses their URLs; otherwise generates via Gemini TTS concurrently.
+    Propagates any exception on failure so the caller can abort / roll back cleanly.
+    """
+    storage_svc = storage or get_storage_service()
+    speed_enum = _coerce_speed(speed)
+
+    sentence_tasks: dict[int, str] = {}
+    word_tasks: dict[tuple[int, int], tuple[str, list[str]]] = {}
+
+    for l_idx, level in enumerate(levels):
+        # Single-word rule: if level only has 1 word, skip sentence audio
+        if len(level.words) > 1:
+            sentence_text = (level.sentence or "").strip()
+            if sentence_text:
+                sentence_tasks[l_idx] = sentence_text
+
+        for w_idx, word_item in enumerate(level.words):
+            syllables_list = parse_syllabus_field(word_item.syllabus, word_item.word)
+            word_tasks[(l_idx, w_idx)] = (word_item.word, syllables_list)
+
+    with ThreadPoolExecutor(
+        max_workers=4,
+        thread_name_prefix="tts",
+        initializer=None,
+        initargs=(),
+    ) as executor:
+        future_sentences = {
+            l_idx: executor.submit(
+                get_or_upload_sentence_audio,
+                sentence=s_text,
+                speed=speed_enum,
+                storage=storage_svc,
+            )
+            for l_idx, s_text in sentence_tasks.items()
+        }
+
+        future_normal_words = {
+            key: executor.submit(
+                get_or_upload_word_audio,
+                word=w_text,
+                mode=TTSMode.NORMAL,
+                speed=speed_enum,
+                syllables_override=syls,
+                storage=storage_svc,
+            )
+            for key, (w_text, syls) in word_tasks.items()
+        }
+
+        future_syllables = {
+            key: executor.submit(
+                get_or_upload_syllables_audio,
+                word=w_text,
+                speed=speed_enum,
+                syllables_override=syls,
+                storage=storage_svc,
+            )
+            for key, (w_text, syls) in word_tasks.items()
+        }
+
+        resolved_levels: list[ResolvedLevelAudio] = []
+
+        for l_idx, level in enumerate(levels):
+            if len(level.words) == 1:
+                sentence_url = None
+            elif l_idx in future_sentences:
+                sentence_url = future_sentences[l_idx].result()
+            else:
+                sentence_url = None
+
+            resolved_words: list[ResolvedWordAudio] = []
+            for w_idx, word_item in enumerate(level.words):
+                key = (l_idx, w_idx)
+                normal_url, resolved_syls = future_normal_words[key].result()
+                syllable_urls, _ = future_syllables[key].result()
+
+                resolved_words.append(
+                    ResolvedWordAudio(
+                        word=word_item.word,
+                        syllables=resolved_syls,
+                        audio_url=str(normal_url),
+                        syllable_audio_url=syllable_urls,
+                    )
+                )
+
+            resolved_levels.append(
+                ResolvedLevelAudio(
+                    sentence_audio_url=sentence_url,
+                    words=resolved_words,
+                )
+            )
+
+    return resolved_levels
 
 
 def generate_and_store_game_audio(
