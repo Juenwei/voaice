@@ -3,7 +3,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy import (Index, Integer, ForeignKey, SmallInteger, DateTime, String, Numeric, Boolean)
 from sqlalchemy import func
 from sqlalchemy import CheckConstraint
-from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from datetime import datetime
 from typing import TYPE_CHECKING, Any
 
@@ -23,9 +23,10 @@ class GameContent(Base):
         Integer, ForeignKey("game_progresses.id", ondelete="CASCADE"), nullable=False
     )
     status: Mapped[str] = mapped_column(String(50), nullable=False)
-    sentence: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    sentence: Mapped[str] = mapped_column(String(200), nullable=False)
     img_url: Mapped[str] = mapped_column(String(200), nullable=False)
     video_url: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    sentence_audio_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
     tried_attempts: Mapped[int | None] = mapped_column(
         SmallInteger, default=0, server_default="0"
     )
@@ -57,6 +58,8 @@ class ContentsWord(Base):
     )
     word: Mapped[str] = mapped_column(String(30), nullable=False)
     syllabus: Mapped[list[str] | None] = mapped_column(String(100), nullable=True)
+    audio_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    syllable_audio_url: Mapped[list[str] | None] = mapped_column(ARRAY(String(500)), nullable=True)
     substitution: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True, default=None)
     addition: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True, default=None)
     distortion: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True, default=None)

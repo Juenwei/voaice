@@ -97,7 +97,7 @@ class SentenceService:
             "words": wordList
         } 
 
-        return sentenceFormat;
+        return SentenceFormatResponse.model_validate(sentenceFormat)
 
     @staticmethod
     def check_vowel(phoneme: str) -> bool:
