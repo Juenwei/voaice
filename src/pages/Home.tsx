@@ -26,7 +26,7 @@ export default function Home() {
                         className="inline-flex h-12 items-center justify-center rounded-full bg-secondary px-8 text-base font-semibold text-white shadow-lg transition-colors hover:bg-[#0da2b5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0eb4c9] focus-visible:ring-offset-2"
                         to="/dashboard"
                     >
-                        Let's Play TEST
+                        Let's Play
                     </Link>
                 ) : (
                     <Link
