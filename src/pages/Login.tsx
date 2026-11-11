@@ -1,47 +1,67 @@
 import { Button } from "@/components/ui/button";
+import googleLogo from "@/src/assets/login/google-logo.svg";
+import loginBg from "@/src/assets/login/login-bg.jpg";
+import loginCats from "@/src/assets/login/login-cats.png";
 import { useAuth } from "@/src/context/AuthContext";
 import {
   AlertCircle,
+  ArrowLeft,
   ArrowRight,
+  BarChart3,
   Bot,
-  CheckCircle2,
+  FileText,
   Gamepad2,
-  Heart,
   Loader2,
   LogOut,
   ShieldCheck,
-  Volume2,
 } from "lucide-react";
 import { useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 
-export const meta = () => [
-  { title: "Sign In | voAIce - Speech Buddy" },
-  {
-    content:
-      "Sign in to access personalized speech therapy playtime, phonics exercises, and milestone tracking.",
-    name: "description",
-  },
-];
-
 const FEATURES = [
   {
-    description: "Adaptive sound detection with playful real-time feedback.",
-    icon: Volume2,
-    title: "AI Speech Buddy",
+    description: "Monitor your child's learning and improvement.",
+    icon: BarChart3,
+    title: "Track Progress",
   },
   {
-    description: "Phonics and syllable adventures designed for children.",
+    description: "Activities based on your child's level.",
     icon: Gamepad2,
-    title: "Gamified Practice",
+    title: "Personalised Practice",
   },
   {
-    description: "Weekly phoneme analytics and milestone progress for parents.",
-    icon: CheckCircle2,
-    title: "Parent Insights",
+    description: "Understand pronunciation patterns.",
+    icon: FileText,
+    title: "SODA Analysis",
   },
 ] as const;
+
+const GoogleMark = ({ className }: { className?: string }) => (
+  <img
+    src={googleLogo}
+    alt=""
+    aria-hidden="true"
+    className={`object-contain ${className ?? ""}`}
+  />
+);
+
+const ShieldLockIcon = ({ className }: { className?: string }) => (
+  <svg
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className={className}
+    aria-hidden="true"
+  >
+    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z" />
+    <rect x="9" y="11" width="6" height="5" rx="1" />
+    <path d="M10.2 11V9.5a1.8 1.8 0 0 1 3.6 0V11" />
+  </svg>
+);
 
 interface SignedInCardProps {
   callbackURL: string;
@@ -60,35 +80,34 @@ const SignedInCard = ({
   onNavigate,
   onSignOut,
 }: SignedInCardProps) => (
-  <div className="space-y-4 text-center">
-    <div className="mx-auto flex size-14 items-center justify-center rounded-full bg-[#E0F7FA] text-[#0EB4C9] ring-4 ring-[#E0F7FA]/60 dark:bg-[#0EB4C9]/20 dark:ring-[#0EB4C9]/10">
+  <div className="my-auto space-y-5 py-6 text-center">
+    <div className="mx-auto flex size-16 items-center justify-center rounded-full bg-[#DCF5F7] text-[#09A2B0] ring-4 ring-[#DCF5F7]/70">
       {image ? (
         <img
           src={image}
           alt={name}
-          className="size-14 rounded-full object-cover"
+          className="size-16 rounded-full object-cover"
         />
       ) : (
-        <Bot className="size-7" />
+        <Bot className="size-8" />
       )}
     </div>
 
-    <div className="space-y-0.5">
-      <div className="text-slate-700 text-xl font-bold tracking-tight text-gray-900 sm:text-2xl dark:text-white">
+    <div className="space-y-1">
+      <h1 className="m-0 text-2xl font-extrabold tracking-tight text-[#0D1B42]">
         Welcome back, {name}!
-      </div>
-      <div className="text-xs text-gray-500 sm:text-sm dark:text-gray-400">
+      </h1>
+      <p className="text-xs text-slate-500 sm:text-sm">
         Signed in with Google as{" "}
-        <span className="font-semibold text-gray-700 dark:text-gray-300">
-          {email}
-        </span>
-      </div>
+        <span className="font-semibold text-slate-700">{email}</span>
+      </p>
     </div>
 
     <div className="flex flex-col gap-2.5 pt-2">
       <Button
+        type="button"
         size="lg"
-        className="h-11 w-full bg-[#0EB4C9] text-sm font-semibold text-white shadow-md transition-transform hover:bg-[#0A9DB0] active:scale-[0.99]"
+        className="h-11 w-full rounded-full bg-[#09A2B0] text-sm font-bold text-white shadow-[0_6px_16px_rgba(9,162,176,0.28)] transition-all hover:bg-[#078C98] active:scale-[0.99]"
         onClick={() => onNavigate(callbackURL)}
       >
         <span>Go to Dashboard</span>
@@ -96,9 +115,10 @@ const SignedInCard = ({
       </Button>
 
       <Button
+        type="button"
         variant="outline"
         size="lg"
-        className="h-10 w-full border-gray-200 text-xs font-medium text-gray-600 hover:bg-gray-50 hover:text-red-600 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800"
+        className="h-10 w-full rounded-full border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50 hover:text-rose-600"
         onClick={onSignOut}
       >
         <LogOut className="mr-1.5 size-3.5" />
@@ -108,97 +128,63 @@ const SignedInCard = ({
   </div>
 );
 
-const GoogleMark = ({ className }: { className?: string }) => (
-  <svg viewBox="0 0 24 24" className={className} aria-hidden="true">
-    <path
-      d="M21.6 12.23c0-.7-.06-1.37-.19-2.02H12v3.82h5.39a4.6 4.6 0 0 1-2 3.02v2.5h3.24c1.9-1.75 2.97-4.33 2.97-7.32Z"
-      fill="#4285F4"
-    />
-    <path
-      d="M12 22c2.7 0 4.96-.9 6.61-2.44l-3.24-2.5c-.9.6-2.05.96-3.37.96-2.59 0-4.79-1.75-5.57-4.11H.79v2.64A10 10 0 0 0 12 22Z"
-      fill="#34A853"
-    />
-    <path
-      d="M6.43 19.92A6 6 0 0 1 6 17.2V14.5H2.86A9.9 9.9 0 0 0 2 12c0-1.62.39-3.15 1.08-4.5L6.43 10.5A5.98 5.98 0 0 1 6 12c0 .96.17 1.88.46 2.75l-.03.17Z"
-      fill="#FBBC05"
-    />
-    <path
-      d="M12 3.98c1.47 0 2.79.5 3.83 1.48l2.87-2.87C16.96.9 14.7 0 12 0A10 10 0 0 0 2.86 7.5L6.43 9.5A5.98 5.98 0 0 1 12 3.98Z"
-      fill="#EA4335"
-    />
-  </svg>
-);
-
-interface SignInFormProps {
+interface GoogleAuthPanelProps {
   authError: string | null;
   isSubmitting: boolean;
   onGoogleLogin: () => void;
 }
 
-const SignInForm = ({
+const GoogleAuthPanel = ({
   authError,
   isSubmitting,
   onGoogleLogin,
-}: SignInFormProps) => (
-  <div className="space-y-4">
-    <div className="space-y-1 text-center md:text-left">
-      <div className="text-slate-700 text-xl font-extrabold tracking-tight text-gray-900 sm:text-2xl dark:text-white">
-        Welcome Back! 👋
-      </div>
-      <div className="text-xs text-gray-600 sm:text-sm dark:text-gray-400">
-        Sign in to your parent account with Google to access child profiles,
-        speech drills, and milestones.
-      </div>
+}: GoogleAuthPanelProps) => (
+  <div className="space-y-5 py-4">
+    <div className="text-center">
+      <h1 className="m-0 text-[26px] leading-tight font-extrabold tracking-tight text-[#0D1B42] sm:text-[28px]">
+        Parent Account
+      </h1>
+      <p className="mt-1.5 text-xs leading-relaxed text-slate-500 sm:text-[13px]">
+        Sign in with Google to manage your child&apos;s speech learning,
+        practice activities, and progress insights.
+      </p>
     </div>
 
     {authError ? (
       <div
         role="alert"
-        className="flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50/80 p-3 text-rose-800 dark:border-rose-900/50 dark:bg-rose-950/40 dark:text-rose-200"
+        className="flex items-start gap-2.5 rounded-2xl border border-rose-200 bg-rose-50/90 p-3 text-rose-800"
       >
-        <AlertCircle className="mt-0.5 size-4 shrink-0 text-rose-600 dark:text-rose-400" />
+        <AlertCircle className="mt-0.5 size-4 shrink-0 text-rose-600" />
         <div className="flex-1 text-xs leading-tight">
           <p className="font-semibold">Sign-in Notice</p>
-          <p>{authError}</p>
+          <p className="mt-0.5">{authError}</p>
         </div>
       </div>
     ) : null}
 
-    <div className="space-y-2 pt-1">
-      <Button
+    <div className="space-y-2.5">
+      <button
         type="button"
-        variant="outline"
-        size="lg"
         disabled={isSubmitting}
         onClick={onGoogleLogin}
-        className="dark:hover:bg-gray-750 relative flex h-12 w-full items-center justify-center gap-3 rounded-xl border border-gray-200 bg-white px-5 text-sm font-semibold text-gray-800 shadow-sm transition-all duration-200 hover:border-[#0EB4C9] hover:bg-gray-50/80 hover:shadow-md active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-70 dark:border-gray-700 dark:bg-gray-800 dark:text-white dark:hover:border-[#0EB4C9]"
+        className="flex h-12 w-full cursor-pointer items-center justify-center gap-3 rounded-full border border-slate-200 bg-white px-5 text-sm font-bold text-[#0D1B42] shadow-[0_4px_14px_rgba(15,23,42,0.08)] transition-all hover:border-[#09A2B0] hover:bg-[#F5FCFD] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-70"
       >
         {isSubmitting ? (
           <>
-            <Loader2 className="size-4 animate-spin text-[#0EB4C9]" />
+            <Loader2 className="size-4.5 animate-spin text-[#09A2B0]" />
             <span>Connecting to Google...</span>
           </>
         ) : (
           <>
-            <GoogleMark className="size-4.5 shrink-0" />
+            <GoogleMark className="size-5 shrink-0" />
             <span>Continue with Google</span>
           </>
         )}
-      </Button>
+      </button>
 
-      <p className="text-center text-[11px] text-gray-400 dark:text-gray-500">
-        Fast & passwordless one-click authentication
-      </p>
-    </div>
-
-    <div className="rounded-xl border border-gray-100 bg-gray-50/80 p-3 text-xs text-gray-500 dark:border-gray-800 dark:bg-gray-800/50 dark:text-gray-400">
-      <div className="flex items-center gap-1.5 font-medium text-gray-700 dark:text-gray-300">
-        <ShieldCheck className="size-3.5 text-[#0EB4C9]" />
-        <span>Parental Privacy & COPPA Compliant</span>
-      </div>
-      <p className="mt-1 text-[11px] leading-relaxed text-gray-500 dark:text-gray-400">
-        voAIce is designed strictly for parental oversight. Your child&apos;s
-        audio and practice sessions remain private and protected.
+      <p className="text-center text-[11.5px] text-slate-400">
+        Fast &amp; passwordless one-click authentication
       </p>
     </div>
   </div>
@@ -247,151 +233,144 @@ const Login = () => {
 
   const handleSignOut = async () => {
     try {
-      signOut();
+      await signOut();
       toast.success("Signed out successfully");
     } catch {
       toast.error("Failed to sign out. Please try again.");
     }
   };
 
-  const renderContent = () => {
-    if (isAuthenticated) {
-      return (
-        <SignedInCard
-          callbackURL={callbackURL}
-          email={user?.email ?? "parent@example.com"}
-          image={user?.image ?? null}
-          name={user?.name ?? "Parent User"}
-          onNavigate={(url) => navigate(url, { replace: true })}
-          onSignOut={handleSignOut}
-        />
-      );
-    }
-
-    return (
-      <SignInForm
-        authError={authError}
-        isSubmitting={isSubmitting}
-        onGoogleLogin={handleGoogleLogin}
-      />
-    );
-  };
-
   return (
-    <main className="flex w-full items-center justify-center overflow-y-auto bg-radial-[at_top_right] from-[#E0F7FA]/70 via-[#F7FAFC] to-[#FFF9F0]/80 p-3 sm:p-5 md:p-6 lg:overflow-hidden dark:from-[#0F1E24] dark:via-[#131D22] dark:to-[#0B1519]">
-      <div className="relative mx-auto grid w-full max-w-4xl overflow-hidden rounded-2xl border border-white/60 bg-white/85 shadow-xl backdrop-blur-xl md:grid-cols-12 lg:max-h-[92svh] dark:border-white/10 dark:bg-gray-900/85">
-        {/* Left Column: Brand Showcase & Value Props */}
+    <main className="relative flex min-h-dvh w-full items-center justify-center overflow-x-hidden px-4 py-4 sm:px-6 sm:py-5 lg:px-8">
+      {/* Full-viewport Sky & Hills Background */}
+      <img
+        src={loginBg}
+        alt=""
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 h-full w-full object-cover object-center select-none"
+      />
+
+      {/* Split Card */}
+      <div className="relative z-10 grid w-full max-w-[980px] overflow-hidden rounded-[28px] bg-white shadow-[0_24px_60px_-15px_rgba(10,58,82,0.24)] md:grid-cols-12">
+        {/* Left Column: Teal Showcase Panel */}
         <section
           aria-label="About voAIce Speech Buddy"
-          className="relative flex flex-col justify-between overflow-hidden bg-gradient-to-br from-[#0EB4C9] via-[#0A9DB0] to-[#088292] p-6 text-white md:col-span-6 lg:p-8"
+          className="relative flex flex-col justify-between overflow-hidden bg-gradient-to-br from-[#12BAC4] via-[#09A3B0] to-[#058896] px-6 pt-6 pb-0 text-white sm:px-7 sm:pt-6 md:col-span-6"
         >
-          {/* Ambient Glow */}
-          <div className="pointer-events-none absolute -top-16 -left-16 size-48 rounded-full bg-white/10 blur-2xl" />
-          <div className="pointer-events-none absolute -right-16 -bottom-16 size-56 rounded-full bg-[#F59E0B]/20 blur-3xl" />
+          {/* Decorative Soft Teal Clouds / Hills */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -right-12 -bottom-16 size-64 rounded-full bg-[#047A87]/35"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute right-24 -bottom-20 size-52 rounded-full bg-[#047A87]/25"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -bottom-20 -left-10 size-56 rounded-full bg-[#1AD0DA]/20"
+          />
 
-          {/* Top Brand Header */}
-          <div className="relative z-10">
-            {/* <Link
-              to="/"
-              className="inline-flex items-center gap-2.5 transition-opacity hover:opacity-90"
-              aria-label="voAIce Home"
-            >
-              <div className="flex size-9 items-center justify-center rounded-xl bg-white text-lg font-bold text-[#0EB4C9] shadow-sm">
-                <span>♪</span>
-              </div>
-              <div>
-                <span className="text-xl font-extrabold tracking-tight text-white">
-                  voAIce
-                </span>
-                <span className="block text-[9px] font-bold tracking-widest text-[#E0F7FA]">
-                  SPEECH BUDDY
-                </span>
-              </div>
-            </Link> */}
-
-            <div className="space-y-2">
-              {/* <div className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-semibold tracking-wide text-white backdrop-blur-md">
-                <Sparkles className="size-3 text-amber-300" />
-                <span>Playful Speech Therapy for Kids</span>
-              </div> */}
-              <div className="text-xl leading-snug font-extrabold tracking-tight text-white sm:text-2xl">
-                Every voice deserves to be heard and celebrated.
-              </div>
-              <div className="text-xs leading-relaxed text-white/90 sm:text-sm">
-                Join families supporting early speech development through joyful
-                vocal playtime, interactive phonics, and smart progress
-                tracking.
-              </div>
+          {/* Top Hero Copy */}
+          <div className="relative z-20">
+            <h2 className="m-0 text-[24px] leading-[1.15] font-extrabold tracking-tight text-white sm:text-[28px]">
+              Support Your Child&apos;s
+            </h2>
+            <div className="mt-1.5 inline-flex items-center rounded-full bg-[#FFE234] px-4 py-0.5 text-[22px] leading-tight font-extrabold tracking-tight text-[#0C3C4C] shadow-sm sm:text-[25px]">
+              Speech Journey
             </div>
+            <p className="mt-2.5 max-w-[335px] text-[12.5px] leading-[1.45] font-medium text-white/95 sm:text-[13px]">
+              Create an account to track progress, access personalised practice,
+              and get AI-powered speech insights.
+            </p>
           </div>
 
-          {/* Feature List */}
-          <div className="relative z-10 my-4 space-y-2.5">
-            {FEATURES.map(({ icon: Icon, title, description }) => (
-              <div
-                key={title}
-                className="flex items-center gap-3 rounded-xl bg-white/10 p-2.5 backdrop-blur-sm transition-all hover:bg-white/15"
-              >
-                <div className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-white/20 text-white">
-                  <Icon className="size-4" />
-                </div>
-                <div className="min-w-0">
-                  <div className="text-xs font-semibold text-white">{title}</div>
-                  <div className="truncate text-[11px] text-white/80">
-                    {description}
+          {/* Bottom Showcase: Feature Pills + Cats Illustration */}
+          <div className="relative mt-4 flex flex-1 flex-col justify-end sm:min-h-[300px]">
+            <div className="relative z-20 ml-auto w-full space-y-2 sm:mb-16 sm:w-[53%]">
+              {FEATURES.map(({ icon: Icon, title, description }) => (
+                <div
+                  key={title}
+                  className="flex items-center gap-2.5 rounded-2xl bg-white px-3 py-2 shadow-[0_8px_20px_rgba(4,78,88,0.16)]"
+                >
+                  <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[#DCF5F7] text-[#089BA8]">
+                    <Icon className="size-4" />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="text-[11.5px] leading-tight font-extrabold text-[#0D1B42]">
+                      {title}
+                    </div>
+                    <p className="mt-0.5 text-[10px] leading-[1.28] text-slate-600">
+                      {description}
+                    </p>
                   </div>
                 </div>
-              </div>
-            ))}
-          </div>
-
-          {/* Testimonial / Trust Badge */}
-          <div className="relative z-10 rounded-xl border border-white/20 bg-black/10 p-3 backdrop-blur-md">
-            <div className="flex items-center gap-1.5 text-[11px] font-semibold text-amber-300">
-              <Heart className="size-3 fill-current" />
-              <span>Recommended by Parents & Speech Coaches</span>
+              ))}
             </div>
-            <p className="mt-1 text-[11px] text-white/90 italic">
-              &ldquo;With voAIce, daily practice feels like an exciting
-              adventure!&rdquo;
-            </p>
+
+            <img
+              src={loginCats}
+              alt="Parent and child cats learning together on voAIce Speech Buddy"
+              className="pointer-events-none mx-auto mt-3 w-[76%] max-w-[270px] select-none sm:absolute sm:bottom-0 sm:-left-3 sm:z-10 sm:mt-0 sm:w-[62%] sm:max-w-[295px]"
+            />
           </div>
         </section>
 
-        {/* Right Column: Authentication Card */}
+        {/* Right Column: Parent Account Card */}
         <section
           aria-label="Sign in"
-          className="flex flex-col justify-between p-6 sm:p-7 md:col-span-6 lg:p-8"
+          className="flex flex-col justify-between bg-white px-6 py-5 sm:px-8 sm:py-6 md:col-span-6"
         >
-          {/* Top navigation */}
-          <div className="flex items-center justify-between">
+          {/* Top Bar */}
+          <div className="flex items-center justify-between gap-2">
             <Link
               to="/"
-              className="text-xs font-medium text-gray-500 transition hover:text-[#0EB4C9] dark:text-gray-400"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 transition-colors hover:text-[#089BA8]"
             >
-              ← Back to Home
+              <ArrowLeft className="size-3.5" />
+              <span>Back to Home</span>
             </Link>
-            <div className="flex items-center gap-1 text-[11px] font-medium text-emerald-600 dark:text-emerald-400">
-              <ShieldCheck className="size-3.5" />
-              <span>Secure SSO</span>
+            <div className="inline-flex items-center gap-1.5 rounded-full border border-[#CBEFF2] bg-[#ECFAFB] px-3 py-1 text-[11px] font-semibold text-[#0B6E7D]">
+              <ShieldCheck className="size-3.5 text-[#089BA8]" />
+              <span>Secure &amp; Private</span>
             </div>
           </div>
 
-          {/* Center Form Content */}
-          <div className="my-auto py-4">{renderContent()}</div>
+          {/* Center Form or Signed-in View */}
+          <div className="my-auto py-3">
+            {isAuthenticated ? (
+              <SignedInCard
+                callbackURL={callbackURL}
+                email={user?.email ?? "parent@example.com"}
+                image={user?.image ?? null}
+                name={user?.name ?? "Parent User"}
+                onNavigate={(url) => navigate(url, { replace: true })}
+                onSignOut={handleSignOut}
+              />
+            ) : (
+              <GoogleAuthPanel
+                authError={authError}
+                isSubmitting={isSubmitting}
+                onGoogleLogin={handleGoogleLogin}
+              />
+            )}
+          </div>
 
-          {/* Footer note */}
-          <footer className="pt-3 text-center text-[11px] text-gray-400 dark:text-gray-500">
-            By signing in, you agree to voAIce&apos;s{" "}
-            <span className="cursor-pointer text-[#0EB4C9] hover:underline">
-              Terms of Service
-            </span>{" "}
-            and{" "}
-            <span className="cursor-pointer text-[#0EB4C9] hover:underline">
-              Privacy Policy
-            </span>
-            .
-          </footer>
+          {/* Bottom Privacy Banner */}
+          <div className="flex items-center gap-3 rounded-2xl border border-[#D4F0F3] bg-[#EAF8FA] px-3.5 py-2.5">
+            <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-[#CFF0F4] text-[#089BA8]">
+              <ShieldLockIcon className="size-5" />
+            </div>
+            <div className="min-w-0">
+              <div className="text-[12.5px] font-extrabold text-[#0B2D48]">
+                Your Child&apos;s Privacy Matters
+              </div>
+              <p className="mt-0.5 text-[11px] leading-[1.35] text-slate-600">
+                Your information and practice records are kept private, secure,
+                and used only to support your child&apos;s learning.
+              </p>
+            </div>
+          </div>
         </section>
       </div>
     </main>
