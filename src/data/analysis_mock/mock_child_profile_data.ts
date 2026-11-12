@@ -1,10 +1,26 @@
 /**
  * Mock User Data for voAIce Pediatric Clinical Suite
  * Contains patient demographic profile, learning progress,
- * and the `isUnlock` boolean flag that controls locked/unlocked diagnostic analytics.
+ * and the isUnlock boolean flag that controls locked/unlocked diagnostic analytics.
  */
 
+import AisyahProfile from "@/src/assets/aisyah-profile.png";
 import ProfileIcon from "@/src/assets/analysis/profile-icon.svg";
+import type { ChildProfileRow } from "@/src/types/analytics";
+
+export const TEMPORARY_ANALYTICS_CHILD_ID = 2;
+
+export const MOCK_CHILD_DATA: ChildProfileRow = {
+  id: TEMPORARY_ANALYTICS_CHILD_ID,
+  userId: "temporary-user-id",
+  name: "Aisyah Farhana",
+  gender: "Female",
+  avatar: AisyahProfile,
+  dateOfBirth: "2021-08-28",
+  createdAt: "2025-01-12T00:00:00Z",
+  updatedAt: "2025-01-12T00:00:00Z",
+  acumulatedStars: 0,
+};
 
 export interface UserClinicalProfile {
   id: string;

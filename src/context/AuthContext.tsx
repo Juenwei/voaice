@@ -1,101 +1,73 @@
-
 /**
- * AuthContext provides authentication state and functions to the application.
- * This is the central place to keep track of the user's authentication status and manage login/logout actions.
- * Retrieve variable "isAuthenticated" to check if the user is logged in or not.
+ * AuthContext integrates Better Auth with React state.
+ * It provides the current session, user profile, and authentication actions (Google SSO, signOut).
  */
 
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createContext, useContext, useMemo, type ReactNode } from "react";
+import { authClient, useSession } from "@/src/lib/auth-client";
 
-type UserProfile = {
+export type UserProfile = {
+  id: string;
   email: string;
-  image?: string | null;
   name: string;
+  image: string | null;
 };
+
+type SessionPayload = {
+  user: {
+    id: string;
+    email: string;
+    name: string;
+    image?: string | null;
+  };
+} | null;
 
 type AuthContextType = {
   isAuthenticated: boolean;
-  signIn: (profile?: Partial<UserProfile>) => void;
-  signOut: () => void;
+  isLoading: boolean;
+  signInWithGoogle: (callbackURL?: string) => Promise<void>;
+  signOut: () => Promise<void>;
   user: UserProfile | null;
 };
-
-const AUTH_STORAGE_KEY = "voaice-auth";
-const USER_STORAGE_KEY = "voaice-auth-user";
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(() => {
-    if (typeof window === "undefined") {
-      return false;
-    }
+  const { data, isPending } = useSession();
+  const sessionData = data as SessionPayload;
 
-    return window.localStorage.getItem(AUTH_STORAGE_KEY) === "true";
-  });
-  const [user, setUser] = useState<UserProfile | null>(() => {
-    if (typeof window === "undefined") {
-      return null;
-    }
-
-    const savedUser = window.localStorage.getItem(USER_STORAGE_KEY);
-
-    if (!savedUser) {
-      return null;
-    }
-
-    try {
-      return JSON.parse(savedUser) as UserProfile;
-    } catch {
-      return null;
-    }
-  });
-
-  useEffect(() => {
-    if (typeof window === "undefined") {
-      return;
-    }
-
-    window.localStorage.setItem(AUTH_STORAGE_KEY, String(isAuthenticated));
-  }, [isAuthenticated]);
-
-  useEffect(() => {
-    if (typeof window === "undefined") {
-      return;
-    }
-
-    if (user) {
-      window.localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(user));
-      return;
-    }
-
-    window.localStorage.removeItem(USER_STORAGE_KEY);
-  }, [user]);
-
-  const signIn = (profile: Partial<UserProfile> = {}) => {
-    const nextUser: UserProfile = {
-      email: profile.email ?? "parent@example.com",
-      image: profile.image ?? null,
-      name: profile.name ?? "Parent User",
+  const user: UserProfile | null = useMemo(() => {
+    if (!sessionData?.user) return null;
+    return {
+      id: sessionData.user.id,
+      email: sessionData.user.email,
+      name: sessionData.user.name,
+      image: sessionData.user.image ?? null,
     };
+  }, [sessionData]);
 
-    setUser(nextUser);
-    setIsAuthenticated(true);
+  const isAuthenticated = Boolean(user);
+
+  const signInWithGoogle = async (callbackURL: string = "/dashboard") => {
+    await authClient.signIn.social({
+      provider: "google",
+      callbackURL,
+    });
   };
 
-  const signOut = () => {
-    setUser(null);
-    setIsAuthenticated(false);
+  const signOut = async () => {
+    await authClient.signOut({});
   };
 
   const value = useMemo<AuthContextType>(
     () => ({
       isAuthenticated,
-      signIn,
+      isLoading: isPending,
+      signInWithGoogle,
       signOut,
       user,
     }),
-    [isAuthenticated, user]
+    [isAuthenticated, isPending, user]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

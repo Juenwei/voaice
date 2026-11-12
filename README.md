@@ -7,6 +7,12 @@ Currently, two official plugins are available:
 - [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
 - [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
 
+## External Library (Compulsory to Install, You can check my enter "npm ls" in terminal)
+**react-player** React Library to stream video in Website.(npm install react-player)
+**axios** The HTTP Request Client to handling communication & Payload & Response with Backend (npm install axios)
+**lucide-react** The Library of providing SVG icon (npm install lucide-react)
+**better-auth** The Library for client side authetication.(npm install better-auth)
+
 ## React Compiler
 
 The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
