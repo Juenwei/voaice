@@ -18,10 +18,6 @@ class VTTWordRequest(BaseModel):
         default_factory=list,
         description="Phoneme breakdown sequence of the word",
     )
-    audio_base64: str | None = Field(
-        default=None,
-        description="Base64-encoded audio string if evaluating this single word independently",
-    )
 
     model_config = ConfigDict(from_attributes=True)
 
