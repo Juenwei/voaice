@@ -1,7 +1,6 @@
 import {
   Activity,
   CheckCircle2,
-  FileDown,
   GitFork,
   Plus,
   Repeat,
@@ -99,13 +98,11 @@ export interface AiInsightComponentProps {
   isUnlock: boolean;
   description: string;
   nextSteps: NextStep[];
-  onExport?: () => void;
   className?: string;
 }
 
 const AiInsightComponent = ({
   isUnlock,
-  onExport,
   description,
   nextSteps,
   className = "",
@@ -178,15 +175,6 @@ const AiInsightComponent = ({
             />
           </div>
 
-          {/* Export to PDF Report Button */}
-          <button
-            type="button"
-            onClick={onExport}
-            className="mt-1 flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-blue-200 bg-white px-4 py-3 text-xs font-bold text-blue-700 shadow-sm transition hover:border-blue-300 hover:bg-blue-50 hover:text-blue-900 sm:text-sm"
-          >
-            <FileDown className="h-4 w-4 text-slate-500" />
-            <span>Export to PDF Report</span>
-          </button>
         </div>
       ) : (
         <AnalysisBlockedTab
