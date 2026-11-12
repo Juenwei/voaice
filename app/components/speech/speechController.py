@@ -1,10 +1,28 @@
 
 import re
 
-from fastapi import APIRouter, UploadFile, File, Form, HTTPException
+from fastapi import (
+    APIRouter,
+    UploadFile,
+    File,
+    Form,
+    HTTPException,
+    Depends,
+)
+
+from sqlalchemy.orm import Session
+
+from app.database import get_db
 
 from app.components.speech.speechEngine import get_speech_engine
-from app.components.speech.pronunciation import make_expected_pronunciations
+
+from app.components.speech.pronunciation import (
+    make_expected_pronunciations,
+)
+
+from app.components.speech.phoneme_repository import (
+    get_database_pronunciation,
+)
 
 from app.components.speech.phonemeAnalyzer import (
     assess_best_pronunciation,
@@ -110,10 +128,12 @@ def get_sentence_pronunciations(sentence: str, tokenizer):
 
 # =========================================================
 # SENTENCE PRACTICE FEEDBACK
-# No attempt or game progression management here.
 # =========================================================
 
-def generate_sentence_feedback(result: dict, needs_practice_words: list[str]) -> str:
+def generate_sentence_feedback(
+    result: dict,
+    needs_practice_words: list[str]
+) -> str:
 
     score = result.get("score")
 
@@ -188,7 +208,9 @@ def speech_health():
 )
 def practice_word(
     word: str = Form(...),
+    contents_word_id: int = Form(...),
     audio: UploadFile = File(...),
+    db: Session = Depends(get_db),
 ):
 
     word = word.strip().lower()
@@ -205,8 +227,15 @@ def practice_word(
             detail="Target word is too long."
         )
 
+    if contents_word_id <= 0:
+        raise HTTPException(
+            status_code=400,
+            detail="Invalid contents_word_id."
+        )
+
     try:
 
+        # 1. Read uploaded audio
         audio_bytes = audio.file.read()
 
         if not audio_bytes:
@@ -215,16 +244,16 @@ def practice_word(
                 detail="Uploaded audio is empty."
             )
 
-        # Load model once and reuse it
+        # 2. Load speech model
         engine = get_speech_engine()
 
-        # Decode WAV audio
+        # 3. Decode WAV audio
         audio_array = engine.decode_wav(
             audio_bytes,
             max_seconds=8.0
         )
 
-        # Detect actual phonemes
+        # 4. Detect actual phonemes from child's audio
         actual_phonemes = engine.detect_phonemes(audio_array)
 
         if not actual_phonemes:
@@ -233,11 +262,34 @@ def practice_word(
                 detail="No phonemes could be detected from the recording."
             )
 
-        # Get expected pronunciation
-        expected_candidates = make_expected_pronunciations(
-            word,
-            engine.tokenizer
+        # =================================================
+        # 5. GET EXPECTED PRONUNCIATION
+        # =================================================
+
+        db_result = get_database_pronunciation(
+            db=db,
+            contents_word_id=contents_word_id,
+            submitted_word=word
         )
+
+        if db_result is not None:
+
+            # Use phonemes from database
+            expected_candidates = [
+                db_result["expected_phonemes"]
+            ]
+
+            pronunciation_source = "database"
+
+        else:
+
+            # Fallback to CMUdict
+            expected_candidates = make_expected_pronunciations(
+                word,
+                engine.tokenizer
+            )
+
+            pronunciation_source = "CMUdict"
 
         if not expected_candidates:
             raise HTTPException(
@@ -245,19 +297,27 @@ def practice_word(
                 detail=f"No supported pronunciation found for '{word}'."
             )
 
-        # Compare phonemes
+        print(
+            f"Pronunciation source for '{word}': "
+            f"{pronunciation_source}"
+        )
+
+        # =================================================
+        # 6. COMPARE EXPECTED AND ACTUAL PHONEMES
+        # =================================================
+
         result = assess_best_pronunciation(
             expected_candidates,
             actual_phonemes
         )
 
-        # Generate feedback
+        # 7. Generate feedback
         feedback = generate_feedback(
             word,
             result
         )
 
-        # Return JSON response
+        # 8. Return JSON response
         return WordPracticeResponse(
             word=word,
 

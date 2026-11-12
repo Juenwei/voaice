@@ -20,6 +20,19 @@ dependencies = [
     "fastapi-betterauth>=0.1.6",
     "pyjwt[crypto]>=2.9.0",
     "boto3>=1.43.127",
+    "pydantic>=2.14.0",
+    "langchain-protocol>=0.0.20",
+    "langsmith>=0.14.14",
+    "httpx>=0.28.1",
+    "httpx2>=2.16.0",
+    "requests>=2.34.2",
+    "pyyaml>=6.0.3",
+    "numpy>=2.5.4",
+    "torch>=2.15.0",
+    "sounddevice>=0.5.6",
+    "cmudict>=1.1.3",
+    "transformers>=5.22.2",
+    "python-multipart>=0.0.33",
 ]
 
 [tool.uv]

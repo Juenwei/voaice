@@ -30,3 +30,11 @@ espyak
 
 # Cloud Storage
 boto3
+
+#speech to text 
+numpy
+torch
+sounddevice
+cmudict
+transformers
+python-multipart
