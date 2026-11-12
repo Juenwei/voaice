@@ -14,6 +14,8 @@ from espyak import G2P
 from app.models.games.PhonemeModel import Phoneme
 
 from app.database import get_db
+from app.schemas.games import SentenceFormatResponse
+from app.services.WordGeneratedService_Revamp import WordGeneratedServiceRevamp
 
 # -------------------------------------------------------------------------
 # 2. Pydantic Schemas
@@ -226,4 +228,28 @@ async def resolve_word_phonemes(
         word=payload.word,
         raw_ipa=raw_ipa,
         phonemes=response_phonemes
+    )
+
+
+@router.get(
+    "/test-generate",
+    response_model=List[SentenceFormatResponse],
+    status_code=status.HTTP_200_OK,
+    summary="Test generating words/sentences for child with revamp G2P matching",
+)
+def test_generate_words(
+    game_id: int,
+    category_id: int,
+    child_id: int,
+    db: DbSessionDep,
+) -> List[SentenceFormatResponse]:
+    """
+    Connects to WordGeneratedServiceRevamp to test full generation flow
+    (LLM word/sentence generation + revamped G2P phoneme decomposition & DB matching).
+    """
+    return WordGeneratedServiceRevamp.create_words_for_child(
+        game_id=game_id,
+        category_id=category_id,
+        child_id=child_id,
+        db=db,
     )
