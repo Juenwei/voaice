@@ -30,3 +30,9 @@ espyak
 
 # Cloud Storage
 boto3
+
+#RAG
+langchain-mongodb
+pymongo
+pypdf
+langchain-text-splitters
