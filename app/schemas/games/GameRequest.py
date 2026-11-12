@@ -12,11 +12,22 @@ class GameStartRequest(BaseModel):
     ref_game_id : int = Field(..., description="ID of the use category of game mode for this game session")
     child_id : int = Field(..., description="ID of the owner creating this game session")
     ref_category : int = Field(..., description="ID of the category of the question/course will be used for this game session")
+    speed: Literal["normal", "slow"] = Field(
+        default="normal",
+        description="Speech speed for generated TTS audio: 'normal' or 'slow'",
+    )
     generated_content: list[ExtractedLevelItem] = Field(
         ...,
         min_length=1,
         description="Generated game content levels including sentence, media URLs, words, and phonemes",
     )
+
+    @field_validator("speed", mode="before")
+    @classmethod
+    def normalize_speed(cls, v: Any) -> Any:
+        if isinstance(v, str):
+            return v.strip().lower()
+        return v
 
     @field_validator("generated_content", mode="before")
     @classmethod

@@ -28,6 +28,13 @@ pyyaml
 # Speech / Phonetics (if using G2P conversion)
 espyak
 
+#speech to text 
+numpy
+torch
+sounddevice
+cmudict
+transformers
+
 # Cloud Storage
 boto3
 

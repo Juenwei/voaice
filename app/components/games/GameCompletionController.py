@@ -10,6 +10,11 @@ from app.components.games.enums.GameStatus import GameContentStatus, GameProgres
 from app.schemas.games.GameResponse import GameCompletionResponse, GameProgressResponse
 from app.models.games.GameModel import GameProgress, Game, GameCompletion
 from app.models.games.GameContentModel import GameContent
+from app.services.CalculateService import (
+    CalculateScoreService,
+    is_soda_error_present,
+    to_percentage_0_100,
+)
 
 API_PREFIX = os.getenv("API_PREFIX")
 
@@ -21,25 +26,7 @@ router = APIRouter(
 DbSessionDep = Annotated[Session, Depends(get_db)]
 
 # =============================================================================
-# 1. Helper Function: Transition `game_progresses.status` to 'completed'
-# =============================================================================
-
-
-def is_soda_error_present(soda_json: dict | None) -> bool:
-    """Returns True (+1 occurrence) if the JSONB column is not NULL and exists == True."""
-    return isinstance(soda_json, dict) and soda_json.get("exists") is True
-
-
-def to_percentage_0_100(numerator: float, denominator: float) -> float:
-    """Calculates (numerator / denominator) * 100 rounded to 2 decimal places (0.00 - 100.00)."""
-    if denominator <= 0:
-        return 0.00
-    pct = (numerator / denominator) * 100
-    return pct
-
-
-# =============================================================================
-# 2. POST Endpoint: Create `game_completions` & Auto-Complete `game_progresses`
+# 1. POST Endpoint: Create `game_completions` & Auto-Complete `game_progresses`
 # =============================================================================
 
 @router.post(
@@ -103,31 +90,9 @@ def create_game_completion(
             ),
         )
 
-    # Accumulate SODA occurrences across all words and sentence_pcc_score across all levels
-    total_words = 0
-    sub_count = 0
-    omi_count = 0
-    dis_count = 0
-    add_count = 0
-    accumulated_sentence_pcc = 0
-
-    for content in contents:
-        # Skipped levels have sentence_pcc_score = 0, naturally lowering the percentage
-        level_score = content.sentence_pcc_score or 0
-        accumulated_sentence_pcc += level_score
-
-        for word in content.words:
-            total_words += 1
-
-            # Skipped levels have NULL SODA columns, so is_soda_error_present returns False
-            if is_soda_error_present(word.substitution):
-                sub_count += 1
-            if is_soda_error_present(word.omission):
-                omi_count += 1
-            if is_soda_error_present(word.distortion):
-                dis_count += 1
-            if is_soda_error_present(word.addition):
-                add_count += 1
+    # Accumulate SODA occurrences and calculate percentages via CalculateScoreService
+    soda_summary = CalculateScoreService.calculate_soda_from_contents(contents)
+    total_words = soda_summary["total_words"]
 
     if total_words == 0:
         raise HTTPException(
@@ -136,11 +101,11 @@ def create_game_completion(
         )
 
     # Rule 1 & 4: SODA Percentage (0 to 100) = (occurrences / total_words) * 100
-    total_words_dec = total_words
-    avg_substitution = to_percentage_0_100(sub_count, total_words_dec)
-    avg_omission = to_percentage_0_100(omi_count, total_words_dec)
-    avg_distortion = to_percentage_0_100(dis_count, total_words_dec)
-    avg_addition = to_percentage_0_100(add_count, total_words_dec)
+    avg_substitution = soda_summary["avg_substitution"]
+    avg_omission = soda_summary["avg_omission"]
+    avg_distortion = soda_summary["avg_distortion"]
+    avg_addition = soda_summary["avg_addition"]
+    accumulated_sentence_pcc = soda_summary["accumulated_sentence_pcc"]
 
     # Average tried_attempts across game_contents under this game_id,
     # excluding 'skipped' levels from both numerator and denominator
@@ -179,29 +144,3 @@ def create_game_completion(
 
     return GameCompletionResponse.model_validate(new_completion)
 
-
-
-# @router.patch(
-#     "/{game_id}/progress",
-#     tags=["Game Completion (POST & PATCH)"],
-# )
-# def patch_game_progress_status(
-#     game_id: Annotated[int, Path(gt=0, description="ID from table 'game'")],
-#     db: DbSessionDep,
-# ) -> GameProgressResponse:
-#     """
-#     Standalone PATCH endpoint that uses the same `complete_game_progress_helper`
-#     to transition `game_progresses.status` from 'incomplete' to 'completed'.
-#     """
-#     stmt = select(GameProgress).where(GameProgress.game_id == game_id)
-#     progress = db.scalar(stmt)
-#     if not progress:
-#         raise HTTPException(
-#             status_code=status.HTTP_404_NOT_FOUND,
-#             detail=f"game_progresses for game_id={game_id} not found.",
-#         )
-
-#     updated_progress = complete_game_progress_helper(db=db, progress=progress)
-#     db.commit()
-#     db.refresh(updated_progress)
-#     return GameProgressResponse.model_validate(updated_progress)

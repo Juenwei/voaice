@@ -18,8 +18,11 @@ from app.models.games.PhonemeModel import Phoneme
 from app.models.games.GameModel import Game,GameProgress
 from app.models.games.GameContentModel import GameContent, ContentsWord, ContentWordPhoneme
 
-
 from app.components.games.enums.GameStatus import GameContentStatus, GameProgressStatus
+from app.services.TextToSpeechService import (
+    ResolvedWordAudio,
+    generate_and_store_level_items_audio,
+)
 
 API_PREFIX = os.getenv("API_PREFIX")
 
@@ -56,6 +59,18 @@ def start_new_game_full(
     category_id = payload.ref_category
     phoneme_lookup = get_phoneme_lookup_map(db)
 
+    # 0. Resolve and upload all 3-tier TTS audio in S3 BEFORE inserting game content rows
+    try:
+        resolved_audio = generate_and_store_level_items_audio(
+            levels=payload.generated_content,
+            speed=payload.speed,
+        )
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Unable to generate and store speech in S3 during game initialization: {e}",
+        )
+
     # 1. Create `game`
     new_game = Game(
         child_id=payload.child_id,
@@ -74,14 +89,16 @@ def start_new_game_full(
     db.add(new_progress)
     db.flush()
 
-    # 3. Create `game_contents`, `contents_word`, and `contentword_phoneme`
-    for level_item in payload.generated_content:
+    # 3. Create `game_contents`, `contents_word`, and `contentword_phoneme` with S3 audio URLs in 1 go
+    for idx, level_item in enumerate(payload.generated_content):
+        level_audio = resolved_audio[idx]
         new_content = GameContent(
             game_progress_id=new_progress.id,
             status=GameContentStatus.INCOMPLETE.value,
             sentence=level_item.sentence,
             img_url=level_item.img_url,
             video_url=level_item.video_url,
+            sentence_audio_url=level_audio.sentence_audio_url,
             tried_attempts=0,
             sentence_pcc_score=None,
         )
@@ -93,10 +110,13 @@ def start_new_game_full(
             game_content_id=new_content.id,
             words_list=level_item.words,
             phoneme_lookup=phoneme_lookup,
+            words_audio=level_audio.words,
         )
 
     db.commit()
     db.refresh(new_game)
+
+    
     return GameStartResponse.model_validate(new_game)
 
 @router.get(
@@ -229,18 +249,22 @@ def create_words_and_phonemes_for_content(
     game_content_id: int,
     words_list: list[ExtractedWordItem],
     phoneme_lookup: dict[tuple[str, int], int],
+    words_audio: list[ResolvedWordAudio] | None = None,
 ) -> list[ContentsWord]:
-    """Inserts rows into `contents_word` (NULL SODA/pcc_score) and `contentword_phoneme`."""
+    """Inserts rows into `contents_word` (with resolved S3 audio URLs and NULL SODA/pcc_score) and `contentword_phoneme`."""
     created_words: list[ContentsWord] = []
 
-    for word_item in words_list:
+    for w_idx, word_item in enumerate(words_list):
         # Format syllabus list ["Ap", "ple"] into string for VARCHAR(100) column
         syllabus_str = json.dumps(word_item.syllabus)
+        word_audio = words_audio[w_idx] if words_audio and w_idx < len(words_audio) else None
 
         new_word = ContentsWord(
             game_content_id=game_content_id,
             word=word_item.word,
             syllabus=syllabus_str,
+            audio_url=word_audio.audio_url if word_audio else None,
+            syllable_audio_url=word_audio.syllable_audio_url if word_audio else None,
             substitution=None,
             addition=None,
             distortion=None,
