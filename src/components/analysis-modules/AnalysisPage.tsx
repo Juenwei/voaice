@@ -8,6 +8,7 @@ import AiInsightComponent from "./analysis-page/AiInsightTab";
 import ChildProgressReport from "./analysis-page/ChildProgressReport";
 import PhonemeArticulationComponent from "./analysis-page/PhonemeArticulationTab";
 import SodaMatrixComponent from "./analysis-page/SodaMatrixTab";
+import GuidedLearningPanel from "./analysis-page/GuidedLearningPanel";
 
 export interface AnalysisPageProps {
     user: ChildProfileRow;
@@ -100,6 +101,12 @@ const AnalysisPage = ({
                     isUnlock={isUnlock}
                     description={displayedAnalytics.insight}
                     nextSteps={displayedAnalytics.recommendations}
+                />
+
+                <GuidedLearningPanel
+                    key={user.id}
+                    childId={user.id}
+                    isUnlocked={isUnlock}
                 />
 
                 <AnalyticsDisclaimer />

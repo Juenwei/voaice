@@ -76,3 +76,14 @@ export interface ChildAnalytics {
   insight: string;
   recommendations: NextStep[];
 }
+
+export interface PracticeGuidanceCitation {
+  source: string;
+  page: number | null;
+}
+
+export interface PracticeGuidance {
+  target_summary: string;
+  answer: string;
+  citations: PracticeGuidanceCitation[];
+}
