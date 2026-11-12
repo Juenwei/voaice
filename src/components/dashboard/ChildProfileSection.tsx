@@ -2,7 +2,6 @@
 import { useState, useEffect } from "react";
 import type { Child } from "../../data/mock-data";
 import {
-  ArrowRight,
   CalendarDays,
   Cake,
   Venus,
@@ -60,7 +59,7 @@ const getDefaultAvatar = (gender: string | null | undefined) => {
 
 const ChildProfileSection = ({
   child,
-  onViewProfile,
+//   onViewProfile,
 }: ChildProfileSectionProps) => {
   const age = calculateAge(child.dateOfBirth);
 
@@ -174,9 +173,9 @@ const ChildProfileSection = ({
                 {formatDate(child.dateOfBirth)}
               </p>
 
-              <p className="mt-1 text-sm text-slate-500">
+              {/* <p className="mt-1 text-sm text-slate-500">
                 Date of Birth
-              </p>
+              </p> */}
             </div>
           </div>
 
@@ -193,22 +192,22 @@ const ChildProfileSection = ({
                   : `${age} ${age === 1 ? "year" : "years"} old`}
               </p>
 
-              <p className="mt-1 text-sm text-slate-500">
+              {/* <p className="mt-1 text-sm text-slate-500">
                 Age
-              </p>
+              </p> */}
             </div>
           </div>
         </div>
 
         {/* View Full Profile */}
-        <button
+        {/* <button
           type="button"
           onClick={onViewProfile}
           className="mt-4 inline-flex items-center justify-center gap-2 rounded-xl border border-blue-200 bg-white/80 px-4 py-2 text-sm font-semibold text-blue-700 shadow-sm transition hover:border-blue-300 hover:bg-white hover:text-blue-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
         >
           View Child full profile
           <ArrowRight className="h-4 w-4" />
-        </button>
+        </button> */}
 
       </div>
     </section>

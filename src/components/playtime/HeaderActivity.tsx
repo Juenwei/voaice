@@ -1,48 +1,137 @@
-import { Badge } from "@/components/ui/badge";
-import { Flame, Headphones } from "lucide-react";
+import type { Child } from "../../data/mock-data";
+import childProfileBg from "../../assets/dashboard/child-profile.png";
 
-const HeaderActivity = () => (
-    <>
-        <div className="relative card-name bg-white flex flex-wrap justify-between text-slate-700">
-            {/* Left side section */}
-            <div className="flex items-center gap-2">
-                {/* Image */}
-                <div className="relative grid size-10 shrink-0 place-items-center rounded-[1.35rem] bg-primary text-slate-700 shadow-lg shadow-primary/20 sm:size-12">
-                    <span className="text-3xl" aria-hidden="true">
-                        🧒
-                    </span>
-                </div>
+interface HeaderActivityProps {
+    selectedChild: Child | null;
+    loading: boolean;
+    error: string | null;
+    avatarSource: string;
+    avatarKey: string;
+    imageError: boolean;
+    isValidImage: boolean;
+    defaultAvatar: string;
+    onImageError: () => void;
+}
 
-                {/* Header main */}
-                <div>
-                    <div className="mb-1 flex flex-wrap items-center gap-2">
-                        <Badge variant="streak" className="gap-0.5">
-                            <Flame className="size-3.5 fill-current" />
-                            4 Days
-                        </Badge>
-                    </div>
-                    <div className="text-3xl font-bold tracking-tight sm:text-lg">
-                        Hi Aisyah! Ready to play?
-                    </div>
-                </div>
+const HeaderActivity = ({
+    selectedChild,
+    loading,
+    error,
+    avatarSource,
+    avatarKey,
+    imageError,
+    isValidImage,
+    defaultAvatar,
+    onImageError,
+}: HeaderActivityProps) => {
+
+    if (loading) {
+        return (
+            <div className="flex min-h-40 items-center justify-center">
+                <p className="text-lg font-semibold text-blue-700">
+                    Loading child profile...
+                </p>
             </div>
+        );
+    }
 
-            {/* Right side section */}
-            <div className="flex items-center gap-3 px-2 py-2 sm:self-end">
-                <div className="bg-primary/10 grid size-10 place-items-center rounded-xl text-primary">
-                    <Headphones className="size-5" />
-                </div>
-                <div>
-                    <p className="text-[10px] font-medium tracking-wide text-slate-400 uppercase">
-                        Target Session
-                    </p>
-                    <p className="text-base font-bold text-slate-800">
-                        12 mins
-                    </p>
-                </div>
+    if (error) {
+        return (
+            <div className="flex min-h-40 flex-col items-center justify-center gap-3">
+                <p className="font-semibold text-red-600">
+                    Unable to load child profile.
+                </p>
+                <p className="text-sm text-slate-600">{error}</p>
+                <button
+                    type="button"
+                    onClick={() => window.location.reload()}
+                    className="rounded-xl bg-blue-600 px-5 py-2 text-white hover:bg-blue-700"
+                >
+                    Try Again
+                </button>
             </div>
-        </div>
-    </>
-);
+        );
+    }
+
+    if (!selectedChild) {
+        return (
+            <div className="flex min-h-40 items-center justify-center">
+                <p className="text-slate-600">
+                    No child profile found. Please add a child profile first.
+                </p>
+            </div>
+        );
+    }
+
+    
+    return (
+        <>
+            <section
+                className="relative isolate overflow-hidden rounded-[28px] border border-sky-100 bg-cover bg-[center_57%] bg-no-repeat px-4 py-2 shadow-sm sm:px-5 sm:py-3 lg:px-6 lg:py-3"
+                style={{
+                backgroundImage: `url(${childProfileBg})`,
+                }}
+            >
+                <div className="relative flex min-w-0 flex-col items-center gap-5 sm:flex-row sm:items-center sm:gap-6">
+                    {/* Child Avatar */}
+                    <div className="relative shrink-0">
+                        <div className="h-28 w-28 overflow-hidden rounded-full border-4 border-sky-200 bg-white shadow-sm sm:h-32 sm:w-32">
+
+                        {isValidImage && !imageError ? (
+                            <img
+                            key={avatarKey}
+                            src={avatarSource}
+                            alt={`${selectedChild.name}'s profile`}
+                            className="h-full w-full object-cover"
+                            onError={onImageError}
+                            />
+                        ) : (
+                            <div className="flex h-full w-full items-center justify-center bg-sky-50 text-6xl">
+                            {defaultAvatar}
+                            </div>
+                        )}
+
+                        </div>
+
+                        {/* Decorative sparkles */}
+                        <span
+                        aria-hidden="true"
+                        className="absolute -right-2 top-0 text-2xl text-amber-400"
+                        >
+                        ✦
+                        </span>
+
+                        <span
+                        aria-hidden="true"
+                        className="absolute -right-3 top-5 text-xl text-amber-300"
+                        >
+                        ✦
+                        </span>
+
+                        <span
+                        aria-hidden="true"
+                        className="absolute -left-1 bottom-3 text-lg text-amber-300"
+                        >
+                        ✦
+                        </span>
+                    </div>
+
+                    {/* Child Information */}
+                    <div className="">
+                        
+                        {/* Name */}
+                        <h2 className="text-blue-800 break-words text-2xl font-extrabold leading-tight tracking-tight sm:text-3xl">
+                            {selectedChild.name}
+                        </h2>
+                        <h2 className="break-words text-xl font-extrabold leading-tight tracking-tight sm:text-3xl">
+                            Ready to Play?
+                        </h2>
+                    </div>
+                </div>
+
+            </section>
+        </>
+    )
+};
 
 export default HeaderActivity;
