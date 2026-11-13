@@ -3,7 +3,6 @@ import { Link } from "react-router-dom";
 
 import { Badge } from "@/components/ui/badge";
 import bannerBackground from "@/src/assets/dashboard/child-profile.png";
-import catMascot from "@/src/assets/mascot/mascot-video/wavingHand.gif";
 import type { ChildProfileRow } from "@/src/types/analytics";
 
 interface AnalysisBannerProps {
@@ -94,7 +93,7 @@ const AnalysisBanner = ({
           </p>
         </div>
       </div>
-      
+
       <Link
         to="/dashboard"
         className="analysis-banner-dashboard-link absolute right-0 bottom-0 z-20 inline-flex items-center gap-1 rounded-tl-[28px] bg-white/70 px-3 py-2 text-md font-semibold text-primary transition hover:bg-secondary hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2"
