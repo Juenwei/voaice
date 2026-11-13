@@ -10,12 +10,14 @@ interface AnalysisBannerProps {
   user: ChildProfileRow;
   ageLabel: string;
   enrolledDate: string;
+  titleId?: string;
 }
 
 const AnalysisBanner = ({
   user,
   ageLabel,
   enrolledDate,
+  titleId = "analysis-banner-title",
 }: AnalysisBannerProps) => {
   const isImageAvatar =
     user.avatar.startsWith("http://") ||
@@ -25,7 +27,7 @@ const AnalysisBanner = ({
 
   return (
     <section
-      aria-labelledby="analysis-banner-title"
+      aria-labelledby={titleId}
       className="relative isolate flex min-h-[96px] w-full items-center gap-3 overflow-hidden rounded-3xl px-4 py-2 text-slate-700 shadow-md sm:gap-4 sm:px-7 max-[480px]:min-h-[88px] max-[480px]:rounded-2xl max-[480px]:px-4"
     >
       <img
@@ -56,7 +58,7 @@ const AnalysisBanner = ({
 
         <div className="min-w-0">
           <h1
-            id="analysis-banner-title"
+            id={titleId}
             className="analysis-banner-title text-xs font-bold tracking-[0.12em] text-teal-700 uppercase"
           >
             Analysis
@@ -94,7 +96,7 @@ const AnalysisBanner = ({
         />
         <Link
           to="/dashboard"
-          className="mb-1 inline-flex items-center gap-1 rounded-full border border-white/80 bg-white/95 px-2.5 py-1.5 text-[11px] font-bold text-teal-800 shadow-sm transition hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2 sm:px-3 sm:text-xs"
+          className="analysis-banner-dashboard-link mb-1 inline-flex items-center gap-1 rounded-full border border-white/80 bg-white/95 px-2.5 py-1.5 text-[11px] font-bold text-teal-800 shadow-sm transition hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2 sm:px-3 sm:text-xs"
         >
           Dashboard
           <ArrowRight aria-hidden="true" className="size-3.5" />
