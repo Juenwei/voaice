@@ -238,7 +238,7 @@ const Analysis = () => {
   }
 
   return (
-    <div className="min-h-screen bg-teal-50 p-4">
+    <div className="min-h-screen w-full bg-teal-50">
       {childIdSelector}
       {currentView === "analysis" && (
         <AnalysisPage

@@ -2,7 +2,7 @@ import { ArrowRight, CalendarDays, Star } from "lucide-react";
 import { Link } from "react-router-dom";
 
 import { Badge } from "@/components/ui/badge";
-import bannerBackground from "@/src/assets/analysis/AnalyticsBanner.jpg";
+import bannerBackground from "@/src/assets/dashboard/child-profile.png";
 import catMascot from "@/src/assets/mascot/mascot-video/wavingHand.gif";
 import type { ChildProfileRow } from "@/src/types/analytics";
 
@@ -28,51 +28,61 @@ const AnalysisBanner = ({
   return (
     <section
       aria-labelledby={titleId}
-      className="relative isolate flex min-h-[96px] w-full items-center gap-3 overflow-hidden rounded-3xl px-4 py-2 text-slate-700 shadow-md sm:gap-4 sm:px-7 max-[480px]:min-h-[88px] max-[480px]:rounded-2xl max-[480px]:px-4"
+      className="analysis-banner relative isolate w-full overflow-hidden rounded-[28px] border border-sky-100 bg-cover bg-[center_57%] bg-no-repeat px-4 py-2 text-slate-700 shadow-sm sm:px-5 sm:py-3 lg:px-6 lg:py-3"
+      style={{ backgroundImage: `url(${bannerBackground})` }}
     >
-      <img
-        src={bannerBackground}
-        alt=""
-        aria-hidden="true"
-        className="absolute inset-0 z-0 h-full w-full object-cover object-center"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 z-10 bg-gradient-to-r from-sky-50/48 via-sky-50/43 to-sky-50/15"
-      />
-
-        <div className="relative z-20 flex min-w-0 flex-1 items-center gap-3 pr-24 sm:gap-4 sm:pr-36">
-        <div className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-white bg-sky-100 text-3xl shadow-md sm:size-14">
-          {isImageAvatar ? (
-            <img
-              src={user.avatar}
-              alt={`${user.name}'s profile`}
-              className="h-full w-full object-cover"
-            />
-          ) : (
-            <span role="img" aria-label={`${user.name}'s profile character`}>
-              {user.avatar || "🧒"}
-            </span>
-          )}
+      <div className="relative flex min-w-0 flex-col items-center gap-5 pr-20 sm:flex-row sm:items-center sm:gap-6 sm:pr-32">
+        <div className="relative shrink-0">
+          <div className="flex size-24 items-center justify-center overflow-hidden rounded-full border-4 border-sky-200 bg-white text-5xl shadow-sm sm:size-28 sm:text-6xl lg:size-32">
+            {isImageAvatar ? (
+              <img
+                src={user.avatar}
+                alt={`${user.name}'s profile`}
+                className="h-full w-full object-cover"
+              />
+            ) : (
+              <span role="img" aria-label={`${user.name}'s profile character`}>
+                {user.avatar || "🧒"}
+              </span>
+            )}
+          </div>
+          <span
+            aria-hidden="true"
+            className="absolute -right-2 top-0 text-2xl text-amber-400"
+          >
+            ✦
+          </span>
+          <span
+            aria-hidden="true"
+            className="absolute -right-3 top-5 text-xl text-amber-300"
+          >
+            ✦
+          </span>
+          <span
+            aria-hidden="true"
+            className="absolute -left-1 bottom-3 text-lg text-amber-300"
+          >
+            ✦
+          </span>
         </div>
 
         <div className="min-w-0">
-          <h1
-            id={titleId}
-            className="analysis-banner-title text-xs font-bold tracking-[0.12em] text-teal-700 uppercase"
-          >
-            Analysis
-          </h1>
-          <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1">
-            <h2 className="break-words text-lg font-bold leading-tight tracking-tight text-blue-900 sm:text-xl">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <h1
+              id={titleId}
+              className="m-0 break-words text-2xl font-extrabold leading-tight tracking-tight text-blue-800 sm:text-3xl"
+            >
               {user.name}
-            </h2>
+            </h1>
             <Badge variant="streak" className="gap-1">
               <Star className="size-3.5 fill-current" />
               {user.acumulatedStars} Stars
             </Badge>
           </div>
-          <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-medium text-slate-700 sm:text-sm">
+          <h2 className="mt-1 break-words text-xl font-extrabold leading-tight tracking-tight text-slate-950 sm:text-3xl">
+            Analysis
+          </h2>
+          <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-medium text-slate-700 sm:text-sm">
             <span>{user.gender}</span>
             <span aria-hidden="true">·</span>
             <span>{ageLabel}</span>
@@ -85,23 +95,21 @@ const AnalysisBanner = ({
         </div>
       </div>
 
-      <div className="absolute right-2 bottom-1 z-30 flex items-end gap-1 sm:right-3 sm:bottom-1 sm:gap-2">
-        <img
-          src={catMascot}
-          alt=""
-          aria-hidden="true"
-          className="size-16 shrink-0 object-contain sm:size-20"
-          loading="lazy"
-          decoding="async"
-        />
-        <Link
-          to="/dashboard"
-          className="analysis-banner-dashboard-link mb-1 inline-flex items-center gap-1 rounded-full border border-white/80 bg-white/95 px-2.5 py-1.5 text-[11px] font-bold text-teal-800 shadow-sm transition hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2 sm:px-3 sm:text-xs"
-        >
-          Dashboard
-          <ArrowRight aria-hidden="true" className="size-3.5" />
-        </Link>
-      </div>
+      {/* <img
+        src={catMascot}
+        alt=""
+        aria-hidden="true"
+        className="absolute right-3 bottom-10 z-10 size-16 shrink-0 object-contain sm:right-5 sm:size-20"
+        loading="lazy"
+        decoding="async"
+      /> */}
+      <Link
+        to="/dashboard"
+        className="analysis-banner-dashboard-link absolute right-0 bottom-0 z-20 inline-flex items-center gap-1 rounded-tl-[28px] bg-white/70 px-3 py-2 text-md font-semibold text-primary transition hover:bg-secondary hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2"
+      >
+        Dashboard
+        <ArrowRight aria-hidden="true" className="size-4" />
+      </Link>
     </section>
   );
 };

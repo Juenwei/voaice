@@ -55,9 +55,8 @@ const AnalysisPage = ({
     const isUnlock = displayedAnalytics.unlocked;
 
     return (
-        <div className="analysis-page flex min-h-screen w-full flex-col items-center justify-start bg-teal-50 px-4 py-4 font-sans text-slate-700 sm:px-6 sm:py-6 lg:px-8">
-            {/* Responsive wide container */}
-            <div className="flex w-full max-w-7xl flex-col gap-4">
+        <div className="analysis-page flex min-h-screen w-full flex-col items-center justify-start bg-teal-50 p-8 font-sans text-slate-700">
+            <div className="flex w-full flex-col gap-4">
                 <AnalysisBanner
                     user={user}
                     ageLabel={getAgeLabel(user.dateOfBirth)}
