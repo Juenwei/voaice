@@ -49,6 +49,10 @@ class GameContent(Base):
 class ContentsWord(Base):
     __tablename__ = "contents_word"
     __table_args__ = (
+        CheckConstraint(
+            "soda_errors IS NULL OR (jsonb_typeof(soda_errors) = 'array' AND jsonb_array_length(soda_errors) <= 3)",
+            name="ck_contents_word_soda_errors_max_3",
+        ),
         Index("idx_contents_word_content_id", "game_content_id"),
     )
 
@@ -60,10 +64,7 @@ class ContentsWord(Base):
     syllabus: Mapped[list[str] | None] = mapped_column(String(100), nullable=True)
     audio_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
     syllable_audio_url: Mapped[list[str] | None] = mapped_column(ARRAY(String(500)), nullable=True)
-    substitution: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True, default=None)
-    addition: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True, default=None)
-    distortion: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True, default=None)
-    omission: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True, default=None)
+    soda_errors: Mapped[list[dict[str, Any]] | None] = mapped_column(JSONB, nullable=True, default=None)
     pcc_score: Mapped[int | None] = mapped_column(Integer, nullable=True, default=None)
     created_at: Mapped[datetime | None] = mapped_column(
         DateTime, server_default=func.current_timestamp()

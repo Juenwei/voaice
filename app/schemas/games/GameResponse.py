@@ -2,7 +2,7 @@ from typing import Any
 
 from pydantic import BaseModel, Field, ConfigDict, computed_field, AliasChoices
 from datetime import datetime
-from app.schemas.games.SodaJsonSchema import SodaErrorDetail
+from app.schemas.games.SodaJsonSchema import SodaErrorEntry
 from app.components.games.enums.GameStatus import GameContentStatus
 
 # All Response from Database Layer (ORM -> JSON Response)
@@ -26,16 +26,13 @@ class PhonemeResponse(BaseModel):
 #ContentsWordRead
 class ContentsWordResponse(BaseModel):
     id: int
-    game_content_id : int
-    word : str 
-    syllabus : str 
-    audio_url : str | None = None
-    syllable_audio_url : list[str] | None = None
-    substitution : SodaErrorDetail | None = None
-    addition : SodaErrorDetail | None = None
-    distortion: SodaErrorDetail | None = None
-    omission : SodaErrorDetail | None = None
-    pcc_score : float | None = None
+    game_content_id: int
+    word: str 
+    syllabus: str | None = None
+    audio_url: str | None = None
+    syllable_audio_url: list[str] | None = None
+    soda_errors: list[SodaErrorEntry] | None = None
+    pcc_score: float | None = None
     phonemes: list[ContentsWord_PhonemesResponse] = []
     model_config = ConfigDict(from_attributes=True)
 

@@ -265,10 +265,7 @@ def create_words_and_phonemes_for_content(
             syllabus=syllabus_str,
             audio_url=word_audio.audio_url if word_audio else None,
             syllable_audio_url=word_audio.syllable_audio_url if word_audio else None,
-            substitution=None,
-            addition=None,
-            distortion=None,
-            omission=None,
+            soda_errors=None,
             pcc_score=None,
         )
         db.add(new_word)
