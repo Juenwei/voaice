@@ -5,6 +5,7 @@ from app.database import get_db
 from app.models.ChildModel import Child
 from app.schemas.ChildRequest import (
     ChildCreateRequest,
+    ChildStarsIncrementRequest,
     ChildUpdateRequest,
 )
 from app.schemas.ChildResponse import ChildResponse
@@ -105,6 +106,37 @@ def update_child(
     db.commit()
     db.refresh(child)
 
+    return child
+
+
+# PATCH: Atomically add stars to a child's accumulated_stars
+@router.patch("/{child_id}/stars", response_model=ChildResponse)
+def add_child_stars(
+    child_id: int,
+    request: ChildStarsIncrementRequest,
+    db: Session = Depends(get_db),
+):
+    # Single UPDATE ... SET accumulated_stars = accumulated_stars + :amount
+    # so concurrent level completions never overwrite each other.
+    updated_rows = (
+        db.query(Child)
+        .filter(Child.id == child_id)
+        .update(
+            {Child.accumulated_stars: Child.accumulated_stars + request.amount},
+            synchronize_session=False,
+        )
+    )
+
+    if updated_rows == 0:
+        db.rollback()
+        raise HTTPException(
+            status_code=404,
+            detail="Child not found",
+        )
+
+    db.commit()
+
+    child = db.query(Child).filter(Child.id == child_id).first()
     return child
 
 
