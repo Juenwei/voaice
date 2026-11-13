@@ -2,13 +2,32 @@ import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { ChevronLeft } from "lucide-react";
 import { getRefCategories } from "@/src/services/activityApi";
+import type { Child } from "../../data/mock-data";
+import childProfileBg from "../../assets/dashboard/child-profile.png";
 
 interface CategoryHeaderProps {
   categoryId: number;
   onChangeCategory: () => void;
+  selectedChild: Child | null;
+  avatarSource: string;
+  avatarKey: string;
+  imageError: boolean;
+  isValidImage: boolean;
+  defaultAvatar: string;
+  onImageError: () => void;
 }
 
-const CategoryHeader = ({ categoryId, onChangeCategory }: CategoryHeaderProps) => {
+const CategoryHeader = ({
+  categoryId,
+  onChangeCategory,
+  selectedChild,
+  avatarSource,
+  avatarKey,
+  imageError,
+  isValidImage,
+  defaultAvatar,
+  onImageError,
+}: CategoryHeaderProps) => {
   const [categoryResult, setCategoryResult] = useState<{
     categoryId: number;
     name: string | null;
@@ -55,44 +74,85 @@ const CategoryHeader = ({ categoryId, onChangeCategory }: CategoryHeaderProps) =
   return (
     <>
 
-      <div className="relative card-name bg-white text-slate-700 flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
-        {/* Left side section */}
-        <div className="flex items-center gap-2">
-          {/* Image */}
-          <div className="relative grid size-10 shrink-0 place-items-center rounded-[1.35rem] bg-[#0EB4C9] text-white shadow-lg shadow-[#0EB4C9]/20 sm:size-12">
-            <span className="text-3xl" aria-hidden="true">
-              🧒
-            </span>
-          </div>
+        {selectedChild ? <section
+            className="relative isolate overflow-hidden flex flex-wrap justify-between rounded-[28px] border border-sky-100 bg-cover bg-[center_57%] bg-no-repeat px-4 py-2 shadow-sm sm:px-5 sm:py-3 lg:px-6 lg:py-3"
+            style={{
+            backgroundImage: `url(${childProfileBg})`,
+            }}
+        >
+            <div className="relative flex min-w-0 flex-col items-center gap-5 sm:flex-row sm:items-center sm:gap-6">
+                {/* Child Avatar */}
+                <div className="relative shrink-0">
+                    <div className="h-28 w-28 overflow-hidden rounded-full border-4 border-sky-200 bg-white shadow-sm sm:h-32 sm:w-32">
 
-          {/* Header main */}
-          <div>
-            <p className="text-primary text-xs leading-4 font-semibold tracking-wide uppercase">
-              {categoryLabel}
-            </p>
-            {currentResult?.error ? (
-              <p className="text-xs text-red-600" role="alert">
-                {currentResult.error}
-              </p>
-            ) : null}
-            <div className="text-3xl font-bold tracking-tight sm:text-lg">
-              Let&apos;s Play!
+                    {isValidImage && !imageError ? (
+                        <img
+                        key={avatarKey}
+                        src={avatarSource}
+                        alt={`${selectedChild.name}'s profile`}
+                        className="h-full w-full object-cover"
+                        onError={onImageError}
+                        />
+                    ) : (
+                        <div className="flex h-full w-full items-center justify-center bg-sky-50 text-6xl">
+                        {defaultAvatar}
+                        </div>
+                    )}
+
+                    </div>
+
+                    {/* Decorative sparkles */}
+                    <span
+                    aria-hidden="true"
+                    className="absolute -right-2 top-0 text-2xl text-amber-400"
+                    >
+                    ✦
+                    </span>
+
+                    <span
+                    aria-hidden="true"
+                    className="absolute -right-3 top-5 text-xl text-amber-300"
+                    >
+                    ✦
+                    </span>
+
+                    <span
+                    aria-hidden="true"
+                    className="absolute -left-1 bottom-3 text-lg text-amber-300"
+                    >
+                    ✦
+                    </span>
+                </div>
+
+                {/* Child Information */}
+                <div className="">
+                    
+                    {/* Name */}
+                    <h2 className="text-blue-800 break-words text-2xl font-extrabold leading-tight tracking-tight sm:text-3xl">
+                        {selectedChild.name}
+                    </h2>
+                    <h2 className="break-words text-xl font-extrabold leading-tight tracking-tight sm:text-3xl">
+                        Let's Play!
+                    </h2>
+                </div>
             </div>
-          </div>
-        </div>
 
-        {/* Right side section */}
-        <div className="flex justify-end">
-          <Button
-            onClick={onChangeCategory}
-            size="sm"
-            variant="outline"
-          >
-            <ChevronLeft data-icon="inline-start" />
-            Change category
-          </Button>
-        </div>
-      </div>
+            {/* Bottom Right button */}
+            <div className="absolute bottom-0 right-0 rounded-tl-[28px] px-3 py-2 bg-white/70 text-primary hover:text-white hover:bg-secondary font-semibold text-md" 
+                onClick={onChangeCategory}
+            >
+                {/* <Button
+                    size="sm"
+                    variant="ghost"
+                    className="h-auto p-0"
+                > */}
+                    {/* <ChevronLeft data-icon="inline-start" /> */}
+                    Change category
+                {/* </Button> */}
+            </div>
+
+        </section>
+        : null}
     </>
   );
 };
