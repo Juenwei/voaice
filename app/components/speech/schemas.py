@@ -32,7 +32,7 @@ class SODAResult(BaseModel):
 
 
 # =========================================================
-# WORD PRACTICE RESPONSE
+# WORD PRACTICE RESPONSE (FLASHCARD / TAP & SPEAK)
 # =========================================================
 
 class WordPracticeResponse(BaseModel):
@@ -40,6 +40,10 @@ class WordPracticeResponse(BaseModel):
     expected_phonemes: list[str] = Field(default_factory=list)
     actual_phonemes: list[str] = Field(default_factory=list)
     score: Optional[float] = None
+
+    # Number of stars received
+    star_received: int = 0
+
     status: str
     operations: list[PhonemeOperation] = Field(default_factory=list)
     soda: SODAResult
@@ -47,7 +51,7 @@ class WordPracticeResponse(BaseModel):
 
 
 # =========================================================
-# SENTENCE WORD RESULT
+# SENTENCE WORD RESULT (READ-ALOUD)
 # =========================================================
 
 class SentenceWordResult(BaseModel):
@@ -60,7 +64,7 @@ class SentenceWordResult(BaseModel):
 
 
 # =========================================================
-# SENTENCE PRACTICE RESPONSE
+# SENTENCE PRACTICE RESPONSE (READ-ALOUD STUDIO)
 # =========================================================
 
 class SentencePracticeResponse(BaseModel):
@@ -68,6 +72,10 @@ class SentencePracticeResponse(BaseModel):
     expected_phonemes: list[str] = Field(default_factory=list)
     actual_phonemes: list[str] = Field(default_factory=list)
     score: Optional[float] = None
+
+    # Number of stars received
+    star_received: int = 0
+
     status: str
     word_results: list[SentenceWordResult] = Field(default_factory=list)
 
