@@ -116,9 +116,25 @@ def parse_word_phonemes(word: str) -> tuple[str, list[dict[str, Any]]]:
     - 1: Initial consonant (must start the word, idx == 0)
     - 3: Final consonant (must close the word, idx == last_idx)
     - 2: Medial consonant (all internal, intervocalic consonants)
+
+    Pre-splits hyphenated words (e.g. compound words) before phonemizing
+    so G2P doesn't fuse consonants across the hyphen boundary (e.g. ɡtʃ).
     """
-    raw_ipa = g2p_en.phonemize(word.strip().lower(), ipa=True, separator="_")
-    raw_tokens = [t for t in raw_ipa.split("_") if t.strip()]
+    clean_word = word.strip().lower()
+
+    # Split hyphenated parts so G2P doesn't fuse consonants across '-'
+    parts = [p.strip() for p in clean_word.split("-") if p.strip()]
+    if not parts:
+        return "", []
+
+    raw_tokens: list[str] = []
+    raw_ipa_parts: list[str] = []
+    for part in parts:
+        part_ipa = g2p_en.phonemize(part, ipa=True, separator="_")
+        raw_ipa_parts.append(part_ipa)
+        raw_tokens.extend([t for t in part_ipa.split("_") if t.strip()])
+
+    raw_ipa = "_".join(raw_ipa_parts)
 
     unpacked = clean_and_unpack_tokens(raw_tokens)
     if not unpacked:
@@ -199,13 +215,19 @@ class WordGeneratedServiceRevamp:
         word_details_list: list[SentenceWordResponse] = []
 
         for raw_word in words_in_sentence:
-            # Strip punctuation for phonetic resolution
-            clean_w = re.sub(r"[^a-zA-Z]", "", raw_word)
+            # Strip outer punctuation while preserving internal hyphens for compound words
+            clean_w = re.sub(r"[^a-zA-Z-]", "", raw_word).strip("-")
             if not clean_w:
                 continue
 
-            # Syllables
-            syllable_parts = [s.strip() for s in dic.inserted(clean_w).split("-") if s.strip()]
+            # Syllables (handle compound hyphenated words cleanly)
+            syllable_parts: list[str] = []
+            for part in clean_w.split("-"):
+                inserted = dic.inserted(part)
+                if inserted:
+                    syllable_parts.extend([s.strip() for s in inserted.split("-") if s.strip()])
+                else:
+                    syllable_parts.append(part)
             syllables = syllable_parts if syllable_parts else [clean_w]
 
             # G2P Phonemes
