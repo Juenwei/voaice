@@ -3,7 +3,7 @@ import json
 from typing import Any
 from pydantic import BaseModel, Field, field_validator
 from app.schemas.games.QuestionParserSchema import ExtractedLevelItem
-from app.schemas.games.SodaJsonSchema import SodaErrorDetail
+from app.schemas.games.SodaJsonSchema import SodaErrorDetail, SodaErrorEntry
 from app.components.games.enums.GameStatus import GameContentStatus
 from typing import Literal
 
@@ -41,40 +41,57 @@ class GameStartRequest(BaseModel):
 
 # Request for Modified the table 'contents_word' (PATCH) (child)
 class WordEvaluationInput(BaseModel):
-    # contents_word_id : int = Field(description="Id of the row in contents_word, it represeny one of the word(s) that used by particular level ")
-    word: str = Field(max_length=30, description="Word text content to match with table contents_word column word")
-    substitution : SodaErrorDetail | None = None
-    addition : SodaErrorDetail | None = None
-    distortion : SodaErrorDetail | None = None
-    omission : SodaErrorDetail | None = None
+    word: str = Field(
+        ...,
+        min_length=1,
+        max_length=30,
+        description="Word text content (case-insensitive match against contents_word.word)",
+    )
+    soda_errors: list[SodaErrorEntry] | None = Field(
+        default=None,
+        max_length=3,
+        description="List of up to 3 SODA errors for this word (1 per attempt)",
+    )
     pcc_score: int | None = Field(
-            default=None,
-            ge=0,
-            le=100,
-            description="Defaults to None; required as a number (0-100) when status is 'completed'",
-        )
-
-
-# Reuest for Modified the table 'game_contents' (PATCH) (parent)
-class GameContentPatchRequest(BaseModel):
-    game_content_id : int = Field(
-        description="ID of the row in table game_contents to update"
-    )
-    status : GameContentStatus = Field(
-        description="Target status to chnage from 'incomplete' to 'completed' or 'skipped'"
-    )
-    tried_attempts : int= Field(
+        default=None,
         ge=0,
-        description="Total attempts taken on this level, overwrites game_contents.tried_attempts",
+        le=100,
+        description="Percentage of Consonants Correct (0-100)",
     )
-    words : list[WordEvaluationInput] = Field(
+
+
+# Request body for PATCH /api/v1/games/content/{game_content_id}
+class GameContentPatchItem(BaseModel):
+    tried_attempts: int = Field(
+        ...,
+        ge=1,
+        le=5,
+        description="Total attempts taken on this level (1 to 5)",
+    )
+    status: Literal["incomplete", "completed", "skipped"] = Field(
+        ...,
+        description="Target status for this level: 'incomplete', 'completed', or 'skipped'",
+    )
+    words: list[WordEvaluationInput] = Field(
         default_factory=list,
-        description="SODA and pre-calculated pcc_score for each word in this level (ignore if skipped)"
+        description="Word evaluations for this level",
+    )
+
+
+# Alias for backward compatibility
+GameContentPatchRequest = GameContentPatchItem
+
+
+class GameContentBatchPatchItem(GameContentPatchItem):
+    game_content_id: int = Field(
+        ...,
+        gt=0,
+        description="ID of the game_contents row to update",
     )
 
 
 class GameContentBatchPatchRequest(BaseModel):
-    items: list[GameContentPatchRequest] = Field(
+    items: list[GameContentBatchPatchItem] = Field(
         min_length=1,
         description="List of game_content updates for batch processing",
     )

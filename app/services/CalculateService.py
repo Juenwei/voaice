@@ -3,7 +3,7 @@ from typing import Any, Sequence
 
 class CalculateScoreService:
     @staticmethod
-    def calculate_stars(word_accuracy: float, tries_attempt: int) -> int:
+    def calculate_stars_flashcard(word_accuracy: float, tries_attempt: int) -> int:
         """
         Calculates the number of stars (0 to 4) awarded based on word accuracy percentage (0 to 100)
         and the number of attempts.
@@ -93,19 +93,33 @@ class CalculateScoreService:
             words = getattr(content, "words", []) or []
             for word in words:
                 total_words += 1
-                sub = getattr(word, "substitution", None) if not isinstance(word, dict) else word.get("substitution")
-                omi = getattr(word, "omission", None) if not isinstance(word, dict) else word.get("omission")
-                dis = getattr(word, "distortion", None) if not isinstance(word, dict) else word.get("distortion")
-                add = getattr(word, "addition", None) if not isinstance(word, dict) else word.get("addition")
+                soda_errors = getattr(word, "soda_errors", None) if not isinstance(word, dict) else word.get("soda_errors")
+                if isinstance(soda_errors, list):
+                    for err in soda_errors:
+                        if isinstance(err, dict):
+                            err_type = err.get("type")
+                            if err_type == "S":
+                                sub_count += 1
+                            elif err_type == "O":
+                                omi_count += 1
+                            elif err_type == "D":
+                                dis_count += 1
+                            elif err_type == "A":
+                                add_count += 1
+                else:
+                    sub = getattr(word, "substitution", None) if not isinstance(word, dict) else word.get("substitution")
+                    omi = getattr(word, "omission", None) if not isinstance(word, dict) else word.get("omission")
+                    dis = getattr(word, "distortion", None) if not isinstance(word, dict) else word.get("distortion")
+                    add = getattr(word, "addition", None) if not isinstance(word, dict) else word.get("addition")
 
-                if CalculateScoreService.is_soda_error_present(sub):
-                    sub_count += 1
-                if CalculateScoreService.is_soda_error_present(omi):
-                    omi_count += 1
-                if CalculateScoreService.is_soda_error_present(dis):
-                    dis_count += 1
-                if CalculateScoreService.is_soda_error_present(add):
-                    add_count += 1
+                    if CalculateScoreService.is_soda_error_present(sub):
+                        sub_count += 1
+                    if CalculateScoreService.is_soda_error_present(omi):
+                        omi_count += 1
+                    if CalculateScoreService.is_soda_error_present(dis):
+                        dis_count += 1
+                    if CalculateScoreService.is_soda_error_present(add):
+                        add_count += 1
 
         soda_pct = CalculateScoreService.calculate_soda_percentages(
             sub_count=sub_count,
@@ -130,7 +144,7 @@ class CalculateScoreService:
 
 
 # Module-level aliases for convenient direct imports
-calculate_stars = CalculateScoreService.calculate_stars
+calculate_stars = CalculateScoreService.calculate_stars_flashcard
 to_percentage_0_100 = CalculateScoreService.to_percentage_0_100
 is_soda_error_present = CalculateScoreService.is_soda_error_present
 calculate_soda_percentages = CalculateScoreService.calculate_soda_percentages
