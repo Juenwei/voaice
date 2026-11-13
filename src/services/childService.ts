@@ -178,6 +178,36 @@ export const updateChild = async (
   return mapChildToFrontend(data, userId);
 };
 
+// PATCH: Atomically add earned stars to child's accumulated_stars
+export const addChildStars = async (
+  childId: number | string,
+  amount: number,
+  parentId = ""
+): Promise<Child> => {
+  const safeAmount = Math.floor(amount);
+  if (!Number.isFinite(safeAmount) || safeAmount <= 0) {
+    throw new Error("Star amount must be a positive integer.");
+  }
+
+  const response = await fetch(
+    `${API_BASE_URL}/children/${childId}/stars`,
+    {
+      method: "PATCH",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ amount: safeAmount }),
+    }
+  );
+
+  if (!response.ok) {
+    throw new Error(`Failed to add stars to child: ${response.status}`);
+  }
+
+  const data: ChildAPI = await response.json();
+  return mapChildToFrontend(data, parentId);
+};
+
 // DELETE: Delete child
 export const deleteChild = async (
   childId: number | string,

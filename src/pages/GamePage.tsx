@@ -114,7 +114,7 @@ export default function InGame() {
   const navigate = useNavigate();
   const location = useLocation();
   const [searchParams] = useSearchParams();
-  const { selectedChild, children: childList } = useChild();
+  const { selectedChild, children: childList, setSelectedChild } = useChild();
 
   /* ----------------------------------------------------------------------- */
   /* SECTION 1: Active Child Resolution                                      */
@@ -181,6 +181,23 @@ export default function InGame() {
   useEffect(() => {
     syncActiveChild(activeChild);
   }, [activeChild, syncActiveChild]);
+
+  // After PATCH /children/{id}/stars succeeds, push the server's accumulated_stars total into
+  // ChildContext so Dashboard/Profile show it. The in-game header keeps its own animated count
+  // (syncActiveChild only resets ChildUser when the child id changes).
+  const activeChildRef = useRef(activeChild);
+  useEffect(() => {
+    activeChildRef.current = activeChild;
+  }, [activeChild]);
+
+  useEffect(() => {
+    return gameManager.onChildStarsSynced((childId, accumulatedStars) => {
+      const current = activeChildRef.current;
+      if (!current || String(current.id) !== String(childId)) return;
+      if (current.starsEarned === accumulatedStars) return;
+      setSelectedChild({ ...current, starsEarned: accumulatedStars });
+    });
+  }, [setSelectedChild]);
 
   /* ----------------------------------------------------------------------- */
   /* SECTION 3: State Machine & Visual UI States                             */

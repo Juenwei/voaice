@@ -29,6 +29,10 @@ import {
   skipGameContentLevel
 } from './gameApi';
 import { gameRulesConfig } from './gameRulesConfig';
+import { addChildStars } from './childService';
+
+/** Fired after `PATCH /children/{id}/stars` succeeds, with the server's new total. */
+export type ChildStarsSyncedListener = (childId: number, accumulatedStars: number) => void;
 
 export interface GameManagerState {
   courseData: CourseData;
@@ -89,6 +93,7 @@ export class GameManager {
   private snapshot: GameManagerState;
   private pendingOperations: Set<Promise<unknown>> = new Set();
   private activeChildId: string | null = null;
+  private starsSyncedListeners: Set<ChildStarsSyncedListener> = new Set();
 
   private constructor() {
     const initialCourse = new CourseData([], 0);
@@ -216,6 +221,53 @@ export class GameManager {
 
   public getAttemptsCount(): number {
     return this.state.attemptsCount;
+  }
+
+  // =========================================================================
+  // Accumulated Stars Persistence (PATCH /children/{child_id}/stars)
+  // =========================================================================
+
+  public onChildStarsSynced = (listener: ChildStarsSyncedListener): (() => void) => {
+    this.starsSyncedListeners.add(listener);
+    return () => {
+      this.starsSyncedListeners.delete(listener);
+    };
+  };
+
+  /**
+   * Adds the stars earned on a completed level to the child's `accumulated_stars` on the server.
+   * Non-blocking: failures are logged and surfaced via `apiError`, never thrown, so level
+   * progression continues (the level result itself is already persisted).
+   * The local header count is still driven by the flying-star animation (`star-arrived`).
+   */
+  public awardLevelStars(amount: number): Promise<void> {
+    const stars = Math.max(0, Math.floor(amount));
+    const childId = this.state.courseData.child_id || this.state.childUser.id;
+
+    if (stars <= 0 || !childId || childId <= 0) {
+      return Promise.resolve();
+    }
+
+    const opPromise = (async () => {
+      try {
+        const updatedChild = await addChildStars(childId, stars);
+        console.log(
+          `[GameManager] Added ${stars} star(s) to child ${childId}; accumulated_stars=${updatedChild.starsEarned}`
+        );
+        for (const listener of this.starsSyncedListeners) {
+          listener(childId, updatedChild.starsEarned);
+        }
+      } catch (err: unknown) {
+        console.error(`[GameManager] Failed to add ${stars} star(s) to child ${childId}:`, err);
+        this.setApiError(
+          err instanceof Error
+            ? `Stars could not be saved: ${err.message}`
+            : 'Stars could not be saved to the server.'
+        );
+      }
+    })();
+
+    return this.trackOperation(opPromise);
   }
 
   public setAttemptsCount(updater: number | ((prev: number) => number)): void {
@@ -380,6 +432,11 @@ export class GameManager {
 
       this.state.recordedLevelSodaMistakes = null;
 
+      if (params.status === 'completed') {
+        // Non-blocking: add the stars shown in LevelResultOverlay to accumulated_stars
+        void this.awardLevelStars(this.state.earnedStars);
+      }
+
       if (params.status === 'skipped' && params.requeueOnSkip !== false) {
         this.state.courseData.requeueLevel(currentLevel.id);
       }
@@ -465,6 +522,11 @@ export class GameManager {
       this.setEarnedStars(clamped);
     } else {
       this.setEarnedStars(fallbackStatus === 'completed' ? 4 : 1);
+    }
+
+    // Server evaluation already marked the level 'completed' (no separate PATCH), so award stars here
+    if (fallbackStatus === 'completed') {
+      void this.awardLevelStars(this.state.earnedStars);
     }
   }
 
