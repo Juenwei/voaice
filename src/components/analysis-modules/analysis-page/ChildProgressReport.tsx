@@ -42,6 +42,14 @@ const formatPercent = (value: number | null) =>
     ? "Not available"
     : `${value.toFixed(1)}%`;
 
+const formatSyllableGroup = (value: string) => {
+  const count = Number(value);
+  if (!Number.isInteger(count) || count < 0) {
+    return value;
+  }
+  return `${count} ${count === 1 ? "syllable" : "syllables"}`;
+};
+
 const ChildProgressReport = ({
   user,
   analytics,
@@ -192,7 +200,8 @@ const ChildProgressReport = ({
                     key={group.syllabus}
                   >
                     <h3>
-                      {group.syllabus} — {formatPercent(group.score)}
+                      {formatSyllableGroup(group.syllabus)} —{" "}
+                      {formatPercent(group.score)}
                       <span>
                         {group.correct_consonants} /{" "}
                         {group.attempted_consonants} consonants correct

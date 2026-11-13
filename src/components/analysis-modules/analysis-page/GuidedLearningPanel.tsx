@@ -126,6 +126,24 @@ const GuidedLearningPanel = ({
               {guidance.citations.length > 0 && (
                 <div className="mt-4 border-t border-slate-100 pt-3">
                   <h4 className="text-xs font-bold text-slate-700">Sources</h4>
+                  {guidance.citations[0].response_generation && (
+                    <p
+                      className="mt-1 text-xs text-slate-600"
+                      title={guidance.citations[0].regeneration_reason}
+                    >
+                      Response:{" "}
+                      {guidance.citations[0].response_generation ===
+                      "regenerated"
+                        ? "Regenerated after review"
+                        : "Initial generation"}
+                    </p>
+                  )}
+                  {guidance.citations[0].regeneration_reason && (
+                    <p className="mt-1 text-xs text-slate-500">
+                      Review feedback:{" "}
+                      {guidance.citations[0].regeneration_reason}
+                    </p>
+                  )}
                   <ul className="mt-1 flex flex-col gap-1">
                     {guidance.citations.map((citation) => (
                       <li
