@@ -203,10 +203,7 @@ from app.models.games.GameContentModel import GameContent, ContentsWord, Content
 #             game_content_id=game_content_id,
 #             word=word_item.word,
 #             syllabus=syllabus_str,
-#             substitution=None,
-#             addition=None,
-#             distortion=None,
-#             omission=None,
+#             soda_errors=None,
 #             pcc_score=None,
 #         )
 #         db.add(new_word)

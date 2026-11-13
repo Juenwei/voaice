@@ -1,5 +1,5 @@
 from typing import Annotated, Any
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from fastapi.responses import Response
 from pydantic import AliasChoices, BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy.orm import Session
@@ -83,10 +83,10 @@ class TTSBatchAudioResponse(BaseModel):
 # =========================================================
 
 @router.post(
-    "/api/v1/tts/generate",
+    "/api/v1/tts/generate_manual",
     response_model=TTSBatchAudioResponse,
     status_code=status.HTTP_200_OK,
-    summary="Generate 3-tier TTS audio for game levels/words by game_id, upload to AWS S3, and update DB",
+    summary="Manually generate/backfill 3-tier TTS audio for game levels/words by game_id, upload to AWS S3, and update DB",
 )
 def generate_batch_tts_to_s3(
     payload: TTSBatchGenerateRequest,
@@ -118,33 +118,67 @@ def generate_batch_tts_to_s3(
         )
 
 
+def _stream_tts_audio(word: str, mode: Any, speed: Any) -> Response:
+    """Helper to generate speech and return as an audio/wav Response."""
+    audio_bytes, syllables = create_speech(
+        word=word,
+        mode=mode,
+        speed=speed,
+    )
+    return Response(
+        content=audio_bytes,
+        media_type="audio/wav",
+        headers={"X-Syllables": "-".join(syllables)},
+    )
+
+
 @router.post(
     "/api/v1/tts/testing",
-    summary="TESTING Feature : Generate raw WAV audio stream for a single word",
+    summary="TESTING Feature : Generate raw WAV audio stream for a single word (POST via JSON)",
 )
-def generate_tts(request: TTSRequest):
+def generate_tts_post(request: TTSRequest):
     try:
-        audio_bytes, syllables = create_speech(
+        return _stream_tts_audio(
             word=request.word,
             mode=request.mode,
             speed=request.speed,
         )
-
-        return Response(
-            content=audio_bytes,
-            media_type="audio/wav",
-            headers={"X-Syllables": "-".join(syllables)},
-        )
-
     except ValueError as error:
         raise HTTPException(
             status_code=400,
             detail=str(error),
         )
-
     except Exception as error:
         print("TTS error:", error)
         raise HTTPException(
             status_code=500,
-            detail="Unable to generate speech.",
+            detail=f"Unable to generate speech: {error}",
+        )
+
+
+@router.get(
+    "/api/v1/tts/testing",
+    summary="TESTING Feature : Stream raw WAV audio for a single word (GET via Query params / Browser)",
+)
+def generate_tts_get(
+    word: str = Query(default="Applications", description="Word to pronounce"),
+    mode: TTSMode = Query(default=TTSMode.NORMAL, description="TTS Mode: 'normal' or 'syllable'"),
+    speed: TTSSpeed = Query(default=TTSSpeed.NORMAL, description="TTS Speed: 'normal' or 'slow'"),
+):
+    try:
+        return _stream_tts_audio(
+            word=word,
+            mode=mode,
+            speed=speed,
+        )
+    except ValueError as error:
+        raise HTTPException(
+            status_code=400,
+            detail=str(error),
+        )
+    except Exception as error:
+        print("TTS error:", error)
+        raise HTTPException(
+            status_code=500,
+            detail=f"Unable to generate speech: {error}",
         )
