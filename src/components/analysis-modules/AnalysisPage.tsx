@@ -13,6 +13,7 @@ import GuidedLearningPanel from "./analysis-page/GuidedLearningPanel";
 export interface AnalysisPageProps {
     user: ChildProfileRow;
     analytics: ChildAnalytics;
+    analyticsChildId: number;
     onNavigate: (destination: string) => void;
     onContinueLesson: (categories: string) => void;
 }
@@ -46,6 +47,7 @@ const formatDate = (value: string) =>
 const AnalysisPage = ({
     user,
     analytics,
+    analyticsChildId,
     onNavigate,
     onContinueLesson,
 }: AnalysisPageProps) => {
@@ -104,8 +106,8 @@ const AnalysisPage = ({
                 />
 
                 <GuidedLearningPanel
-                    key={user.id}
-                    childId={user.id}
+                    key={analyticsChildId}
+                    childId={analyticsChildId}
                     isUnlocked={isUnlock}
                 />
 
