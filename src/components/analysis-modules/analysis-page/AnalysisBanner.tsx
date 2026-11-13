@@ -94,15 +94,7 @@ const AnalysisBanner = ({
           </p>
         </div>
       </div>
-
-      {/* <img
-        src={catMascot}
-        alt=""
-        aria-hidden="true"
-        className="absolute right-3 bottom-10 z-10 size-16 shrink-0 object-contain sm:right-5 sm:size-20"
-        loading="lazy"
-        decoding="async"
-      /> */}
+      
       <Link
         to="/dashboard"
         className="analysis-banner-dashboard-link absolute right-0 bottom-0 z-20 inline-flex items-center gap-1 rounded-tl-[28px] bg-white/70 px-3 py-2 text-md font-semibold text-primary transition hover:bg-secondary hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2"
