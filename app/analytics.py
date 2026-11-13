@@ -23,7 +23,7 @@ from app.models.games import (
 API_PREFIX = os.getenv("API_PREFIX")
 
 router = APIRouter(prefix=f"{API_PREFIX}/analytics", tags=["analytics"])
-UNLOCK_COMPLETION_THRESHOLD = 10
+UNLOCK_COMPLETION_THRESHOLD = 1
 SODA_FIELDS = (
     ("substitution", "substitution"),
     ("omission", "omission"),
