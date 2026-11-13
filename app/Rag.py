@@ -1,6 +1,7 @@
 """Practice guidance API route backed by the RAG services."""
 
 import os
+from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Path, status
 from google.genai.errors import APIError
@@ -11,7 +12,11 @@ from sqlalchemy.orm import Session
 from app.analytics import AnalyticsResponse, get_child_analytics
 from app.database import get_db
 from app.services.rag.RagConfig import RagConfigurationError
+from app.services.rag.RagOutputGuardrail import (
+    PracticeGuidanceGuardrailError,
+)
 from app.services.rag.RagService import (
+    PracticeGuidanceCitationError,
     PracticeDataUnavailableError,
     get_practice_guidance,
 )
@@ -27,6 +32,8 @@ router = APIRouter(
 class PracticeGuidanceCitation(BaseModel):
     source: str
     page: int | None = None
+    response_generation: Literal["initial", "regenerated"]
+    regeneration_reason: str | None = None
 
 
 class PracticeGuidanceResponse(BaseModel):
@@ -77,6 +84,22 @@ def get_child_practice_guidance(
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail=str(error),
+        ) from error
+    except PracticeGuidanceCitationError as error:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail=(
+                "The guidance model returned a citation that could not be "
+                "verified against retrieved sources. Please retry."
+            ),
+        ) from error
+    except PracticeGuidanceGuardrailError as error:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail=(
+                "The generated guidance did not pass safety and evidence "
+                "review. Please retry."
+            ),
         ) from error
     except PyMongoError as error:
         raise HTTPException(

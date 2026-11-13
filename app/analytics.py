@@ -1,5 +1,5 @@
 from collections import defaultdict
-from collections.abc import Mapping
+import json
 import os
 from typing import Any
 
@@ -30,6 +30,12 @@ SODA_FIELDS = (
     ("distortion", "distortion"),
     ("addition", "addition"),
 )
+SODA_TYPE_MAP = {
+    "S": "substitution",
+    "O": "omission",
+    "D": "distortion",
+    "A": "addition",
+}
 
 
 class SodaMetrics(BaseModel):
@@ -50,6 +56,9 @@ class AnalyticsWord(BaseModel):
     id: int
     word: str
     syllabus: str
+    syllable_count: int | None
+    audio_url: str | None
+    syllable_audio_url: list[str] | None
     pcc_score: float | None
     correct_consonants: int
     attempted_consonants: int
@@ -107,14 +116,34 @@ def _normalized_symbol(value: str) -> str:
     return value.strip().strip("/").strip().lower()
 
 
-def _has_error(value: Any, phoneme: str) -> bool:
-    if not isinstance(value, Mapping):
-        return False
-    normalized_phoneme = _normalized_symbol(phoneme)
-    return any(
-        flag is True and _normalized_symbol(str(symbol)) == normalized_phoneme
-        for symbol, flag in value.items()
-    )
+def _syllable_count(value: Any) -> int | None:
+    if isinstance(value, list):
+        return len(value)
+    if not isinstance(value, str):
+        return None
+
+    try:
+        syllables = json.loads(value)
+    except json.JSONDecodeError:
+        try:
+            count = int(value)
+        except ValueError:
+            return None
+        return count if count >= 0 else None
+
+    if isinstance(syllables, list):
+        return len(syllables)
+    if isinstance(syllables, int) and not isinstance(syllables, bool) and syllables >= 0:
+        return syllables
+    return None
+
+
+def _syllable_group_label(value: str) -> str:
+    try:
+        count = int(value)
+    except ValueError:
+        return value
+    return f"{count} {'syllable' if count == 1 else 'syllables'}"
 
 
 def _score(correct: int, attempted: int) -> float | None:
@@ -153,7 +182,7 @@ def _recommendations(
         )
     if weakest_group is not None and weakest_group.score is not None:
         observations.append(
-            f"{weakest_group.syllabus} syllable group has the lowest PCC "
+            f"{_syllable_group_label(weakest_group.syllabus)} group has the lowest PCC "
             f"({weakest_group.score:.1f}%)."
         )
 
@@ -168,8 +197,8 @@ def _recommendations(
                 id=1,
                 title=f"Practice /{weakest_phoneme.value.strip('/')}/",
                 subtitle=(
-                    f"Review this target sound in the {weakest_group.syllabus} "
-                    "syllable group."
+                    f"Review this target sound in the "
+                    f"{_syllable_group_label(weakest_group.syllabus)} group."
                     if weakest_group is not None
                     else "Review this target sound in the completed game words."
                 ),
@@ -271,11 +300,10 @@ def get_child_analytics(
             ContentsWord.id.label("word_id"),
             ContentsWord.word,
             ContentsWord.syllabus,
+            ContentsWord.audio_url,
+            ContentsWord.syllable_audio_url,
             ContentsWord.pcc_score,
-            ContentsWord.substitution,
-            ContentsWord.addition,
-            ContentsWord.distortion,
-            ContentsWord.omission,
+            ContentsWord.soda_errors,
             Phoneme.phoneme_value,
             Phoneme.phoneme_position,
             Phoneme.is_vowel,
@@ -313,6 +341,9 @@ def get_child_analytics(
                 "id": word_id,
                 "word": row["word"],
                 "syllabus": row["syllabus"] or "Uncategorized",
+                "syllable_count": _syllable_count(row["syllabus"]),
+                "audio_url": row["audio_url"],
+                "syllable_audio_url": row["syllable_audio_url"],
                 "stored_pcc_score": row["pcc_score"],
                 "correct_consonants": 0,
                 "attempted_consonants": 0,
@@ -323,11 +354,23 @@ def get_child_analytics(
             continue
 
         phoneme_value = str(row["phoneme_value"])
-        error_types = [
-            name
-            for name in ("substitution", "omission", "distortion", "addition")
-            if _has_error(row[name], phoneme_value)
-        ]
+        error_types: list[str] = []
+        raw_soda_errors = row["soda_errors"] or []
+        for err in raw_soda_errors:
+            if not isinstance(err, dict):
+                continue
+            target = err.get("target") or ""
+            if _normalized_symbol(str(target)) != _normalized_symbol(phoneme_value):
+                continue
+
+            raw_type = err.get("type", "")
+            soda_type = (
+                SODA_TYPE_MAP.get(raw_type, raw_type)
+                if isinstance(raw_type, str)
+                else ""
+            )
+            if soda_type and soda_type not in error_types:
+                error_types.append(soda_type)
         occurrence = PhonemeOccurrence(
             value=phoneme_value,
             position=int(row["phoneme_position"]),
@@ -352,7 +395,10 @@ def get_child_analytics(
         word["pcc_score"] = _score(
             word["correct_consonants"], word["attempted_consonants"]
         )
-        syllabus = word["syllabus"]
+        syllable_count = word["syllable_count"]
+        syllabus = (
+            str(syllable_count) if syllable_count is not None else "Uncategorized"
+        )
         if syllabus not in groups_by_syllabus:
             groups_by_syllabus[syllabus] = {
                 "syllabus": syllabus,
@@ -367,7 +413,10 @@ def get_child_analytics(
             AnalyticsWord(
                 id=word["id"],
                 word=word["word"],
-                syllabus=syllabus,
+                syllabus=word["syllabus"],
+                syllable_count=syllable_count,
+                audio_url=word["audio_url"],
+                syllable_audio_url=word["syllable_audio_url"],
                 pcc_score=word["pcc_score"],
                 correct_consonants=word["correct_consonants"],
                 attempted_consonants=word["attempted_consonants"],
@@ -383,7 +432,13 @@ def get_child_analytics(
             attempted_consonants=group["attempted_consonants"],
             words=group["words"],
         )
-        for syllabus, group in sorted(groups_by_syllabus.items())
+        for syllabus, group in sorted(
+            groups_by_syllabus.items(),
+            key=lambda item: (
+                item[0] == "Uncategorized",
+                int(item[0]) if item[0] != "Uncategorized" else 0,
+            ),
+        )
     ]
     phonemes = [
         PhonemeMetric(
