@@ -65,7 +65,7 @@ class ContentsWord(Base):
     audio_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
     syllable_audio_url: Mapped[list[str] | None] = mapped_column(ARRAY(String(500)), nullable=True)
     soda_errors: Mapped[list[dict[str, Any]] | None] = mapped_column(JSONB, nullable=True, default=None)
-    pcc_score: Mapped[int | None] = mapped_column(Integer, nullable=True, default=None)
+    pcc_score: Mapped[float | None] = mapped_column(Numeric(5, 2, asdecimal=False), nullable=True, default=None)
     created_at: Mapped[datetime | None] = mapped_column(
         DateTime, server_default=func.current_timestamp()
     )
