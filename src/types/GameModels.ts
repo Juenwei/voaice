@@ -11,28 +11,38 @@ export interface GameStartRequest {
   generated_content: GeneratedGameContent[];
 }
 
+export type SodaErrorType = 'O' | 'S' | 'A' | 'D';
+
 export interface SodaErrorDetail {
   exists: boolean;
   target: string | null;
   recorded: string | null;
 }
 
+export interface SodaErrorEntry {
+  type: SodaErrorType;
+  target: string | null;
+  recorded: string | null;
+  attempt: number; // 1 to 5
+  recovered: boolean;
+}
+
 export interface WordEvaluationInput {
   word: string; // Max 30 chars; matched case-insensitively in order against the level's words
-  substitution?: SodaErrorDetail | null;
-  addition?: SodaErrorDetail | null;
-  distortion?: SodaErrorDetail | null;
-  omission?: SodaErrorDetail | null;
+  soda_errors?: SodaErrorEntry[] | null;
   pcc_score?: number | null; // 0 to 100 (Required as a number when status is "completed")
 }
 
-export type PatchableGameContentStatus = 'completed' | 'skipped';
+export type PatchableGameContentStatus = 'incomplete' | 'completed' | 'skipped';
 
-export interface GameContentPatchRequest {
-  game_content_id: number;
+export interface GameContentPatchItem {
   status: PatchableGameContentStatus;
-  tried_attempts: number; // >= 0
-  words?: WordEvaluationInput[]; // Ignored when status === "skipped"; required to match all level words when status === "completed"
+  tried_attempts: number; // 1 to 5
+  words?: WordEvaluationInput[];
+}
+
+export interface GameContentPatchRequest extends GameContentPatchItem {
+  game_content_id: number;
 }
 
 export interface ContentsWordPhonemeResponse {
@@ -50,14 +60,7 @@ export interface ContentsWordResponse {
   syllabus: string; // e.g., '["ap", "ple"]'
   audio_url: string | null; // S3 URL for normal word pronunciation
   syllable_audio_url: string[] | null; // Array of S3 URLs matching syllabus index
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  substitution?: any | null;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  addition?: any | null;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  distortion?: any | null;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  omission?: any | null;
+  soda_errors?: SodaErrorEntry[] | null;
   pcc_score?: number | null;
   phonemes?: ContentsWordPhonemeResponse[];
 }
@@ -124,7 +127,7 @@ export interface RefGameResponse {
   id: number;
   name: string;
   description: string | null;
-  questions: any;
+  questions: unknown;
 }
 
 /* ========================================================================= */
@@ -183,6 +186,77 @@ export interface ServerVoiceEvaluationResponse {
 /* ========================================================================= */
 
 /**
+ * Keys for the 4 SODA speech error categories (Substitution, Omission, Distortion, Addition).
+ */
+export type SodaMistakeKey = 'substitution' | 'omission' | 'distortion' | 'addition';
+
+/**
+ * Multi-select state indicating which SODA mistakes are toggled on in Developer Feature.
+ */
+export type SodaMistakeSelection = Record<SodaMistakeKey, boolean>;
+
+export const DEFAULT_SODA_MISTAKE_SELECTION: SodaMistakeSelection = {
+  substitution: false,
+  omission: false,
+  distortion: false,
+  addition: false
+};
+
+/**
+ * Preset mock data for each S, O, D, A mistake using `SodaErrorDetail`.
+ */
+export const PRESET_SODA_MOCK_ERRORS: Record<
+  SodaMistakeKey,
+  {
+    code: 'S' | 'O' | 'D' | 'A';
+    label: string;
+    description: string;
+    detail: SodaErrorDetail;
+  }
+> = {
+  substitution: {
+    code: 'S',
+    label: 'Substitution',
+    description: "'r' → 'w'",
+    detail: {
+      exists: true,
+      target: 'r',
+      recorded: 'w'
+    }
+  },
+  omission: {
+    code: 'O',
+    label: 'Omission',
+    description: "'s' → null",
+    detail: {
+      exists: true,
+      target: 's',
+      recorded: null
+    }
+  },
+  distortion: {
+    code: 'D',
+    label: 'Distortion',
+    description: "'s' → 's (lisped)'",
+    detail: {
+      exists: true,
+      target: 's',
+      recorded: 's (lisped)'
+    }
+  },
+  addition: {
+    code: 'A',
+    label: 'Addition',
+    description: "null → 'ə'",
+    detail: {
+      exists: true,
+      target: null,
+      recorded: 'ə'
+    }
+  }
+};
+
+/**
  * Creates a default empty SODA error detail object (`{ exists: false, target: null, recorded: null }`).
  */
 export function createEmptySodaErrorDetail(): SodaErrorDetail {
@@ -194,26 +268,124 @@ export function createEmptySodaErrorDetail(): SodaErrorDetail {
 }
 
 /**
+ * Checks whether at least one SODA mistake is enabled in the selection.
+ */
+export function hasAnySodaMistakeSelected(
+  selection?: SodaMistakeSelection | null
+): boolean {
+  if (!selection) return false;
+  return Boolean(
+    selection.substitution ||
+      selection.omission ||
+      selection.distortion ||
+      selection.addition
+  );
+}
+
+/**
+ * Priority order for selecting the single highest-impact SODA error per attempt:
+ * Omission (O) > Substitution (S) > Addition (A) > Distortion (D)
+ */
+export const SODA_PRIORITY_ORDER: readonly SodaMistakeKey[] = [
+  'omission',
+  'substitution',
+  'addition',
+  'distortion'
+] as const;
+
+/**
+ * Selects the single highest-impact SODA error from a `SodaMistakeSelection`
+ * using the strict priority order: Omission (O) > Substitution (S) > Addition (A) > Distortion (D).
+ */
+export function selectHighestImpactSodaError(
+  selection: SodaMistakeSelection | null | undefined,
+  attempt: number,
+  recovered: boolean = false
+): SodaErrorEntry | null {
+  if (!selection) return null;
+  const clampedAttempt = Math.max(1, Math.min(5, Math.floor(attempt || 1)));
+
+  for (const key of SODA_PRIORITY_ORDER) {
+    if (selection[key]) {
+      const preset = PRESET_SODA_MOCK_ERRORS[key];
+      return {
+        type: preset.code,
+        target: preset.detail.target,
+        recorded: preset.detail.recorded,
+        attempt: clampedAttempt,
+        recovered
+      };
+    }
+  }
+
+  return null;
+}
+
+/**
+ * Packs a `SodaMistakeSelection` into `SodaErrorDetail` objects for each S, O, D, A category.
+ */
+export function buildSodaErrorDetailsFromSelection(
+  selection?: SodaMistakeSelection | null
+): Record<SodaMistakeKey, SodaErrorDetail> {
+  return {
+    substitution: selection?.substitution
+      ? { ...PRESET_SODA_MOCK_ERRORS.substitution.detail }
+      : createEmptySodaErrorDetail(),
+    omission: selection?.omission
+      ? { ...PRESET_SODA_MOCK_ERRORS.omission.detail }
+      : createEmptySodaErrorDetail(),
+    distortion: selection?.distortion
+      ? { ...PRESET_SODA_MOCK_ERRORS.distortion.detail }
+      : createEmptySodaErrorDetail(),
+    addition: selection?.addition
+      ? { ...PRESET_SODA_MOCK_ERRORS.addition.detail }
+      : createEmptySodaErrorDetail()
+  };
+}
+
+/**
  * Builds a `WordEvaluationInput[]` payload matching all words in a `GameContent` level
  * (falling back to splitting `level.sentence` if `level.words` is empty).
+ * - For failed attempts (`status: 'incomplete'` or `'skipped'`): packs the single highest-impact
+ *   SODA error (`O > S > A > D`) into `soda_errors: [entry]` with `recovered: false`.
+ * - For passing attempts (`status: 'completed'`): packs the passing `pcc_score` on each word
+ *   (and lets the backend flip all accumulated DB `soda_errors` entries to `recovered: true`).
  */
 export function buildWordEvaluationInputsFromLevel(
   level: GameContent,
-  defaultPccScore: number = 85
+  defaultPccScore: number = 85,
+  sodaSelection?: SodaMistakeSelection | null,
+  options?: {
+    status?: PatchableGameContentStatus;
+    attempt?: number;
+  }
 ): WordEvaluationInput[] {
+  const status = options?.status ?? 'completed';
+  const attempt = Math.max(1, Math.min(5, Math.floor(options?.attempt ?? 1)));
+  const hasMockSoda = hasAnySodaMistakeSelected(sodaSelection);
   const clampedScore = Math.max(0, Math.min(100, Math.round(defaultPccScore)));
+
+  const highestError =
+    status !== 'completed' && hasMockSoda
+      ? selectHighestImpactSodaError(sodaSelection, attempt, false)
+      : null;
+
+  const sodaErrorsPayload: SodaErrorEntry[] | null = highestError ? [highestError] : null;
 
   if (Array.isArray(level.words) && level.words.length > 0) {
     return level.words.map((wordItem) => ({
       word: wordItem.word.slice(0, 30),
-      substitution: wordItem.substitution ?? createEmptySodaErrorDetail(),
-      addition: wordItem.addition ?? createEmptySodaErrorDetail(),
-      distortion: wordItem.distortion ?? createEmptySodaErrorDetail(),
-      omission: wordItem.omission ?? createEmptySodaErrorDetail(),
+      soda_errors: sodaErrorsPayload,
       pcc_score:
-        typeof wordItem.pcc_score === 'number' && Number.isFinite(wordItem.pcc_score)
-          ? wordItem.pcc_score
-          : clampedScore
+        status === 'completed'
+          ? typeof wordItem.pcc_score === 'number' &&
+            Number.isFinite(wordItem.pcc_score) &&
+            wordItem.pcc_score >= 60
+            ? wordItem.pcc_score
+            : clampedScore
+          : status === 'skipped'
+          ? 0
+          : null
     }));
   }
 
@@ -224,11 +396,8 @@ export function buildWordEvaluationInputsFromLevel(
 
   return rawTokens.map((token) => ({
     word: token.slice(0, 30),
-    substitution: createEmptySodaErrorDetail(),
-    addition: createEmptySodaErrorDetail(),
-    distortion: createEmptySodaErrorDetail(),
-    omission: createEmptySodaErrorDetail(),
-    pcc_score: clampedScore
+    soda_errors: sodaErrorsPayload,
+    pcc_score: status === 'completed' ? clampedScore : status === 'skipped' ? 0 : null
   }));
 }
 
@@ -411,6 +580,7 @@ export class CourseData {
   // Ordered levels queue & current index
   levels: GameContent[];
   current_progress: number;
+  retriedLevelIds: Set<number>;
 
   constructor(
     levels: GameContent[],
@@ -420,7 +590,8 @@ export class CourseData {
     ref_game_id: number | null = null,
     ref_category_id: number | null = null,
     progress: GameProgress | null = null,
-    game_content_ids?: number[]
+    game_content_ids?: number[],
+    retriedLevelIds?: Iterable<number>
   ) {
     const safeLevels = Array.isArray(levels) ? levels : [];
     this.levels = safeLevels;
@@ -434,6 +605,7 @@ export class CourseData {
       Array.isArray(game_content_ids) && game_content_ids.length > 0
         ? game_content_ids
         : safeLevels.map((lvl) => lvl.id);
+    this.retriedLevelIds = new Set<number>(retriedLevelIds ?? []);
   }
 
   /**
@@ -523,6 +695,10 @@ export class CourseData {
       }
     }
 
+    const initialRetriedIds = rawContents
+      .filter((c) => c?.status === 'skipped' && typeof c.id === 'number')
+      .map((c) => c.id);
+
     // Ensure the currently active playing level (finalQueueIds[0]) has status 'incomplete'
     const firstActiveId = finalQueueIds[0];
     if (firstActiveId !== undefined) {
@@ -540,7 +716,8 @@ export class CourseData {
       typeof unwrapped.ref_game_id === 'number' ? unwrapped.ref_game_id : null,
       typeof unwrapped.ref_category_id === 'number' ? unwrapped.ref_category_id : null,
       progressObj,
-      finalQueueIds
+      finalQueueIds,
+      initialRetriedIds
     );
   }
 
@@ -563,6 +740,27 @@ export class CourseData {
       this.levels?.[0] ||
       new GameContent(0, '', [], '')
     );
+  }
+
+  /**
+   * Returns true if the level was previously skipped and re-queued for retry.
+   */
+  isLevelRequeued(levelId: number): boolean {
+    return this.retriedLevelIds.has(levelId);
+  }
+
+  /**
+   * Re-queues a skipped level to the end of `game_content_ids` (at most once per level)
+   * so the child can retry it after completing the remaining levels in the queue.
+   */
+  requeueLevel(levelId: number): boolean {
+    if (!levelId || levelId <= 0) return false;
+    if (this.retriedLevelIds.has(levelId)) {
+      return false;
+    }
+    this.retriedLevelIds.add(levelId);
+    this.game_content_ids = [...this.game_content_ids, levelId];
+    return true;
   }
 
   isLastLevel(): boolean {
@@ -590,6 +788,7 @@ export class CourseData {
 
   reset(): void {
     this.current_progress = 0;
+    this.retriedLevelIds.clear();
   }
 }
 

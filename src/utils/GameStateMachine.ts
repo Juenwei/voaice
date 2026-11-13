@@ -78,8 +78,8 @@ export function gameStateMachineReducer(state: GameState, event: GameEvent): Gam
       if (event.type === 'TRIGGER_TRY_AGAIN') {
         return 'Idle';
       }
-      // User Trigger "Next level" -> transitions directly to Hinting (does not re-enter Preparing)
-      if (event.type === 'TRIGGER_NEXT_LEVEL') {
+      // User Trigger "Next level" or Auto-Skip at Attempt 5 -> transitions directly to Hinting
+      if (event.type === 'TRIGGER_NEXT_LEVEL' || event.type === 'TRIGGER_SKIP') {
         return 'Hinting';
       }
       return state;

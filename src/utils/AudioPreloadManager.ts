@@ -37,7 +37,7 @@ export class AudioPreloadManager {
     const urlsToPreload: string[] = [];
 
     // 1. Sentence audio URL (with null check)
-    const sentenceUrl = level.sentence_audio_url ?? level.audio_url;
+    const sentenceUrl = level.sentence_audio_url ?? ('audio_url' in level ? level.audio_url : undefined);
     if (typeof sentenceUrl === 'string' && sentenceUrl.trim().length > 0) {
       urlsToPreload.push(sentenceUrl.trim());
     }

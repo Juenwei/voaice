@@ -1,60 +1,56 @@
+/**
+ * @license
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { initialChildUser, initialMascotData } from '../data/game_mock/MockData';
+
+/* ========================================================================= */
+/* 1. CONTEXT, SERVICES & SINGLETONS                                         */
+/* ========================================================================= */
+import { useChild } from '../context/ChildContext';
+import { gameManager, useGameManager } from '../services/gameManager';
 import {
-  ChildUser,
-  CourseData,
+  useGameRulesConfig,
+  type HintModeOption
+} from '../services/gameRulesConfig';
+import {
+  resumeGame,
+  startNewGame,
+  GameCompletionError
+} from '../services/gameApi';
+
+/* ========================================================================= */
+/* 2. DOMAIN TYPES & SCHEMAS                                                 */
+/* ========================================================================= */
+import {
   GameContent,
-  MascotData,
-  buildWordEvaluationInputsFromLevel,
-  type GameContentData,
-  type GameContentResponse,
+  hasAnySodaMistakeSelected,
   type GameStartRequest,
   type GameStartResponse,
   type GameCompletionResponse,
   type PatchableGameContentStatus,
-  type ServerVoiceEvaluationResponse,
   type WordEvaluationInput
 } from '../types/GameModels';
 import type { GeneratedGameContent } from '../services/activityApi';
-import {
-  completeGameContentLevel,
-  resumeGame,
-  skipGameContentLevel,
-  startNewGame,
-  createGameCompletion,
-  GameCompletionError
-} from '../services/gameApi';
-import { HeaderBar } from '../components/ingame_components/HeaderBar';
-import { ItemSplashCard } from '../components/ingame_components/ItemSplashCard';
-import { SyllablesBoard } from '../components/ingame_components/SyllablesBoard';
-import { SentenceBoard } from '../components/ingame_components/SentenceBoard';
-import { BottomActionBar } from '../components/ingame_components/BottomActionBar';
-import {
-  LevelResultOverlay,
-  type StarCount
-} from '../components/ingame_components/overlays/LevelResultOverlay';
-import { PauseOverlay } from '../components/ingame_components/overlays/PauseOverlay';
-import { CourseCompletionOverlay } from '../components/ingame_components/overlays/CourseCompletionOverlay';
-import {
-  DeveloperFeature,
-  type SpeechEvaluationOption,
-  type RecordingPeriodOption,
-  type BoardModeOption,
-  type HintModeOption
-} from '../components/ingame_components/sub_components/DeveloperFeature';
-import { type TTSConnectorType, ttsConnector } from '../utils/TtsConnector';
-import { audioPreloadManager } from '../utils/AudioPreloadManager';
-import {
-  type VoiceRecognitionConnectorType,
-  voiceRecognitionConnector
-} from '../utils/VoiceRecognitionConnector';
-import { FlyingStarsOverlay } from '../components/ingame_components/sub_components/FlyingStarsAnimation';
-import {
-  UniversalLoadingPanel,
-  runUniversalLoading
-} from '../components/ingame_components/sub_components/UniversalLoadingPanel';
+
+/* ========================================================================= */
+/* 3. STATE MACHINE                                                          */
+/* ========================================================================= */
 import { useGameStateMachine } from '../utils/GameStateMachine';
+
+/* ========================================================================= */
+/* 4. UTILS & HELPERS                                                        */
+/* ========================================================================= */
+import { audioPreloadManager } from '../utils/AudioPreloadManager';
+import { calculateEffectiveRecordingTime } from '../utils/EvaluationRules';
+import { ttsConnector } from '../utils/TtsConnector';
+import { voiceRecognitionConnector } from '../utils/VoiceRecognitionConnector';
+import {
+  stopMicrophoneHelper,
+  startMicrophoneRecordingHelper
+} from '../utils/MicrophoneHelper';
 import {
   type OverlayState,
   type TimerHandle,
@@ -66,12 +62,36 @@ import {
   executeSkipLevelHelper,
   executeBackToDashboardHelper
 } from '../utils/CallbackHelper';
-import { calculateEffectiveRecordingTime } from '../utils/EvaluationRules';
-import {
-  stopMicrophoneHelper,
-  startMicrophoneRecordingHelper
-} from '../utils/MicrophoneHelper';
 
+/* ========================================================================= */
+/* 5. VISUAL STAGE COMPONENTS                                                */
+/* ========================================================================= */
+import { HeaderBar } from '../components/ingame_components/HeaderBar';
+import { ItemSplashCard } from '../components/ingame_components/ItemSplashCard';
+import { SentenceBoard } from '../components/ingame_components/SentenceBoard';
+import { SyllablesBoard } from '../components/ingame_components/SyllablesBoard';
+import { BottomActionBar } from '../components/ingame_components/BottomActionBar';
+
+/* ========================================================================= */
+/* 6. VISUAL OVERLAYS                                                        */
+/* ========================================================================= */
+import { LevelResultOverlay } from '../components/ingame_components/overlays/LevelResultOverlay';
+import { PauseOverlay } from '../components/ingame_components/overlays/PauseOverlay';
+import { CourseCompletionOverlay } from '../components/ingame_components/overlays/CourseCompletionOverlay';
+
+/* ========================================================================= */
+/* 7. SUB-COMPONENTS & FEEDBACK MODALS                                       */
+/* ========================================================================= */
+import { DeveloperFeature } from '../components/ingame_components/sub_components/DeveloperFeature';
+import { FlyingStarsOverlay } from '../components/ingame_components/sub_components/FlyingStarsAnimation';
+import {
+  UniversalLoadingPanel,
+  runUniversalLoading
+} from '../components/ingame_components/sub_components/UniversalLoadingPanel';
+
+/* ========================================================================= */
+/* TYPES & ROUTE STATE HELPERS                                               */
+/* ========================================================================= */
 interface InGameLocationState {
   mode?: 'start' | 'resume';
   game_id?: number;
@@ -94,18 +114,77 @@ export default function InGame() {
   const navigate = useNavigate();
   const location = useLocation();
   const [searchParams] = useSearchParams();
+  const { selectedChild, children: childList } = useChild();
 
-  // Course and user models (populated from FastAPI /api/games/start or /api/games/{game_id}/resume)
-  const [courseData, setCourseData] = useState<CourseData>(() => new CourseData([], 0));
-  const [childUser, setChildUser] = useState<ChildUser>(() => initialChildUser);
-  const [mascotData] = useState<MascotData>(() => initialMascotData);
-  const [apiError, setApiError] = useState<string | null>(null);
-  const [isStartingSession, setIsStartingSession] = useState<boolean>(true);
+  /* ----------------------------------------------------------------------- */
+  /* SECTION 1: Active Child Resolution                                      */
+  /* ----------------------------------------------------------------------- */
+  const locationState = location.state as InGameLocationState | null;
+  const stateChildId = locationState?.child_id ?? searchParams.get('child_id');
+  const savedChildId = typeof window !== 'undefined' ? localStorage.getItem('voaice_active_child') : null;
 
-  // Active level helper
-  const currentLevel: GameContent = courseData.getCurrentLevel();
+  const activeChild =
+    selectedChild ??
+    (stateChildId != null && stateChildId !== ''
+      ? childList.find((c) => String(c.id) === String(stateChildId))
+      : undefined) ??
+    (savedChildId != null && savedChildId !== ''
+      ? childList.find((c) => String(c.id) === String(savedChildId))
+      : undefined) ??
+    childList[0] ??
+    null;
 
-  // State Machine (Preparing | Hinting | Idle | Recording | Evaluating)
+  /* ----------------------------------------------------------------------- */
+  /* SECTION 2: GameManager & GameRulesConfig Singletons                     */
+  /* ----------------------------------------------------------------------- */
+  const {
+    courseData,
+    currentLevel,
+    childUser,
+    mascotData,
+    attemptsCount,
+    earnedStars,
+    completionData,
+    isStartingSession,
+    apiError,
+    setCourseData,
+    setAttemptsCount,
+    setEarnedStars,
+    setIsStartingSession,
+    setApiError,
+    syncActiveChild,
+    recordLevelSodaMistake,
+    submitLevelResult,
+    recordGameCompletion,
+    syncLevelFromServerEvaluation,
+    cleanUpAndReset
+  } = useGameManager();
+
+  const {
+    speechEvaluation,
+    sodaMistakes,
+    recordingPeriod,
+    boardMode: boardModeSetting,
+    hintMode,
+    ttsConnectorType,
+    voiceConnectorType,
+    setSpeechEvaluation,
+    setSodaMistakes,
+    setRecordingPeriod,
+    setBoardMode: setBoardModeSetting,
+    setHintMode,
+    setTtsConnectorType,
+    setVoiceConnectorType
+  } = useGameRulesConfig();
+
+  // Sync active child profile to GameManager whenever it is resolved or changes
+  useEffect(() => {
+    syncActiveChild(activeChild);
+  }, [activeChild, syncActiveChild]);
+
+  /* ----------------------------------------------------------------------- */
+  /* SECTION 3: State Machine & Visual UI States                             */
+  /* ----------------------------------------------------------------------- */
   const {
     gameState,
     triggerPrepare,
@@ -120,39 +199,28 @@ export default function InGame() {
   } = useGameStateMachine('Preparing');
 
   const [overlayState, setOverlayState] = useState<OverlayState>('none');
-  const [completionData, setCompletionData] = useState<GameCompletionResponse | null>(null);
-  const [attemptsCount, setAttemptsCount] = useState<number>(0);
-  const [earnedStars, setEarnedStars] = useState<StarCount>(4);
   const [isKaraokeHighlighted, setIsKaraokeHighlighted] = useState<boolean>(false);
   const [starBounce, setStarBounce] = useState<boolean>(false);
 
-  // Developer Feature settings
-  const [speechEvaluation, setSpeechEvaluation] = useState<SpeechEvaluationOption>('default');
-  const [recordingPeriod, setRecordingPeriod] = useState<RecordingPeriodOption>('default');
-  const [boardModeSetting, setBoardModeSetting] = useState<BoardModeOption>('auto');
-  const [hintMode, setHintMode] = useState<HintModeOption>('default');
-  const hintModeRef = useRef<HintModeOption>('default');
-  hintModeRef.current = hintMode;
-  const [ttsConnectorType, setTtsConnectorType] = useState<TTSConnectorType>(() =>
-    ttsConnector.getConnectorType()
-  );
-  const [voiceConnectorType, setVoiceConnectorType] = useState<VoiceRecognitionConnectorType>(() =>
-    voiceRecognitionConnector.getConnectorType()
-  );
+  const hintModeRef = useRef<HintModeOption>(hintMode);
+  useEffect(() => {
+    hintModeRef.current = hintMode;
+  }, [hintMode]);
 
-  // Automatic determination: multi-word level uses SentenceBoard, single-word level uses SyllablesBoard
+  // Board layout mode: multi-word level uses SentenceBoard, single-word level uses SyllablesBoard
   const isMultiWordLevel = currentLevel.sentence.trim().split(/\s+/).filter(Boolean).length > 1;
   const effectiveBoardMode =
     boardModeSetting === 'auto'
       ? (isMultiWordLevel ? 'sentence' : 'syllables')
       : boardModeSetting;
 
-  // Group 1: Effective recording duration helper based on developer settings
   const getEffectiveRecordingTime = useCallback(() => {
     return calculateEffectiveRecordingTime(recordingPeriod, currentLevel.max_time_answer);
   }, [recordingPeriod, currentLevel.max_time_answer]);
 
-  // Timers & Audio
+  /* ----------------------------------------------------------------------- */
+  /* SECTION 4: Audio, Timers & Concurrency Refs                             */
+  /* ----------------------------------------------------------------------- */
   const [timeRemaining, setTimeRemaining] = useState<number>(() => {
     return calculateEffectiveRecordingTime(recordingPeriod, currentLevel.max_time_answer);
   });
@@ -160,7 +228,7 @@ export default function InGame() {
   const [hintProgress, setHintProgress] = useState<number>(0);
   const [hintTimeElapsed, setHintTimeElapsed] = useState<number>(0);
 
-  // Refs for audio analysis, recorded voice data & animation frames
+  // Audio capture & analysis refs
   const mediaStreamRef = useRef<MediaStream | null>(null);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const recordedChunksRef = useRef<BlobPart[]>([]);
@@ -174,91 +242,38 @@ export default function InGame() {
   const hintIntervalRef = useRef<TimerHandle | null>(null);
   const isPlayingSpeechRef = useRef<boolean>(false);
 
-  // Concurrency & session synchronization refs
+  // Session & level concurrency refs
   const recordingSessionIdRef = useRef<number>(0);
   const isFinishingRecordingRef = useRef<boolean>(false);
   const preparingSessionIdRef = useRef<number>(0);
   const lastLoadedLevelIdRef = useRef<number | null>(null);
   const currentLevelSentenceRef = useRef<string>(currentLevel.sentence);
-  currentLevelSentenceRef.current = currentLevel.sentence;
   const resolvedLevelAudioUrl =
     currentLevel.sentence_audio_url ??
     (currentLevel.words?.length === 1 ? (currentLevel.words[0]?.audio_url ?? null) : null);
   const currentLevelAudioUrlRef = useRef<string | null>(resolvedLevelAudioUrl);
-  currentLevelAudioUrlRef.current = resolvedLevelAudioUrl;
   const attemptsCountRef = useRef<number>(attemptsCount);
-  attemptsCountRef.current = attemptsCount;
 
-  // Lazy preload S3 audio whenever the active level changes
+  useEffect(() => {
+    currentLevelSentenceRef.current = currentLevel.sentence;
+    currentLevelAudioUrlRef.current = resolvedLevelAudioUrl;
+  }, [currentLevel.sentence, resolvedLevelAudioUrl]);
+
+  useEffect(() => {
+    attemptsCountRef.current = attemptsCount;
+  }, [attemptsCount]);
+
+  /* ----------------------------------------------------------------------- */
+  /* SECTION 5: Lifecycle & Preload Effects                                  */
+  /* ----------------------------------------------------------------------- */
+
+  // Preload S3 level audio whenever active level changes
   useEffect(() => {
     if (currentLevel && currentLevel.id !== 0) {
       void audioPreloadManager.preloadLevelAudio(currentLevel);
     }
   }, [currentLevel]);
 
-  // Resolve session launch mode and request parameters from router state or URL search params
-  const resolveSessionLaunchConfig = useCallback(():
-    | { mode: 'start'; payload: GameStartRequest }
-    | { mode: 'resume'; gameId: number; initialSessionResponse?: GameStartResponse } => {
-    const stateObj = (location.state as InGameLocationState | null) ?? {};
-    const rawWindowParams =
-      typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
-
-    const queryMode = searchParams.get('mode') ?? rawWindowParams?.get('mode');
-    const rawGameId =
-      searchParams.get('game_id') ??
-      rawWindowParams?.get('game_id') ??
-      stateObj.game_id;
-    const rawRefGameId =
-      searchParams.get('ref_game_id') ??
-      rawWindowParams?.get('ref_game_id') ??
-      stateObj.ref_game_id;
-
-    const hasResumeGameIdOnly =
-      rawGameId !== null &&
-      rawGameId !== undefined &&
-      (rawRefGameId === null || rawRefGameId === undefined);
-
-    const mode: 'start' | 'resume' =
-      queryMode === 'resume' || stateObj.mode === 'resume' || hasResumeGameIdOnly
-        ? 'resume'
-        : 'start';
-
-    if (mode === 'resume') {
-      const gameId = parseNonNegativeInt(rawGameId, 1);
-      return {
-        mode: 'resume',
-        gameId,
-        initialSessionResponse: stateObj.initialSessionResponse
-      };
-    }
-
-    const refGameId = parseNonNegativeInt(rawRefGameId, 1);
-    const childId = parseNonNegativeInt(
-      searchParams.get('child_id') ??
-        rawWindowParams?.get('child_id') ??
-        stateObj.child_id,
-      childUser.id ?? 1
-    );
-    const refCategory = parseNonNegativeInt(
-      searchParams.get('ref_category') ??
-        rawWindowParams?.get('ref_category') ??
-        stateObj.ref_category,
-      1
-    );
-
-    return {
-      mode: 'start',
-      payload: {
-        ref_game_id: refGameId,
-        child_id: childId,
-        ref_category: refCategory,
-        generated_content: stateObj.generated_content ?? []
-      }
-    };
-  }, [location.state, searchParams, childUser.id]);
-
-  // Group 3: Cleanup all timers, media recorder, and media tracks
   const stopMicrophone = useCallback(() => {
     stopMicrophoneHelper({
       animFrameRef,
@@ -271,27 +286,6 @@ export default function InGame() {
     });
   }, []);
 
-  // Listen to star arrival to increment child star count
-  useEffect(() => {
-    const handleStarArrived = () => {
-      setChildUser((prev) =>
-        new ChildUser(
-          prev.id,
-          prev.name,
-          prev.age_year,
-          prev.age_month,
-          prev.date_enrolled,
-          prev.progress_star_count + 1,
-          prev.icon_link
-        )
-      );
-    };
-    window.addEventListener('star-arrived', handleStarArrived);
-    return () => {
-      window.removeEventListener('star-arrived', handleStarArrived);
-    };
-  }, []);
-
   const clearHintTimer = useCallback(() => {
     if (hintIntervalRef.current) {
       clearInterval(hintIntervalRef.current);
@@ -299,6 +293,7 @@ export default function InGame() {
     }
   }, []);
 
+  // Teardown microphone and timers when unmounting
   useEffect(() => {
     return () => {
       stopMicrophone();
@@ -306,7 +301,9 @@ export default function InGame() {
     };
   }, [stopMicrophone, clearHintTimer]);
 
-  // Group 2: Callback when clinician demonstration video completes (or when video_url is null)
+  /* ----------------------------------------------------------------------- */
+  /* SECTION 6: Hinting & Clinical Video Demonstration Flow                  */
+  /* ----------------------------------------------------------------------- */
   const handleVideoComplete = useCallback(() => {
     executeVideoCompleteHelper({
       sentence: currentLevelSentenceRef.current,
@@ -318,7 +315,6 @@ export default function InGame() {
     });
   }, [clearHintTimer, onHintFinished]);
 
-  // Group 2: Instant skip active hint sequence & video demonstration
   const handleSkipCurrentHint = useCallback(() => {
     executeSkipHintHelper({
       clearHintTimer,
@@ -330,7 +326,6 @@ export default function InGame() {
     });
   }, [clearHintTimer, onHintFinished]);
 
-  // Group 2: Handle hint mode option changes (auto-skips active hint if switched to 'skip' while Hinting)
   const handleHintModeChange = useCallback(
     (mode: HintModeOption) => {
       setHintMode(mode);
@@ -339,10 +334,9 @@ export default function InGame() {
         handleSkipCurrentHint();
       }
     },
-    [gameState, handleSkipCurrentHint]
+    [gameState, handleSkipCurrentHint, setHintMode]
   );
 
-  // Group 2: Start Hinting demonstration flow (video + TTS)
   const startHintSequence = useCallback(
     (level: GameContent) => {
       currentLevelSentenceRef.current = level.sentence;
@@ -364,8 +358,85 @@ export default function InGame() {
     [clearHintTimer, stopMicrophone, handleVideoComplete, onHintFinished]
   );
 
-  // One-time Preparing flow on game start:
-  // Switch to Preparing -> send startNewGame() / resumeGame() request & await -> preload level audio -> refresh UI -> transition to Hinting
+  const handleTriggerHint = () => {
+    triggerHint();
+    startHintSequence(currentLevel);
+  };
+
+  /* ----------------------------------------------------------------------- */
+  /* SECTION 7: Session Initialization Flow                                  */
+  /* ----------------------------------------------------------------------- */
+  const resolveSessionLaunchConfig = useCallback(():
+    | {
+        mode: 'start';
+        payload: GameStartRequest;
+        initialSessionResponse?: GameStartResponse;
+      }
+    | {
+        mode: 'resume';
+        gameId: number;
+        initialSessionResponse?: GameStartResponse;
+      } => {
+    const rawWindowParams =
+      typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
+
+    const queryMode = searchParams.get('mode') ?? rawWindowParams?.get('mode');
+    const rawGameId =
+      searchParams.get('game_id') ??
+      rawWindowParams?.get('game_id') ??
+      locationState?.game_id;
+    const rawRefGameId =
+      searchParams.get('ref_game_id') ??
+      rawWindowParams?.get('ref_game_id') ??
+      locationState?.ref_game_id;
+
+    const hasResumeGameIdOnly =
+      rawGameId !== null &&
+      rawGameId !== undefined &&
+      (rawRefGameId === null || rawRefGameId === undefined);
+
+    const mode: 'start' | 'resume' =
+      queryMode === 'resume' || locationState?.mode === 'resume' || hasResumeGameIdOnly
+        ? 'resume'
+        : 'start';
+
+    if (mode === 'resume') {
+      const gameId = parseNonNegativeInt(rawGameId, 1);
+      return {
+        mode: 'resume',
+        gameId,
+        initialSessionResponse: locationState?.initialSessionResponse
+      };
+    }
+
+    const refGameId = parseNonNegativeInt(rawRefGameId, 1);
+    const childId = parseNonNegativeInt(
+      searchParams.get('child_id') ??
+        rawWindowParams?.get('child_id') ??
+        locationState?.child_id ??
+        (activeChild?.id ? Number(activeChild.id) : undefined) ??
+        (savedChildId ? Number(savedChildId) : undefined),
+      childUser.id > 0 ? childUser.id : 1
+    );
+    const refCategory = parseNonNegativeInt(
+      searchParams.get('ref_category') ??
+        rawWindowParams?.get('ref_category') ??
+        locationState?.ref_category,
+      1
+    );
+
+    return {
+      mode: 'start',
+      payload: {
+        ref_game_id: refGameId,
+        child_id: childId,
+        ref_category: refCategory,
+        generated_content: locationState?.generated_content ?? []
+      },
+      initialSessionResponse: locationState?.initialSessionResponse
+    };
+  }, [locationState, searchParams, childUser.id, activeChild, savedChildId]);
+
   const initializeGameSession = useCallback(async () => {
     setIsStartingSession(true);
     setApiError(null);
@@ -377,9 +448,10 @@ export default function InGame() {
         mode: launchConfig.mode,
         fetchSession: async (onSessionFetched) => {
           const response =
-            launchConfig.mode === 'resume'
-              ? (launchConfig.initialSessionResponse ?? (await resumeGame(launchConfig.gameId)))
-              : await startNewGame(launchConfig.payload);
+            launchConfig.initialSessionResponse ??
+            (launchConfig.mode === 'resume'
+              ? await resumeGame(launchConfig.gameId)
+              : await startNewGame(launchConfig.payload));
 
           onSessionFetched?.();
 
@@ -419,235 +491,26 @@ export default function InGame() {
     stopMicrophone,
     triggerPrepare,
     onDataReceived,
-    startHintSequence
+    startHintSequence,
+    setIsStartingSession,
+    setApiError,
+    setCourseData,
+    setAttemptsCount
   ]);
 
-  // Fetch initial game session on mount
+  const hasInitializedRef = useRef<boolean>(false);
+
+  // Auto-initialize game session once on mount
   useEffect(() => {
-    void initializeGameSession();
+    if (!hasInitializedRef.current) {
+      hasInitializedRef.current = true;
+      void initializeGameSession();
+    }
   }, [initializeGameSession]);
 
-  // Awaitable function for sending level evaluation result (`completed` or `skipped`) to FastAPI backend
-  // (`PATCH /api/games/content`), activating UniversalLoadingPanel before proceeding to result / next level.
-  const submitLevelResultToBackend = useCallback(
-    async (
-      status: PatchableGameContentStatus,
-      customWords?: WordEvaluationInput[]
-    ): Promise<GameContentResponse | null> => {
-      if (!currentLevel || currentLevel.id === 0) {
-        return null;
-      }
-
-      setApiError(null);
-      const effectiveAttempts =
-        status === 'completed'
-          ? Math.max(1, attemptsCountRef.current)
-          : Math.max(0, attemptsCountRef.current);
-
-      const wordsPayload =
-        status === 'completed'
-          ? (customWords ?? buildWordEvaluationInputsFromLevel(currentLevel, 85))
-          : [];
-
-      let updatedContent: GameContentResponse | null = null;
-
-      try {
-        await runUniversalLoading({
-          title: status === 'completed' ? 'Saving Mission Result...' : 'Skipping Level...',
-          subtitle:
-            status === 'completed'
-              ? `Recording evaluation score for "${currentLevel.sentence}"...`
-              : `Updating progress for "${currentLevel.sentence}"...`,
-          mascotIcon: status === 'completed' ? '⭐' : '⏭️',
-          enableSound: false,
-          checkpoints: [
-            {
-              label:
-                status === 'completed'
-                  ? 'Sending word SODA & PCC scores...'
-                  : 'Sending skip status to server...',
-              percent: 55,
-              icon: 'cloud_upload'
-            },
-            { label: 'Progress saved!', percent: 100, icon: 'check_circle' }
-          ],
-          task: async (progressNext) => {
-            progressNext();
-            updatedContent =
-              status === 'completed'
-                ? await completeGameContentLevel(
-                    currentLevel.id,
-                    effectiveAttempts,
-                    wordsPayload
-                  )
-                : await skipGameContentLevel(currentLevel.id, effectiveAttempts);
-            progressNext();
-          }
-        });
-
-        if (updatedContent) {
-          const syncedLevel = GameContent.fromApi(updatedContent);
-          setCourseData(
-            (prev) =>
-              new CourseData(
-                prev.levels.map((lvl) => (lvl.id === syncedLevel.id ? syncedLevel : lvl)),
-                prev.current_progress,
-                prev.id,
-                prev.child_id,
-                prev.ref_game_id,
-                prev.ref_category_id,
-                prev.progress,
-                prev.game_content_ids
-              )
-          );
-        }
-
-        return updatedContent;
-      } catch (err: unknown) {
-        console.error('[GamePage] Exception while patching game content:', err);
-        const message =
-          err instanceof Error ? err.message : 'Failed to update level progress on server.';
-        setApiError(message);
-        throw err;
-      }
-    },
-    [currentLevel]
-  );
-
-  // Syncs local CourseData when serverVoiceProcessing directly mutates game_contents & contents_word on backend
-  const syncLevelFromServerEvaluation = useCallback(
-    (
-      evalResult: ServerVoiceEvaluationResponse,
-      fallbackStatus: 'completed' | 'incomplete'
-    ) => {
-      if (!currentLevel || currentLevel.id === 0) return;
-
-      const rawUpdated: GameContentData = evalResult.updated_content ?? {
-        id: evalResult.id ?? evalResult.game_content_id ?? currentLevel.id,
-        game_progress_id: evalResult.game_progress_id ?? currentLevel.game_progress_id,
-        status: evalResult.status ?? fallbackStatus,
-        sentence: evalResult.sentence ?? currentLevel.sentence,
-        img_url: evalResult.img_url ?? currentLevel.img_url,
-        video_url:
-          evalResult.video_url !== undefined ? evalResult.video_url : currentLevel.video_url,
-        sentence_audio_url:
-          evalResult.sentence_audio_url !== undefined
-            ? evalResult.sentence_audio_url
-            : currentLevel.sentence_audio_url,
-        tried_attempts:
-          evalResult.tried_attempts ?? Math.max(1, attemptsCountRef.current),
-        sentence_pcc_score:
-          evalResult.sentence_pcc_score !== undefined
-            ? evalResult.sentence_pcc_score
-            : currentLevel.sentence_pcc_score,
-        words: Array.isArray(evalResult.words) ? evalResult.words : currentLevel.words
-      };
-
-      const syncedLevel = GameContent.fromApi(rawUpdated);
-      setCourseData(
-        (prev) =>
-          new CourseData(
-            prev.levels.map((lvl) => (lvl.id === syncedLevel.id ? syncedLevel : lvl)),
-            prev.current_progress,
-            prev.id,
-            prev.child_id,
-            prev.ref_game_id,
-            prev.ref_category_id,
-            prev.progress,
-            prev.game_content_ids
-          )
-      );
-
-      if (typeof evalResult.earned_stars === 'number' && evalResult.earned_stars >= 0) {
-        const clamped = Math.max(0, Math.min(4, Math.round(evalResult.earned_stars))) as StarCount;
-        setEarnedStars(clamped);
-      } else {
-        setEarnedStars(fallbackStatus === 'completed' ? 4 : 1);
-      }
-    },
-    [currentLevel]
-  );
-
-  // Group 4: Process evaluation after recording finishes via active voiceRecognitionConnector delegate
-  const finishRecording = useCallback(async () => {
-    setApiError(null);
-    await voiceRecognitionConnector.processVoice({
-      speechEvaluation,
-      stopMicrophone,
-      isFinishingRecordingRef,
-      recordingSessionIdRef,
-      recordedAudioBlobRef,
-      onRecordingFinished,
-      setOverlayState,
-      onLevelCompleted: async () => {
-        setEarnedStars(4);
-        await submitLevelResultToBackend('completed');
-      },
-      onSubmissionFailed: () => {
-        triggerTryAgain();
-      },
-      levelData: currentLevel,
-      attemptsCount: Math.max(1, attemptsCountRef.current),
-      onServerEvaluationSuccess: (evalResult) => {
-        syncLevelFromServerEvaluation(evalResult, 'completed');
-      },
-      onServerEvaluationRetry: (evalResult) => {
-        syncLevelFromServerEvaluation(evalResult, 'incomplete');
-      },
-      onServerError: (errorMessage) => {
-        setApiError(errorMessage);
-      }
-    });
-  }, [
-    stopMicrophone,
-    onRecordingFinished,
-    speechEvaluation,
-    submitLevelResultToBackend,
-    triggerTryAgain,
-    currentLevel,
-    syncLevelFromServerEvaluation
-  ]);
-
-  // Group 3: Start Mic Recording flow (delegated to MicrophoneHelper.ts)
-  const startRecording = useCallback(async () => {
-    await startMicrophoneRecordingHelper({
-      effectiveDuration: getEffectiveRecordingTime(),
-      clearHintTimer,
-      stopMicrophone,
-      setTimeRemaining,
-      setAttemptsCount: (updater) => {
-        setAttemptsCount((prev) => {
-          const next = typeof updater === 'function' ? updater(prev) : updater;
-          attemptsCountRef.current = next;
-          return next;
-        });
-      },
-      setMicAudioLevel,
-      onFinishRecording: finishRecording,
-      recordingSessionIdRef,
-      isFinishingRecordingRef,
-      silenceTimerRef,
-      recordingTimerRef,
-      simIntervalRef,
-      mediaStreamRef,
-      mediaRecorderRef,
-      recordedChunksRef,
-      recordedAudioBlobRef,
-      audioContextRef,
-      analyserRef,
-      animFrameRef
-    });
-  }, [clearHintTimer, stopMicrophone, getEffectiveRecordingTime, finishRecording]);
-
-  // Group 5: Handlers for Overlays and Next Level
-  const handleTryAgain = () => {
-    setOverlayState('none');
-    // From Evaluating: User Trigger "Try Again" -> transitions to Idle
-    triggerTryAgain();
-  };
-
-  // Awaitable callback to record final game completion metrics on the FastAPI backend
-  // when completing the final level (POST /api/games/{game_id}/completions)
+  /* ----------------------------------------------------------------------- */
+  /* SECTION 8: Recording, Evaluation & Backend Mutation Flow                */
+  /* ----------------------------------------------------------------------- */
   const handleRecordGameCompletion = useCallback(
     async (gameId: number): Promise<GameCompletionResponse | null> => {
       try {
@@ -672,8 +535,7 @@ export default function InGame() {
           task: async (progressNext) => {
             progressNext();
             try {
-              recordedCompletion = await createGameCompletion(gameId);
-              setCompletionData(recordedCompletion);
+              recordedCompletion = await recordGameCompletion(gameId);
             } catch (err: unknown) {
               if (err instanceof GameCompletionError && err.isConflict) {
                 console.warn(
@@ -693,12 +555,210 @@ export default function InGame() {
         return null;
       }
     },
-    []
+    [recordGameCompletion]
   );
+
+  const submitLevelResultToBackend = useCallback(
+    async (
+      status: PatchableGameContentStatus,
+      customWords?: WordEvaluationInput[]
+    ) => {
+      if (!currentLevel || currentLevel.id === 0) {
+        return null;
+      }
+
+      setApiError(null);
+      const effectiveAttempts =
+        status === 'skipped'
+          ? Math.max(
+              3,
+              Math.min(5, attemptsCountRef.current || currentLevel.tried_attempts || 3)
+            )
+          : Math.max(1, Math.min(5, attemptsCountRef.current || 1));
+
+      try {
+        if (status === 'incomplete') {
+          return await submitLevelResult({
+            status: 'incomplete',
+            effectiveAttempts,
+            customWords,
+            voiceConnectorType
+          });
+        }
+
+        let updatedContent = null;
+        await runUniversalLoading({
+          title: status === 'completed' ? 'Saving Mission Result...' : 'Skipping Level...',
+          subtitle:
+            status === 'completed'
+              ? `Recording evaluation score for "${currentLevel.sentence}"...`
+              : `Updating progress for "${currentLevel.sentence}"...`,
+          mascotIcon: status === 'completed' ? '⭐' : '⏭️',
+          enableSound: false,
+          checkpoints: [
+            {
+              label:
+                status === 'completed'
+                  ? 'Sending word SODA & PCC scores...'
+                  : 'Sending skip status to server...',
+              percent: 55,
+              icon: 'cloud_upload'
+            },
+            { label: 'Progress saved!', percent: 100, icon: 'check_circle' }
+          ],
+          task: async (progressNext) => {
+            progressNext();
+            updatedContent = await submitLevelResult({
+              status,
+              effectiveAttempts,
+              customWords,
+              voiceConnectorType
+            });
+            progressNext();
+          }
+        });
+
+        return updatedContent;
+      } catch (err: unknown) {
+        console.error('[GamePage] Exception while patching game content:', err);
+        const message =
+          err instanceof Error ? err.message : 'Failed to update level progress on server.';
+        setApiError(message);
+        throw err;
+      }
+    },
+    [currentLevel, submitLevelResult, voiceConnectorType, setApiError]
+  );
+
+  const finishRecording = useCallback(async () => {
+    setApiError(null);
+
+    if (
+      voiceConnectorType === 'localVoiceProcessing' &&
+      speechEvaluation === 'always_wrong' &&
+      hasAnySodaMistakeSelected(sodaMistakes)
+    ) {
+      recordLevelSodaMistake(sodaMistakes);
+    }
+
+    await voiceRecognitionConnector.processVoice({
+      speechEvaluation,
+      stopMicrophone,
+      isFinishingRecordingRef,
+      recordingSessionIdRef,
+      recordedAudioBlobRef,
+      onRecordingFinished,
+      setOverlayState,
+      onLevelCompleted: async () => {
+        setEarnedStars(4);
+        await submitLevelResultToBackend('completed');
+      },
+      onAttemptFailed: async () => {
+        await submitLevelResultToBackend('incomplete');
+      },
+      onAutoSkipAtMaxAttempts: async () => {
+        await submitLevelResultToBackend('skipped');
+        await executeSkipLevelHelper({
+          courseData: gameManager.getCourseData(),
+          setOverlayState,
+          stopMicrophone,
+          clearHintTimer,
+          setIsKaraokeHighlighted,
+          lastLoadedLevelIdRef,
+          setCourseData,
+          setAttemptsCount,
+          triggerSkip,
+          startHintSequence,
+          onGameCompleted: handleRecordGameCompletion
+        });
+      },
+      onSubmissionFailed: () => {
+        triggerTryAgain();
+      },
+      levelData: currentLevel,
+      attemptsCount: Math.max(1, Math.min(5, attemptsCountRef.current)),
+      onServerEvaluationSuccess: (evalResult) => {
+        syncLevelFromServerEvaluation(evalResult, 'completed');
+      },
+      onServerEvaluationRetry: (evalResult) => {
+        syncLevelFromServerEvaluation(evalResult, 'incomplete');
+      },
+      onServerError: (errorMessage) => {
+        setApiError(errorMessage);
+      }
+    });
+  }, [
+    stopMicrophone,
+    clearHintTimer,
+    onRecordingFinished,
+    speechEvaluation,
+    voiceConnectorType,
+    sodaMistakes,
+    recordLevelSodaMistake,
+    submitLevelResultToBackend,
+    triggerTryAgain,
+    triggerSkip,
+    startHintSequence,
+    handleRecordGameCompletion,
+    currentLevel,
+    syncLevelFromServerEvaluation,
+    setCourseData,
+    setAttemptsCount,
+    setApiError,
+    setEarnedStars
+  ]);
+
+  const startRecording = useCallback(async () => {
+    await startMicrophoneRecordingHelper({
+      effectiveDuration: getEffectiveRecordingTime(),
+      clearHintTimer,
+      stopMicrophone,
+      setTimeRemaining,
+      setAttemptsCount: (updater) => {
+        setAttemptsCount((prev) => {
+          const rawNext = typeof updater === 'function' ? updater(prev) : updater;
+          const next = Math.max(0, Math.min(5, rawNext));
+          attemptsCountRef.current = next;
+          return next;
+        });
+      },
+      setMicAudioLevel,
+      onFinishRecording: finishRecording,
+      recordingSessionIdRef,
+      isFinishingRecordingRef,
+      silenceTimerRef,
+      recordingTimerRef,
+      simIntervalRef,
+      mediaStreamRef,
+      mediaRecorderRef,
+      recordedChunksRef,
+      recordedAudioBlobRef,
+      audioContextRef,
+      analyserRef,
+      animFrameRef
+    });
+  }, [clearHintTimer, stopMicrophone, getEffectiveRecordingTime, finishRecording, setAttemptsCount]);
+
+  const handleMicClick = useCallback(() => {
+    if (gameState === 'Idle') {
+      triggerRecord();
+      startRecording();
+    } else if (gameState === 'Recording') {
+      finishRecording();
+    }
+  }, [gameState, triggerRecord, startRecording, finishRecording]);
+
+  /* ----------------------------------------------------------------------- */
+  /* SECTION 9: Level Advancement, Overlays & Navigation Handlers            */
+  /* ----------------------------------------------------------------------- */
+  const handleTryAgain = () => {
+    setOverlayState('none');
+    triggerTryAgain();
+  };
 
   const handleNextLevel = async () => {
     await executeNextLevelHelper({
-      courseData,
+      courseData: gameManager.getCourseData(),
       overlayState,
       setOverlayState,
       stopMicrophone,
@@ -719,12 +779,11 @@ export default function InGame() {
     try {
       await submitLevelResultToBackend('skipped');
     } catch {
-      // Block advancing if PATCH /api/games/content fails
       return;
     }
 
     await executeSkipLevelHelper({
-      courseData,
+      courseData: gameManager.getCourseData(),
       setOverlayState,
       stopMicrophone,
       clearHintTimer,
@@ -735,31 +794,6 @@ export default function InGame() {
       triggerSkip,
       startHintSequence,
       onGameCompleted: handleRecordGameCompletion
-    });
-  };
-
-  const handleTriggerHint = () => {
-    // From Idle: User Trigger "Hinting" -> transitions to Hinting
-    triggerHint();
-    startHintSequence(currentLevel);
-  };
-
-  // Dedicated Mic Click Handler: start recording when Idle, stop early when Recording
-  const handleMicClick = useCallback(() => {
-    if (gameState === 'Idle') {
-      triggerRecord();
-      startRecording();
-    } else if (gameState === 'Recording') {
-      finishRecording();
-    }
-  }, [gameState, triggerRecord, startRecording, finishRecording]);
-
-  const handleBackToDashboard = () => {
-    executeBackToDashboardHelper({
-      setOverlayState,
-      stopMicrophone,
-      clearHintTimer,
-      navigate
     });
   };
 
@@ -782,14 +816,27 @@ export default function InGame() {
     triggerTryAgain();
   };
 
+  const handleBackToDashboard = async () => {
+    await cleanUpAndReset();
+    executeBackToDashboardHelper({
+      setOverlayState,
+      stopMicrophone,
+      clearHintTimer,
+      navigate
+    });
+  };
+
+  /* ----------------------------------------------------------------------- */
+  /* SECTION 10: Visual Stage Render                                         */
+  /* ----------------------------------------------------------------------- */
   return (
     <main className="w-full h-screen min-h-screen max-h-screen flex flex-col justify-between p-3 sm:p-5 md:p-6 bg-gradient-to-b from-[#f8fcff] via-[#f4faff] to-[#eaf5fc] overflow-hidden select-none relative">
-      {/* Decorative Background Ambient Glows */}
+      {/* Decorative Ambient Glows */}
       <div className="absolute -top-24 -left-20 w-[420px] h-[420px] rounded-full bg-[#9defff]/20 blur-[100px] pointer-events-none" />
       <div className="absolute top-1/4 -right-24 w-[460px] h-[460px] rounded-full bg-[#ffddb8]/35 blur-[110px] pointer-events-none" />
       <div className="absolute -bottom-24 left-1/4 w-[400px] h-[400px] rounded-full bg-[#6ffbbe]/20 blur-[90px] pointer-events-none" />
 
-      {/* 1. TOP HEADER BAR */}
+      {/* 1. Top Header Bar */}
       <HeaderBar
         childUser={childUser}
         courseData={courseData}
@@ -797,7 +844,7 @@ export default function InGame() {
         starBounce={starBounce}
       />
 
-      {/* API Error Banner (if FastAPI /api/games/start or /api/games/{game_id}/resume fails) */}
+      {/* 2. API Error Alert Banner */}
       {apiError && (
         <div
           role="alert"
@@ -820,13 +867,12 @@ export default function InGame() {
         </div>
       )}
 
-      {/* 2. CENTRAL CONTENT AREA: Two-Card Stage */}
+      {/* 3. Central Two-Card Stage */}
       <section
         className={`relative z-10 w-[92%] flex-1 flex flex-col ${
           gameState === 'Hinting' ? 'justify-stretch' : 'justify-center'
         } gap-3 sm:gap-4 my-1.5 sm:my-2 mx-auto max-w-[1180px] min-h-0 transition-all duration-500 ease-in-out`}
       >
-        {/* Top Card: Item Splash Vector / Clinical Video Demo + Floating Mascot */}
         <ItemSplashCard
           levelData={currentLevel}
           mascotData={mascotData}
@@ -837,7 +883,6 @@ export default function InGame() {
           hintTimeElapsed={hintTimeElapsed}
         />
 
-        {/* Bottom Card: Dynamic Syllables Board OR Sentence Board */}
         {effectiveBoardMode === 'sentence' ? (
           <SentenceBoard
             levelData={currentLevel}
@@ -855,7 +900,7 @@ export default function InGame() {
         )}
       </section>
 
-      {/* 3. BOTTOM ACTION BAR: Hint (Speaker), Mic (Center), Next (Arrow) */}
+      {/* 4. Bottom Action Bar */}
       <BottomActionBar
         viewState={gameState}
         attemptsCount={attemptsCount}
@@ -866,13 +911,10 @@ export default function InGame() {
         onMicClick={handleMicClick}
         onNextClick={handleSkipLevel}
         isEvaluating={gameState === 'Evaluating'}
+        canSkip={courseData.isLevelRequeued(currentLevel.id)}
       />
 
-      {/* ========================================================================= */}
-      {/* OVERLAY MODALS (Blurs & Dims Background)                                 */}
-      {/* ========================================================================= */}
-
-      {/* 1. flashcard_complete_menu Overlay */}
+      {/* 5. Overlay Modals */}
       {overlayState === 'flashcard_complete_menu' && (
         <LevelResultOverlay
           isPass={true}
@@ -882,7 +924,6 @@ export default function InGame() {
         />
       )}
 
-      {/* 2. flashcard_retry Overlay */}
       {overlayState === 'flashcard_retry' && (
         <LevelResultOverlay
           isPass={false}
@@ -892,7 +933,6 @@ export default function InGame() {
         />
       )}
 
-      {/* 3. flashcard_pause Overlay */}
       {overlayState === 'flashcard_pause' && (
         <PauseOverlay
           childName={childUser.name}
@@ -901,7 +941,6 @@ export default function InGame() {
         />
       )}
 
-      {/* 4. flashcard_course_completion Overlay */}
       {overlayState === 'flashcard_course_completion' && (
         <CourseCompletionOverlay
           childName={childUser.name}
@@ -912,10 +951,12 @@ export default function InGame() {
         />
       )}
 
-      {/* 5. Developer Feature Controls (Bottom-Right Widget) */}
+      {/* 6. Developer Feature Controls Drawer */}
       <DeveloperFeature
         speechEvaluation={speechEvaluation}
         onSpeechEvaluationChange={setSpeechEvaluation}
+        sodaMistakes={sodaMistakes}
+        onSodaMistakesChange={setSodaMistakes}
         recordingPeriod={recordingPeriod}
         onRecordingPeriodChange={(period) => {
           setRecordingPeriod(period);
@@ -943,10 +984,10 @@ export default function InGame() {
         }}
       />
 
-      {/* 6. Fullscreen Flying Stars Rewards Overlay */}
+      {/* 7. Fullscreen Flying Stars Rewards Overlay */}
       <FlyingStarsOverlay />
 
-      {/* 7. Universal Loading Panel Overlay */}
+      {/* 8. Universal Loading Panel Modal */}
       <UniversalLoadingPanel />
     </main>
   );

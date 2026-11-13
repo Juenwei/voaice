@@ -13,6 +13,7 @@ interface BottomActionBarProps {
   onMicClick: () => void;
   onNextClick: () => void;
   isEvaluating?: boolean;
+  canSkip?: boolean;
 }
 
 export const BottomActionBar: React.FC<BottomActionBarProps> = ({
@@ -24,7 +25,8 @@ export const BottomActionBar: React.FC<BottomActionBarProps> = ({
   onHintClick,
   onMicClick,
   onNextClick,
-  isEvaluating = false
+  isEvaluating = false,
+  canSkip = false
 }) => {
   const isRecording = viewState === 'Recording' || (viewState as string) === 'flashcard_recording';
   const isHinting = viewState === 'Hinting' || (viewState as string) === 'flashcard_hinting';
@@ -43,13 +45,6 @@ export const BottomActionBar: React.FC<BottomActionBarProps> = ({
     };
   }, []);
 
-  // Reset swapping state if viewState changes to Recording
-  useEffect(() => {
-    if (viewState === 'Recording' || (viewState as string) === 'flashcard_recording') {
-      setIsSwapping(false);
-    }
-  }, [viewState]);
-
   const handleSpeakClick = () => {
     if (isSwapping || isHinting || !isIdle) return;
     playTapSound();
@@ -63,7 +58,7 @@ export const BottomActionBar: React.FC<BottomActionBarProps> = ({
 
   // Action Buttons Gating
   const isHintActive = attemptsCount > 0 && isIdle && !isSwapping;
-  const isNextActive = attemptsCount >= 3 && isIdle && !isSwapping;
+  const isNextActive = (attemptsCount >= 3 || canSkip) && isIdle && !isSwapping;
 
   // Format recording time: e.g. "0:02 spoken" / "0:04 left"
   const spokenSeconds = Math.max(0, maxTimeAnswer - timeRemaining);

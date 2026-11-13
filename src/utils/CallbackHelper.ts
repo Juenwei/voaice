@@ -375,6 +375,7 @@ export async function executeNextLevelHelper(params: NextLevelFlowParams): Promi
     courseData.advance();
     const nextLevel = courseData.getCurrentLevel();
     lastLoadedLevelIdRef.current = nextLevel.id;
+    const isRetriedSkippedLevel = courseData.retriedLevelIds.has(nextLevel.id);
     setCourseData(
       new CourseData(
         [...courseData.levels],
@@ -384,10 +385,17 @@ export async function executeNextLevelHelper(params: NextLevelFlowParams): Promi
         courseData.ref_game_id,
         courseData.ref_category_id,
         courseData.progress,
-        courseData.game_content_ids
+        courseData.game_content_ids,
+        courseData.retriedLevelIds
       )
     );
-    setAttemptsCount((nextLevel.tried_attempts ?? 0) > 0 ? nextLevel.tried_attempts : 0);
+    setAttemptsCount(
+      isRetriedSkippedLevel
+        ? 0
+        : (nextLevel.tried_attempts ?? 0) > 0
+        ? nextLevel.tried_attempts
+        : 0
+    );
     // From Evaluating: User Trigger "Next level" -> transitions directly to Hinting
     triggerNextLevel();
     startHintSequence(nextLevel);
@@ -396,7 +404,7 @@ export async function executeNextLevelHelper(params: NextLevelFlowParams): Promi
 
 /**
  * Handles skipping current level to the next level.
- * Transitions directly from `Idle` -> `Hinting` without re-entering `Preparing`.
+ * Transitions directly from `Idle` (or `Evaluating` on Attempt 5 auto-skip) -> `Hinting` without re-entering `Preparing`.
  */
 export async function executeSkipLevelHelper(params: SkipLevelFlowParams): Promise<void> {
   const {
@@ -430,6 +438,7 @@ export async function executeSkipLevelHelper(params: SkipLevelFlowParams): Promi
   courseData.advance();
   const nextLevel = courseData.getCurrentLevel();
   lastLoadedLevelIdRef.current = nextLevel.id;
+  const isRetriedSkippedLevel = courseData.retriedLevelIds.has(nextLevel.id);
   setCourseData(
     new CourseData(
       [...courseData.levels],
@@ -439,11 +448,18 @@ export async function executeSkipLevelHelper(params: SkipLevelFlowParams): Promi
       courseData.ref_game_id,
       courseData.ref_category_id,
       courseData.progress,
-      courseData.game_content_ids
+      courseData.game_content_ids,
+      courseData.retriedLevelIds
     )
   );
-  setAttemptsCount((nextLevel.tried_attempts ?? 0) > 0 ? nextLevel.tried_attempts : 0);
-  // From Idle: User Trigger "Skip" -> transitions directly to Hinting
+  setAttemptsCount(
+    isRetriedSkippedLevel
+      ? 0
+      : (nextLevel.tried_attempts ?? 0) > 0
+      ? nextLevel.tried_attempts
+      : 0
+  );
+  // From Idle / Evaluating: Trigger "Skip" -> transitions directly to Hinting
   triggerSkip();
   startHintSequence(nextLevel);
 }
