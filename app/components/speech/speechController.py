@@ -1,3 +1,4 @@
+import os
 import re
 from typing import Annotated
 
@@ -14,12 +15,14 @@ from sqlalchemy.orm import Session, selectinload, joinedload
 
 from app.database import get_db
 from app.services.CalculateService import CalculateScoreService
+from app.schemas.games.GameResponse import GameContentResponse
 from app.models.games.GameContentModel import (
     GameContent,
     ContentsWord,
     ContentWordPhoneme,
 )
 from app.components.speech.speechEngine import get_speech_engine
+from app.components.speech.filler_detector import is_filler_only
 from app.components.speech.pronunciation import make_expected_pronunciations
 from app.components.speech.phonemeAnalyzer import (
     assess_best_pronunciation,
@@ -34,8 +37,46 @@ from app.components.speech.schemas import (
 
 router = APIRouter()
 
+# Keep the game evaluation endpoint under the same prefix as the Game API.
+API_PREFIX = os.getenv("API_PREFIX", "/api/v1")
+game_evaluation_router = APIRouter(prefix=f"{API_PREFIX}/games")
+
 # Reuse the same SQLAlchemy session dependency as Game Backend.
 DbSessionDep = Annotated[Session, Depends(get_db)]
+
+
+# =========================================================
+# SODA FORMAT ADAPTER
+# =========================================================
+
+def to_soda_detail(errors: list[dict] | None) -> dict:
+    """Convert analyzer SODA list into the Game API SodaErrorDetail shape.
+
+    The current schema stores one representative error per category:
+    {"exists": bool, "target": str | None, "recorded": str | None}.
+    The phoneme analyzer does not currently detect distortion reliably, so
+    distortion will remain exists=False unless the analyzer adds that signal.
+    """
+    first_error = (errors or [None])[0]
+    if first_error is None:
+        return {"exists": False, "target": None, "recorded": None}
+
+    return {
+        "exists": True,
+        "target": first_error.get("expected"),
+        "recorded": first_error.get("actual"),
+    }
+
+
+def to_soda_fields(soda: dict | None) -> dict:
+    """Return all four category fields in the backend GameRequest format."""
+    soda = soda or {}
+    return {
+        "substitution": to_soda_detail(soda.get("substitution")),
+        "addition": to_soda_detail(soda.get("addition")),
+        "distortion": to_soda_detail(soda.get("distortion")),
+        "omission": to_soda_detail(soda.get("omission")),
+    }
 
 
 # =========================================================
@@ -282,13 +323,13 @@ def calculate_game_soda_summary(contents: list[GameContent]) -> dict:
 
             # Count a word once per category, even if it has multiple
             # phoneme errors in that category.
-            if word.substitution:
+            if isinstance(word.substitution, dict) and word.substitution.get("exists"):
                 sub_count += 1
-            if word.omission:
+            if isinstance(word.omission, dict) and word.omission.get("exists"):
                 omi_count += 1
-            if word.distortion:
+            if isinstance(word.distortion, dict) and word.distortion.get("exists"):
                 dis_count += 1
-            if word.addition:
+            if isinstance(word.addition, dict) and word.addition.get("exists"):
                 add_count += 1
 
     def percentage(count: int) -> float:
@@ -415,6 +456,17 @@ def practice_word(
                 detail="No phonemes could be detected from the recording.",
             )
 
+        # Conservative filler check: only rejects a recording made entirely
+        # of a recognised hesitation pattern. Mixed speech is left untouched.
+        if is_filler_only(actual_phonemes, expected_phonemes):
+            raise HTTPException(
+                status_code=422,
+                detail=(
+                    "Only a hesitation sound was detected "
+                    "(for example, 'umm' or 'erm'). Please try saying the word again."
+                ),
+            )
+
         result = assess_best_pronunciation(
             [expected_phonemes],
             actual_phonemes,
@@ -437,10 +489,11 @@ def practice_word(
             word_record.pcc_score = round(word_score)
 
         word_soda = result.get("soda") or {}
-        word_record.substitution = word_soda.get("substitution", [])
-        word_record.omission = word_soda.get("omission", [])
-        word_record.addition = word_soda.get("addition", [])
-        word_record.distortion = word_soda.get("distortion", [])
+        soda_fields = to_soda_fields(word_soda)
+        word_record.substitution = soda_fields["substitution"]
+        word_record.omission = soda_fields["omission"]
+        word_record.addition = soda_fields["addition"]
+        word_record.distortion = soda_fields["distortion"]
 
         db.commit()
 
@@ -569,6 +622,22 @@ def practice_sentence(
             )
 
         # 6. Run existing phoneme analyzer using DB expected phonemes.
+        # Check only for a standalone filler recording. Do not remove
+        # phonemes from mixed speech because the model has no word timestamps.
+        expected_sentence_phonemes = [
+            phone
+            for word_phones in expected_by_word
+            for phone in word_phones
+        ]
+        if is_filler_only(actual_phonemes, expected_sentence_phonemes):
+            raise HTTPException(
+                status_code=422,
+                detail=(
+                    "Only a hesitation sound was detected "
+                    "(for example, 'umm' or 'erm'). Please try reading again."
+                ),
+            )
+
         result = assess_sentence(
             words,
             expected_by_word,
@@ -636,24 +705,13 @@ def practice_sentence(
                 word_record.pcc_score = round(word_score)
 
             word_soda = word_result.get("soda") or {}
+            soda_fields = to_soda_fields(word_soda)
 
-            # These are JSONB columns in ContentsWord.
-            word_record.substitution = word_soda.get(
-                "substitution",
-                [],
-            )
-            word_record.omission = word_soda.get(
-                "omission",
-                [],
-            )
-            word_record.addition = word_soda.get(
-                "addition",
-                [],
-            )
-            word_record.distortion = word_soda.get(
-                "distortion",
-                [],
-            )
+            # JSONB values now match SodaErrorDetail from GameRequest.py.
+            word_record.substitution = soda_fields["substitution"]
+            word_record.omission = soda_fields["omission"]
+            word_record.addition = soda_fields["addition"]
+            word_record.distortion = soda_fields["distortion"]
 
         # 10. Save all changes together.
         db.commit()
@@ -699,4 +757,126 @@ def practice_sentence(
         raise HTTPException(
             status_code=500,
             detail="An error occurred during sentence assessment.",
+        ) from exc
+
+
+# =========================================================
+# GAME API VOICE EVALUATION
+# Matches frontend POST /games/content/{id}/evaluate.
+# =========================================================
+
+@game_evaluation_router.post("/content/{game_content_id}/evaluate")
+def evaluate_game_content_speech(
+    game_content_id: int,
+    db: DbSessionDep,
+    file: UploadFile = File(...),
+    tried_attempts: int = Form(...),
+    game_content: str | None = Form(default=None),
+):
+    """Evaluate a Read-Aloud WAV recording and save the current attempt.
+
+    The frontend sends multipart fields: file, tried_attempts, and optionally
+    game_content (JSON metadata). Database content remains the source of truth
+    for expected words and phonemes.
+
+    This endpoint saves scores/SODA and the supplied attempt count. Completion
+    status remains the responsibility of the Game Content PATCH endpoint.
+    """
+    if game_content_id <= 0:
+        raise HTTPException(status_code=400, detail="game_content_id must be greater than zero.")
+    if tried_attempts < 1:
+        raise HTTPException(status_code=422, detail="tried_attempts must be at least 1.")
+
+    try:
+        content = get_game_content_with_phonemes(db, game_content_id)
+        if content is None:
+            raise HTTPException(status_code=404, detail="Game content was not found.")
+
+        words, expected_by_word = get_expected_phonemes_from_database(content)
+        sentence = (content.sentence or "").strip()
+        if not sentence:
+            raise HTTPException(status_code=422, detail="The game content does not have a sentence.")
+
+        audio_bytes = file.file.read()
+        if not audio_bytes:
+            raise HTTPException(status_code=400, detail="Uploaded audio is empty.")
+
+        engine = get_speech_engine()
+        audio_array = engine.decode_wav(audio_bytes, max_seconds=30.0)
+        actual_phonemes = engine.detect_phonemes(audio_array)
+        if not actual_phonemes:
+            raise HTTPException(status_code=422, detail="No phonemes could be detected from the recording.")
+
+        # Ignore a recording only when the whole phoneme sequence is a
+        # recognised filler pattern. Mixed speech is not altered.
+        expected_sentence_phonemes = [
+            phone
+            for word_phones in expected_by_word
+            for phone in word_phones
+        ]
+        if is_filler_only(actual_phonemes, expected_sentence_phonemes):
+            raise HTTPException(
+                status_code=422,
+                detail=(
+                    "Only a hesitation sound was detected "
+                    "(for example, 'umm' or 'erm'). Please try reading again."
+                ),
+            )
+
+        result = assess_sentence(words, expected_by_word, actual_phonemes)
+        word_results = result.get("word_results", [])
+        if len(word_results) != len(content.words):
+            raise ValueError("The number of analyzed words does not match the number of database word records.")
+
+        ordered_word_records = sorted(content.words, key=lambda row: row.id)
+        for word_record, word_result in zip(ordered_word_records, word_results):
+            # Keep the stored word text aligned with the database record.
+            if (word_result.get("word") or "").strip().lower() != (word_record.word or "").strip().lower():
+                raise ValueError("Analyzed word order does not match the database word order.")
+
+            word_score = word_result.get("score")
+            word_record.pcc_score = round(word_score) if word_score is not None else None
+
+            soda_fields = to_soda_fields(word_result.get("soda"))
+            word_record.substitution = soda_fields["substitution"]
+            word_record.addition = soda_fields["addition"]
+            word_record.distortion = soda_fields["distortion"]
+            word_record.omission = soda_fields["omission"]
+
+        sentence_score = result.get("score")
+        content.tried_attempts = tried_attempts
+        if sentence_score is not None:
+            content.sentence_pcc_score = sentence_score
+
+        earned_stars = 0
+        if sentence_score is not None:
+            earned_stars = CalculateScoreService.calculate_stars(
+                word_accuracy=sentence_score,
+                tries_attempt=tried_attempts,
+            )
+
+        db.commit()
+        db.refresh(content)
+
+        updated_content = GameContentResponse.model_validate(content).model_dump(mode="json")
+        return {
+            **updated_content,
+            "game_content_id": content.id,
+            "audio_url": None,
+            "earned_stars": earned_stars,
+            "updated_content": updated_content,
+        }
+
+    except HTTPException:
+        db.rollback()
+        raise
+    except ValueError as exc:
+        db.rollback()
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except Exception as exc:
+        db.rollback()
+        print(f"Game content voice evaluation/database error: {exc}")
+        raise HTTPException(
+            status_code=500,
+            detail="An error occurred during game content voice evaluation.",
         ) from exc
