@@ -14,6 +14,7 @@ from app.schemas.games.GameRequest import (
 from app.schemas.games.SodaJsonSchema import SodaErrorEntry
 from app.schemas.games.GameResponse import GameContentResponse
 from app.models.games.GameContentModel import GameContent, ContentsWord
+from app.services.CalculateService import CalculateScoreService
 
 API_PREFIX = os.getenv("API_PREFIX", "/api/v1")
 
@@ -299,7 +300,6 @@ def process_single_game_content_patch(
         return game_content
 
     elif item.status == "completed":
-        total_pcc = 0
         for target_word_row, word_in in validated_pairs:
             if word_in.soda_errors:
                 append_soda_errors_to_word(
@@ -317,9 +317,10 @@ def process_single_game_content_patch(
                 flag_modified(target_word_row, "soda_errors")
 
             target_word_row.pcc_score = word_in.pcc_score
-            total_pcc += word_in.pcc_score or 0
 
-        avg_pcc = round(float(total_pcc) / float(len(validated_pairs)), 2)
+        avg_pcc = CalculateScoreService.calculate_avg_pcc(
+            [word_in.pcc_score for _, word_in in validated_pairs]
+        )
         game_content.status = "completed"
         game_content.tried_attempts = item.tried_attempts
         game_content.sentence_pcc_score = avg_pcc
