@@ -35,5 +35,7 @@ sounddevice
 cmudict
 transformers
 
-# Cloud Storage
+# Cloud Storage - AWS
 boto3
+# Cloud Storage - GCP
+google-cloud-storage

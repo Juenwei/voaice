@@ -26,7 +26,8 @@ from app.components.games import (
     GameController,
     GameContentPatchingController,
     GameCompletionController,
-    TEST_G2PController
+    TEST_G2PController,
+    StorageController,
 )
 
 
@@ -57,6 +58,9 @@ app.include_router(RefCategoryApi.router, prefix="/api/v1")
 app.include_router(RefCategoryApi.router)
 app.include_router(RefGameApi.router)
 app.include_router(WordGeneratedApi.router)
+
+# STORAGE ROUTER (Audio Streaming Proxy & GCS Bucket Ping)
+app.include_router(StorageController.router)
 
 
 # GAME ROUTERS

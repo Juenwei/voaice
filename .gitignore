@@ -23,3 +23,6 @@ htmlcov/
 build/
 dist/
 *.egg-info/
+
+# GCP Credentials - Personal
+gcloud-gaia-docker-learn-4167a57e1b5d.json
