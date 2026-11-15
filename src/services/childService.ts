@@ -1,8 +1,12 @@
-import type { Child, CurrentActivity } from "../data/mock-data";
+
+import type { Child, CurrentActivity } from "../types/child";
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
 
-// Backend child response
+// =====================================================
+// BACKEND RESPONSE
+// =====================================================
+
 interface ChildAPI {
   id: number;
   name: string;
@@ -19,6 +23,10 @@ interface ChildAPI {
   target_sounds: string[];
 }
 
+// =====================================================
+// CREATE / UPDATE INPUT
+// =====================================================
+
 export interface CreateChildInput {
   name: string;
   gender: string;
@@ -31,9 +39,17 @@ export interface CreateChildInput {
   streak_days?: number;
 }
 
-// Calculate age from DOB
+// =====================================================
+// HELPER FUNCTIONS
+// =====================================================
+
 const calculateAge = (dob: string): number => {
   const birthDate = new Date(`${dob.slice(0, 10)}T00:00:00`);
+
+  if (Number.isNaN(birthDate.getTime())) {
+    return 0;
+  }
+
   const today = new Date();
 
   let age = today.getFullYear() - birthDate.getFullYear();
@@ -49,9 +65,17 @@ const calculateAge = (dob: string): number => {
   return Math.max(0, age);
 };
 
-// Map backend response to frontend Child type
-const mapChildToFrontend = (data: ChildAPI, parentId: string): Child => {
+// =====================================================
+// MAP BACKEND DATA TO FRONTEND
+// =====================================================
+
+const mapChildToFrontend = (
+  data: ChildAPI,
+  parentId: string
+): Child => {
   const age = calculateAge(data.dob);
+
+  // Preserve the avatar selected and saved in the database.
   const avatar = data.avatar || "🧒";
 
   const currentActivity: CurrentActivity = {
@@ -72,58 +96,94 @@ const mapChildToFrontend = (data: ChildAPI, parentId: string): Child => {
     dateOfBirth: data.dob,
     createdAt: data.created_at,
     updatedAt: data.updated_at,
+
+    // Avatar
     img: avatar,
     avatarUrl: avatar,
+
+    // Age
     ageShort: `${age} yrs`,
     ageTag: `${age} years old`,
+
+    // Progress
     level: data.level,
     starsEarned: data.accumulated_stars,
     streakDays: data.streak_days,
-    targetSounds: data.target_sounds,
+
+    // Therapy information
+    targetSounds: data.target_sounds ?? [],
     therapistName: data.therapist_name ?? "Not assigned",
     therapistNote: data.insight ?? "No insight available yet.",
+
+    // Default values until actual activity data is connected
     weeklyStats: {},
     currentActivity,
   };
 };
 
-// GET: Retrieve children
-export const getChildren = async (userId: string): Promise<Child[]> => {
+// =====================================================
+// API HELPER
+// =====================================================
+
+const getChildEndpoint = (userId: string) => {
+  if (!API_BASE_URL) {
+    throw new Error("API base URL is not configured.");
+  }
+
   if (!userId) {
-    throw new Error("User ID is required to retrieve children.");
+    throw new Error("User ID is required.");
   }
 
   const params = new URLSearchParams({
     user_id: userId,
   });
+
+  return params;
+};
+
+const handleResponse = async <T>(
+  response: Response
+): Promise<T> => {
+  if (!response.ok) {
+    const message = await response.text();
+
+    throw new Error(
+      message || `Request failed: ${response.status}`
+    );
+  }
+
+  return response.json() as Promise<T>;
+};
+
+// =====================================================
+// GET: RETRIEVE CHILDREN
+// =====================================================
+
+export const getChildren = async (
+  userId: string
+): Promise<Child[]> => {
+  const params = getChildEndpoint(userId);
 
   const response = await fetch(
     `${API_BASE_URL}/children/?${params.toString()}`
   );
 
-  if (!response.ok) {
-    throw new Error(
-      `Failed to retrieve children: ${response.status}`
-    );
-  }
+  const data = await handleResponse<ChildAPI[]>(response);
 
-  const data: ChildAPI[] = await response.json();
-
-  return data.map((child) => mapChildToFrontend(child, userId));
+  return data.map((child) =>
+    mapChildToFrontend(child, userId)
+  );
 };
 
-// POST: Create child
+// =====================================================
+// POST: CREATE CHILD
+// =====================================================
+
 export const createChild = async (
   child: CreateChildInput,
   userId: string
 ): Promise<Child> => {
-  if (!userId) {
-    throw new Error("User ID is required to create a child profile.");
-  }
-
-  const params = new URLSearchParams({
-    user_id: userId,
-  });
+  const params = getChildEndpoint(userId);
 
   const response = await fetch(
     `${API_BASE_URL}/children/?${params.toString()}`,
@@ -136,28 +196,21 @@ export const createChild = async (
     }
   );
 
-  if (!response.ok) {
-    throw new Error(`Failed to create child: ${response.status}`);
-  }
-
-  const data: ChildAPI = await response.json();
+  const data = await handleResponse<ChildAPI>(response);
 
   return mapChildToFrontend(data, userId);
 };
 
-// PUT: Update child
+// =====================================================
+// PUT: UPDATE CHILD
+// =====================================================
+
 export const updateChild = async (
   childId: number | string,
   child: Partial<CreateChildInput>,
   userId: string
 ): Promise<Child> => {
-  if (!userId) {
-    throw new Error("User ID is required to update a child profile.");
-  }
-
-  const params = new URLSearchParams({
-    user_id: userId,
-  });
+  const params = getChildEndpoint(userId);
 
   const response = await fetch(
     `${API_BASE_URL}/children/${childId}?${params.toString()}`,
@@ -170,26 +223,20 @@ export const updateChild = async (
     }
   );
 
-  if (!response.ok) {
-    throw new Error(`Failed to update child: ${response.status}`);
-  }
+  const data = await handleResponse<ChildAPI>(response);
 
-  const data: ChildAPI = await response.json();
   return mapChildToFrontend(data, userId);
 };
 
-// DELETE: Delete child
+// =====================================================
+// DELETE: DELETE CHILD
+// =====================================================
+
 export const deleteChild = async (
   childId: number | string,
   userId: string
 ): Promise<{ message: string; child_id: number }> => {
-  if (!userId) {
-    throw new Error("User ID is required to delete a child profile.");
-  }
-
-  const params = new URLSearchParams({
-    user_id: userId,
-  });
+  const params = getChildEndpoint(userId);
 
   const response = await fetch(
     `${API_BASE_URL}/children/${childId}?${params.toString()}`,
@@ -198,9 +245,5 @@ export const deleteChild = async (
     }
   );
 
-  if (!response.ok) {
-    throw new Error(`Failed to delete child: ${response.status}`);
-  }
-
-  return response.json();
+  return handleResponse(response);
 };
