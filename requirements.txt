@@ -34,6 +34,7 @@ torch
 sounddevice
 cmudict
 transformers
+python-multipart
 
 # Cloud Storage - AWS
 boto3

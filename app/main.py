@@ -15,6 +15,9 @@ from app.database import get_db, settings
 # TTS
 from app.components.text_to_speech.TextToSpeechController import router as tts_router
 
+#vtt
+from app.components.speech.speechController import router as speech_router
+
 # Child
 from app.components.child import ChildController
 
@@ -115,3 +118,11 @@ def get_current_user_profile(user: Annotated[User, Depends(better_auth)]):
             "email_verified": user.get("emailVerified", False),
         },
     }
+
+
+# SPEECH RECOGNITION ROUTER
+app.include_router(
+    speech_router,
+    prefix="/api/v1/speech",
+    tags=["Speech Recognition"]
+)

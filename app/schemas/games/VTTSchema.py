@@ -46,3 +46,9 @@ class VTTResponse(BaseModel):
     star_received : int = Field(..., max_digits=4, description="Call The Calculate Score Service to calcuate the star")
     feedback : str= Field(...,description="Text Feedback from the VTT")
     # data : ?? = Field(..., description="The whole data for the correct phoneme and right")
+    transcription: str
+    word_accuracy_score: float
+    star_received: int
+    feedback: str
+    word_results: list
+    soda_results: list
