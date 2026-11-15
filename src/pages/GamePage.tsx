@@ -284,9 +284,9 @@ export default function InGame() {
   /* SECTION 5: Lifecycle & Preload Effects                                  */
   /* ----------------------------------------------------------------------- */
 
-  // Preload S3 level audio whenever active level changes
+  // Preload S3 level audio whenever active hydrated level changes
   useEffect(() => {
-    if (currentLevel && currentLevel.id !== 0) {
+    if (currentLevel && currentLevel.id !== 0 && currentLevel.words.length > 0) {
       void audioPreloadManager.preloadLevelAudio(currentLevel);
     }
   }, [currentLevel]);
@@ -471,16 +471,6 @@ export default function InGame() {
               : await startNewGame(launchConfig.payload));
 
           onSessionFetched?.();
-
-          const firstLevelId = response.game_content_ids?.[0];
-          const firstContent =
-            response.progress?.contents?.find((c) => c.id === firstLevelId) ??
-            response.progress?.contents?.[0];
-
-          if (firstContent) {
-            await audioPreloadManager.preloadLevelAudio(firstContent);
-          }
-
           return response;
         },
         sessionId,
@@ -685,6 +675,7 @@ export default function InGame() {
           setCourseData,
           setAttemptsCount,
           triggerSkip,
+          onDataReceived,
           startHintSequence,
           onGameCompleted: handleRecordGameCompletion
         });
@@ -715,6 +706,7 @@ export default function InGame() {
     submitLevelResultToBackend,
     triggerTryAgain,
     triggerSkip,
+    onDataReceived,
     startHintSequence,
     handleRecordGameCompletion,
     currentLevel,
@@ -786,6 +778,7 @@ export default function InGame() {
       setCourseData,
       setAttemptsCount,
       triggerNextLevel,
+      onDataReceived,
       startHintSequence,
       onGameCompleted: handleRecordGameCompletion,
       earnedStars
@@ -809,6 +802,7 @@ export default function InGame() {
       setCourseData,
       setAttemptsCount,
       triggerSkip,
+      onDataReceived,
       startHintSequence,
       onGameCompleted: handleRecordGameCompletion
     });

@@ -26,8 +26,8 @@ export type GameEvent =
 
 /**
  * Pure state machine transition reducer
- * - Preparing is only entered once at game start before receiving session data from backend.
- * - Switching to next level (TRIGGER_NEXT_LEVEL or TRIGGER_SKIP) transitions directly to Hinting.
+ * - Preparing is entered on game start and when loading the next/skipped level (`TRIGGER_NEXT_LEVEL` or `TRIGGER_SKIP`).
+ * - From Preparing, `DATA_RECEIVED` transitions to `Hinting` once the level's content and Cloud Storage audio are ready.
  */
 export function gameStateMachineReducer(state: GameState, event: GameEvent): GameState {
   if (event.type === 'TRIGGER_PREPARE') {
@@ -36,7 +36,7 @@ export function gameStateMachineReducer(state: GameState, event: GameEvent): Gam
 
   switch (state) {
     case 'Preparing':
-      // From Preparing: Auto change to Hinting when initial session data is received from backend
+      // From Preparing: Auto change to Hinting when level data & audio are ready
       if (event.type === 'DATA_RECEIVED') {
         return 'Hinting';
       }
@@ -55,9 +55,9 @@ export function gameStateMachineReducer(state: GameState, event: GameEvent): Gam
       if (event.type === 'TRIGGER_RECORD') {
         return 'Recording';
       }
-      // User Trigger "Skip" -> transitions directly to Hinting (does not re-enter Preparing)
+      // User Trigger "Skip" -> transitions to Preparing to load the next level
       if (event.type === 'TRIGGER_SKIP') {
-        return 'Hinting';
+        return 'Preparing';
       }
       // User Trigger "Hinting" -> transitions to Hinting
       if (event.type === 'TRIGGER_HINT') {
@@ -78,9 +78,9 @@ export function gameStateMachineReducer(state: GameState, event: GameEvent): Gam
       if (event.type === 'TRIGGER_TRY_AGAIN') {
         return 'Idle';
       }
-      // User Trigger "Next level" or Auto-Skip at Attempt 5 -> transitions directly to Hinting
+      // User Trigger "Next level" or Auto-Skip at Attempt 5 -> transitions to Preparing to load the next level
       if (event.type === 'TRIGGER_NEXT_LEVEL' || event.type === 'TRIGGER_SKIP') {
-        return 'Hinting';
+        return 'Preparing';
       }
       return state;
 

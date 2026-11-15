@@ -75,13 +75,14 @@ export interface GameResume {
     ref_game_id: number;
     ref_category_id: number;
     created_at: string | null;
-    resume_game_content_id: number | null;
+    resume_game_content_id?: number | null;
+    game_content_ids?: number[];
     progress: {
         id: number;
         game_id: number;
         status: string;
         game_at: string | null;
-        contents: GameResumeContent[];
+        contents?: GameResumeContent[];
     };
 }
 
@@ -329,19 +330,23 @@ export async function getContinuePractice(
                         return null;
                     }
 
-                    // STEP 7: Get game contents
+                    // STEP 7: Get game contents / game_content_ids
                     const contents =
                         resumeData.progress?.contents ?? [];
+                    const remainingIds =
+                        resumeData.game_content_ids ?? [];
 
                     // Count completed contents
                     const completedContents = contents.filter(
                         (content) =>
                             content.status?.toLowerCase() === "completed",
                     ).length;
+                    const totalCards =
+                        contents.length > 0 ? contents.length : remainingIds.length;
 
                     console.log(`Game ${game.game_id} progress:`, {
                         completed: completedContents,
-                        total: contents.length,
+                        total: totalCards,
                     });
 
                     // STEP 8: Prepare frontend activity
@@ -356,7 +361,7 @@ export async function getContinuePractice(
                         image:
                             categoryImages[categoryName.toLowerCase()] ?? "",
                         currentCard: completedContents,
-                        totalCards: contents.length,
+                        totalCards,
                         status: "in_progress",
                         lastPlayedAt:
                             resumeData.progress?.game_at ||

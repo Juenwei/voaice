@@ -8,6 +8,7 @@ import type { GeneratedGameContent, GeneratedGameWord } from './activityApi';
 import {
   buildWordEvaluationInputsFromLevel,
   createEmptySodaErrorDetail,
+  doesLevelNeedAudioGeneration,
   parseWordSyllabus,
   selectHighestImpactSodaError,
   type ContentsWord,
@@ -64,6 +65,7 @@ export type {
 };
 export {
   parseWordSyllabus,
+  doesLevelNeedAudioGeneration,
   createEmptySodaErrorDetail,
   selectHighestImpactSodaError,
   buildWordEvaluationInputsFromLevel
@@ -305,6 +307,49 @@ export const getResumeGameSession = async (gameId: number): Promise<GameStartRes
  * Backward compatibility alias for getResumeGameSession.
  */
 export const resumeGame = getResumeGameSession;
+
+/**
+ * 3. Fetch a single game content level by game_content_id (`GET /api/v1/games/content/{game_content_id}`).
+ */
+export async function getGameContentById(gameContentId: number): Promise<GameContentResponse> {
+  const endpoint = `/api/v1/games/content/${encodeURIComponent(gameContentId)}`;
+  console.log(`Sending Get Game Content Request (id: ${gameContentId})`);
+  try {
+    const response = await apiClient.get<GameContentResponse>(endpoint, {
+      validateStatus: (status) => status >= 200 && status < 300
+    });
+    return response.data;
+  } catch (error: unknown) {
+    logServerException(`GET ${endpoint}`, error);
+    const message = extractFastApiErrorMessage(error);
+    throw new Error(message, { cause: error });
+  }
+}
+
+/**
+ * 4. Generate and upload missing 3-tier Gemini LLM TTS audio to Cloud Storage for a single game_content_id
+ * (`POST /api/v1/tts/content/{game_content_id}`).
+ */
+export async function generateGameContentAudio(
+  gameContentId: number,
+  speed: 'slow' | 'normal' = 'normal'
+): Promise<GameContentResponse> {
+  const endpoint = `/api/v1/tts/content/${encodeURIComponent(gameContentId)}?speed=${encodeURIComponent(speed)}`;
+  console.log(`Sending Generate Game Content Audio Request (id: ${gameContentId}, speed: ${speed})`);
+  try {
+    const response = await apiClient.post<GameContentResponse>(endpoint, undefined, {
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      validateStatus: (status) => status >= 200 && status < 300
+    });
+    return response.data;
+  } catch (error: unknown) {
+    logServerException(`POST ${endpoint}`, error);
+    const message = extractFastApiErrorMessage(error);
+    throw new Error(message, { cause: error });
+  }
+}
 
 
 

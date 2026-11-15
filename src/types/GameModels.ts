@@ -90,7 +90,6 @@ export interface GameProgressResponse {
   game_id: number;
   status: string;
   game_at?: string | null;
-  contents: GameContentResponse[];
 }
 
 export type GameProgress = GameProgressResponse;
@@ -486,6 +485,49 @@ export function buildSyllablesFromWords(
   return result;
 }
 
+/**
+ * Checks whether a `GameContent` or `GameContentResponse` is missing any required Cloud Storage audio URL:
+ * - Multi-word level (`words.length > 1`): requires `sentence_audio_url` (single-word levels keep `sentence_audio_url` as `null`).
+ * - Every word in `words`: requires non-empty `audio_url` and `syllable_audio_url` matching `syllabus` length.
+ */
+export function doesLevelNeedAudioGeneration(
+  level: GameContent | GameContentResponse | null | undefined
+): boolean {
+  if (!level || !Array.isArray(level.words) || level.words.length === 0) {
+    return true;
+  }
+
+  // 1. Double-check sentence_audio_url: required only when level has multiple words
+  if (level.words.length > 1) {
+    if (typeof level.sentence_audio_url !== 'string' || !level.sentence_audio_url.trim()) {
+      return true;
+    }
+  }
+
+  // 2. Check each word's normal audio_url and syllable_audio_url[]
+  for (const wordObj of level.words) {
+    if (!wordObj) return true;
+
+    if (typeof wordObj.audio_url !== 'string' || !wordObj.audio_url.trim()) {
+      return true;
+    }
+
+    const expectedSyllables = parseWordSyllabus(wordObj.syllabus);
+    const expectedCount = expectedSyllables.length;
+    if (expectedCount > 0) {
+      if (
+        !Array.isArray(wordObj.syllable_audio_url) ||
+        wordObj.syllable_audio_url.length < expectedCount ||
+        wordObj.syllable_audio_url.some((url) => typeof url !== 'string' || !url.trim())
+      ) {
+        return true;
+      }
+    }
+  }
+
+  return false;
+}
+
 /* ========================================================================= */
 /* GAME DOMAIN MODELS                                                        */
 /* ========================================================================= */
@@ -651,8 +693,13 @@ export class CourseData {
       progressObj = unwrapped as unknown as GameProgress;
     }
 
-    const rawContents: GameContentData[] = Array.isArray(progressObj?.contents)
-      ? progressObj.contents
+    const rawProgressRecord =
+      progressObj && typeof progressObj === 'object'
+        ? (progressObj as unknown as Record<string, unknown>)
+        : null;
+
+    const rawContents: GameContentData[] = Array.isArray(rawProgressRecord?.contents)
+      ? (rawProgressRecord.contents as GameContentData[])
       : Array.isArray(unwrapped.contents)
         ? (unwrapped.contents as GameContentData[])
         : [];
@@ -681,8 +728,8 @@ export class CourseData {
       derivedQueueIds.length > 0 ? derivedQueueIds : rawContents.map((c) => c.id);
 
     // Order ALL levels in play-queue order:
-    // 1. Completed levels first
-    // 2. Active play queue (finalQueueIds: incomplete first, then skipped)
+    // 1. Completed levels first (if present)
+    // 2. Active play queue (finalQueueIds: create lightweight placeholder GameContent if not yet fetched)
     // 3. Any remaining levels in rawContents
     const orderedLevels: GameContent[] = [];
     const addedIds = new Set<number>();
@@ -697,13 +744,29 @@ export class CourseData {
       }
     }
 
+    const progressId = progressObj?.id ?? 0;
+
     for (const contentId of finalQueueIds) {
       if (!addedIds.has(contentId)) {
-        const matched = contentMap.get(contentId);
-        if (matched) {
-          orderedLevels.push(matched);
-          addedIds.add(contentId);
-        }
+        const matched =
+          contentMap.get(contentId) ??
+          new GameContent(
+            contentId,
+            '',
+            [],
+            '',
+            null,
+            6.0,
+            progressId,
+            'incomplete',
+            0,
+            null,
+            [],
+            null
+          );
+        orderedLevels.push(matched);
+        contentMap.set(contentId, matched);
+        addedIds.add(contentId);
       }
     }
 
@@ -740,6 +803,33 @@ export class CourseData {
       progressObj,
       finalQueueIds,
       initialRetriedIds
+    );
+  }
+
+  /**
+   * Replaces or inserts a hydrated `GameContent` level by ID and returns a new `CourseData` snapshot.
+   */
+  upsertLevel(hydratedLevel: GameContent): CourseData {
+    const exists = this.levels.some((lvl) => lvl.id === hydratedLevel.id);
+    const updatedLevels = exists
+      ? this.levels.map((lvl) => (lvl.id === hydratedLevel.id ? hydratedLevel : lvl))
+      : [...this.levels, hydratedLevel];
+
+    if (hydratedLevel.status === 'skipped') {
+      this.retriedLevelIds.add(hydratedLevel.id);
+    }
+
+    this.levels = updatedLevels;
+    return new CourseData(
+      updatedLevels,
+      this.current_progress,
+      this.id,
+      this.child_id,
+      this.ref_game_id,
+      this.ref_category_id,
+      this.progress,
+      this.game_content_ids,
+      this.retriedLevelIds
     );
   }
 
