@@ -61,7 +61,7 @@ class ContentsWord(Base):
         Integer, ForeignKey("game_contents.id", ondelete="CASCADE"), nullable=False
     )
     word: Mapped[str] = mapped_column(String(30), nullable=False)
-    syllabus: Mapped[list[str] | None] = mapped_column(String(100), nullable=True)
+    syllabus: Mapped[str | None] = mapped_column(String(100), nullable=True)
     audio_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
     syllable_audio_url: Mapped[list[str] | None] = mapped_column(ARRAY(String(500)), nullable=True)
     soda_errors: Mapped[list[dict[str, Any]] | None] = mapped_column(JSONB, nullable=True, default=None)

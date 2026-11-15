@@ -1,6 +1,7 @@
+import json
 from typing import Any
 
-from pydantic import BaseModel, Field, ConfigDict, computed_field, AliasChoices
+from pydantic import BaseModel, Field, ConfigDict, computed_field, AliasChoices, field_validator
 from datetime import datetime
 from app.schemas.games.SodaJsonSchema import SodaErrorEntry
 from app.components.games.enums.GameStatus import GameContentStatus
@@ -28,13 +29,24 @@ class ContentsWordResponse(BaseModel):
     id: int
     game_content_id: int
     word: str 
-    syllabus: str | None = None
+    syllabus: list[str] | None = None
     audio_url: str | None = None
     syllable_audio_url: list[str] | None = None
     soda_errors: list[SodaErrorEntry] | None = None
     pcc_score: float | None = None
-    phonemes: list[ContentsWord_PhonemesResponse] = []
-    model_config = ConfigDict(from_attributes=True)
+    phonemes: list[ContentsWord_PhonemesResponse] = Field(
+        default_factory=list,
+        validation_alias=AliasChoices("phonemes", "phoneme_links"),
+    )
+
+    @field_validator("syllabus", mode="before")
+    @classmethod
+    def parse_syllabus(cls, v: Any) -> list[str] | None:
+        if isinstance(v, str):
+            return json.loads(v)
+        return v
+
+    model_config = ConfigDict(from_attributes=True, populate_by_name=True)
 
 #GameContentRead
 class GameContentResponse(BaseModel): 
