@@ -4,7 +4,6 @@ import logging
 from typing import Any
 
 from fastapi import APIRouter, HTTPException, Query, Response, status
-from fastapi.responses import StreamingResponse
 
 from app.services.storage import get_storage_service, GCPStorageService
 
@@ -221,33 +220,27 @@ def ping_storage_endpoint(
 
 @router.get(
     "/audio/{file_path:path}",
-    summary="Stream audio file from storage through backend proxy",
+    summary="Serve audio file from storage through backend proxy",
 )
-def stream_audio_file(file_path: str):
+def stream_audio_file(file_path: str) -> Response:
     """
-    Stream an audio file from cloud storage (GCS/S3) through the backend proxy.
+    Downloads the full WAV audio file from cloud storage (GCS/S3) via `download_audio()`
+    (`blob.download_as_bytes()`) and returns it in a single `Response` with `Content-Length`.
 
-    Solves the GCP Organization Policy restriction where public bucket access
-    ('allUsers') is prohibited, allowing local frontend and browser audio elements
-    to play audio files securely via backend authentication.
+    Avoids lazy chunked streaming errors (`net::ERR_INCOMPLETE_CHUNKED_ENCODING`) and
+    ensures any storage errors surface as proper 404/500 HTTP responses.
     """
     storage_svc = get_storage_service()
     clean_path = file_path.lstrip("/")
 
-    if not storage_svc.file_exists(clean_path):
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"Audio file '{clean_path}' not found in storage.",
-        )
-
     try:
-        stream = storage_svc.stream_audio(clean_path)
+        audio_bytes = storage_svc.download_audio(clean_path)
         filename = clean_path.split("/")[-1]
-        return StreamingResponse(
-            stream,
+        return Response(
+            content=audio_bytes,
             media_type="audio/wav",
             headers={
-                "Accept-Ranges": "bytes",
+                "Content-Length": str(len(audio_bytes)),
                 "Cache-Control": "public, max-age=31536000, immutable",
                 "Content-Disposition": f'inline; filename="{filename}"',
             },
@@ -258,8 +251,8 @@ def stream_audio_file(file_path: str):
             detail=f"Audio file '{clean_path}' not found in storage.",
         )
     except Exception as exc:
-        logger.error("[StorageController] Error streaming audio file %s: %s", clean_path, exc, exc_info=True)
+        logger.error("[StorageController] Error downloading audio file %s: %s", clean_path, exc, exc_info=True)
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Failed to stream audio file: {str(exc)}",
+            detail=f"Failed to load audio file: {str(exc)}",
         )

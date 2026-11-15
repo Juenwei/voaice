@@ -2,6 +2,7 @@ import os
 import logging
 from typing import Iterator, cast
 from dotenv import load_dotenv
+from google.api_core.exceptions import NotFound
 from google.cloud import storage
 from google.oauth2 import service_account
 
@@ -145,11 +146,12 @@ class GCPLocalStorageService(BaseStorageService):
         """Downloads raw audio bytes from the private GCS bucket using service account auth."""
         clean_key = file_path.lstrip("/")
         blob = self.bucket.blob(clean_key)
-        if not blob.exists(client=self.client):
+        try:
+            return blob.download_as_bytes(client=self.client)
+        except NotFound as exc:
             raise FileNotFoundError(
                 f"Audio file '{clean_key}' not found in bucket '{self.bucket_name}'."
-            )
-        return blob.download_as_bytes(client=self.client)
+            ) from exc
 
     def stream_audio(self, file_path: str, chunk_size: int = 256 * 1024) -> Iterator[bytes]:
         """Streams audio bytes from GCS in chunks for FastAPI StreamingResponse."""
@@ -284,11 +286,12 @@ class GCPCloudRunStorageService(BaseStorageService):
         """Downloads raw audio bytes from the GCS bucket."""
         clean_key = file_path.lstrip("/")
         blob = self.bucket.blob(clean_key)
-        if not blob.exists(client=self.client):
+        try:
+            return blob.download_as_bytes(client=self.client)
+        except NotFound as exc:
             raise FileNotFoundError(
                 f"Audio file '{clean_key}' not found in bucket '{self.bucket_name}'."
-            )
-        return blob.download_as_bytes(client=self.client)
+            ) from exc
 
     def stream_audio(self, file_path: str, chunk_size: int = 256 * 1024) -> Iterator[bytes]:
         """Streams audio bytes from GCS in chunks for FastAPI StreamingResponse."""

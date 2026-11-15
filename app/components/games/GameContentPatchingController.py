@@ -2,7 +2,8 @@ import os
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, HTTPException, Path, status
-from sqlalchemy.orm import Session
+from sqlalchemy import select
+from sqlalchemy.orm import Session, joinedload, selectinload
 from sqlalchemy.orm.attributes import flag_modified
 
 from app.database import get_db
@@ -13,7 +14,7 @@ from app.schemas.games.GameRequest import (
 )
 from app.schemas.games.SodaJsonSchema import SodaErrorEntry
 from app.schemas.games.GameResponse import GameContentResponse
-from app.models.games.GameContentModel import GameContent, ContentsWord
+from app.models.games.GameContentModel import GameContent, ContentsWord, ContentWordPhoneme
 from app.services.CalculateService import CalculateScoreService
 
 API_PREFIX = os.getenv("API_PREFIX", "/api/v1")
@@ -327,6 +328,38 @@ def process_single_game_content_patch(
         return game_content
 
     return game_content
+
+
+# =============================================================================
+# Endpoint: GET /api/v1/games/content/{game_content_id}
+# =============================================================================
+@router.get(
+    "/content/{game_content_id}",
+    summary="Get a single game content level by game_content_id",
+)
+def get_game_content_by_id(
+    game_content_id: Annotated[int, Path(gt=0, description="ID from table 'game_contents'")],
+    db: DbSessionDep,
+) -> GameContentResponse:
+    """
+    Retrieves a single `game_contents` row along with its `contents_word` and `contentword_phoneme` rows.
+    """
+    stmt = (
+        select(GameContent)
+        .options(
+            selectinload(GameContent.words)
+            .selectinload(ContentsWord.phoneme_links)
+            .joinedload(ContentWordPhoneme.phoneme)
+        )
+        .where(GameContent.id == game_content_id)
+    )
+    game_content = db.scalar(stmt)
+    if not game_content:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"game_contents with id={game_content_id} not found in database",
+        )
+    return GameContentResponse.model_validate(game_content)
 
 
 # =============================================================================
