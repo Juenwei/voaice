@@ -7,6 +7,7 @@ import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { GameContent, parseWordSyllabus } from '../../types/GameModels';
 import type { GameState } from '../../utils/GameStateMachine';
 import { playTapSound, speakTherapyWord } from '../../utils/SoundEffects';
+import { getWordCombinedPhonemeCaption } from '../../utils/PhonemeGrouper';
 import {
   BoardVisual,
   SingleSyllablesVisual,
@@ -26,6 +27,7 @@ export interface SentenceBoardProps {
 interface SentenceWordItem {
   text: string;
   phoneme: string;
+  phonemeText: string;
 }
 
 export const SentenceBoard: React.FC<SentenceBoardProps> = ({
@@ -59,7 +61,8 @@ export const SentenceBoard: React.FC<SentenceBoardProps> = ({
 
         return {
           text: wordObj.word.toUpperCase(),
-          phoneme: joinedSyllabus
+          phoneme: joinedSyllabus,
+          phonemeText: getWordCombinedPhonemeCaption(wordObj)
         };
       });
     }
@@ -69,10 +72,14 @@ export const SentenceBoard: React.FC<SentenceBoardProps> = ({
 
     // If syllables count matches words count, map directly
     if (syllables.length === rawWords.length && syllables.length > 0) {
-      return rawWords.map((word, idx) => ({
-        text: word.toUpperCase(),
-        phoneme: syllables[idx].phoneme || `/${word.toLowerCase()}/`
-      }));
+      return rawWords.map((word, idx) => {
+        const fallbackSyl = syllables[idx].phoneme || `/${word.toLowerCase()}/`;
+        return {
+          text: word.toUpperCase(),
+          phoneme: fallbackSyl,
+          phonemeText: syllables[idx].phonemeText || fallbackSyl
+        };
+      });
     }
 
     // Otherwise, generate combined phonemes using syllable combinations
@@ -84,16 +91,21 @@ export const SentenceBoard: React.FC<SentenceBoardProps> = ({
         lower.includes(s.text.toLowerCase())
       );
       if (matchingSyllables.length > 0) {
-        const combined = matchingSyllables.map((s) => s.phoneme.replace(/\//g, '')).join('.');
+        const combined = matchingSyllables.map((s) => s.phoneme.replace(/\//g, '')).join('·');
+        const combinedPhoneme = matchingSyllables
+          .map((s) => (s.phonemeText || s.phoneme).replace(/\//g, ''))
+          .join('·');
         return {
           text: word.toUpperCase(),
-          phoneme: `/${combined}/`
+          phoneme: `/${combined}/`,
+          phonemeText: `/${combinedPhoneme}/`
         };
       }
 
       return {
         text: word.toUpperCase(),
-        phoneme: `/${lower}/`
+        phoneme: `/${lower}/`,
+        phonemeText: `/${lower}/`
       };
     });
   }, [levelData.sentence, levelData.syllables, levelData.words]);
@@ -152,7 +164,11 @@ export const SentenceBoard: React.FC<SentenceBoardProps> = ({
                 <SingleSyllablesVisual
                   key={index}
                   id={index}
-                  syllable={{ text: wordItem.text, phoneme: wordItem.phoneme }}
+                  syllable={{
+                    text: wordItem.text,
+                    phoneme: wordItem.phoneme,
+                    phonemeText: wordItem.phonemeText
+                  }}
                   viewState={viewState}
                   activeHighlightIndex={currentActiveIndex}
                   isSelected={isSelected}

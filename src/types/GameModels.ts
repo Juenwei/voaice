@@ -3,6 +3,7 @@
 /* ========================================================================= */
 
 import type { GeneratedGameContent } from "../services/activityApi";
+import { groupWordPhonemesToSyllables } from "../utils/PhonemeGrouper";
 
 export interface GameStartRequest {
   ref_game_id: number;
@@ -57,12 +58,12 @@ export interface ContentsWordResponse {
   id: number;
   game_content_id: number;
   word: string;
-  syllabus: string; // e.g., '["ap", "ple"]'
+  syllabus: string[]; // e.g., ["ap", "ple"]
   audio_url: string | null; // S3 URL for normal word pronunciation
   syllable_audio_url: string[] | null; // Array of S3 URLs matching syllabus index
   soda_errors?: SodaErrorEntry[] | null;
   pcc_score?: number | null;
-  phonemes?: ContentsWordPhonemeResponse[];
+  phonemes: ContentsWordPhonemeResponse[];
 }
 
 export type ContentsWord = ContentsWordResponse;
@@ -447,19 +448,38 @@ export function buildSyllablesFromWords(
   for (const wordObj of safeWords) {
     if (!wordObj) continue;
     const parsedSyllables = parseWordSyllabus(wordObj.syllabus);
-    if (parsedSyllables.length > 0) {
-      for (const syl of parsedSyllables) {
-        result.push(new SyllablesData(syl.toUpperCase(), `/${syl.toLowerCase()}/`));
+    const grouped = groupWordPhonemesToSyllables(wordObj, parsedSyllables);
+    if (grouped.syllables.length > 0 && grouped.syllables[0].syllableText) {
+      for (const syl of grouped.syllables) {
+        result.push(
+          new SyllablesData(
+            syl.syllableText.toUpperCase(),
+            `/${syl.syllableText.toLowerCase()}/`,
+            syl.ipa
+          )
+        );
       }
     } else if (wordObj.word) {
-      result.push(new SyllablesData(wordObj.word.toUpperCase(), `/${wordObj.word.toLowerCase()}/`));
+      result.push(
+        new SyllablesData(
+          wordObj.word.toUpperCase(),
+          `/${wordObj.word.toLowerCase()}/`,
+          grouped.combinedIpa || `/${wordObj.word.toLowerCase()}/`
+        )
+      );
     }
   }
 
   if (result.length === 0 && fallbackSentence.trim()) {
     const rawTokens = fallbackSentence.trim().split(/\s+/);
     for (const token of rawTokens) {
-      result.push(new SyllablesData(token.toUpperCase(), `/${token.toLowerCase()}/`));
+      result.push(
+        new SyllablesData(
+          token.toUpperCase(),
+          `/${token.toLowerCase()}/`,
+          `/${token.toLowerCase()}/`
+        )
+      );
     }
   }
 
@@ -473,10 +493,12 @@ export function buildSyllablesFromWords(
 export class SyllablesData {
   text: string;
   phoneme: string;
+  phonemeText: string;
 
-  constructor(text: string, phoneme: string) {
+  constructor(text: string, phoneme: string, phonemeText?: string) {
     this.text = text;
     this.phoneme = phoneme;
+    this.phonemeText = phonemeText ?? phoneme;
   }
 }
 

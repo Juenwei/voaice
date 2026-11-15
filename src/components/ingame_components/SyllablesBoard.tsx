@@ -53,7 +53,7 @@ export const MusicalNoteBadge: React.FC = () => (
 
 export interface SingleSyllablesVisualProps {
   id: number; // Own id: int starting with 0
-  syllable: { text: string; phoneme: string };
+  syllable: { text: string; phoneme: string; phonemeText?: string };
   viewState: GameState;
   activeHighlightIndex?: number | null;
   isSelected?: boolean;
@@ -119,7 +119,7 @@ export const SingleSyllablesVisual: React.FC<SingleSyllablesVisualProps> = ({
         {syllable.text}
       </span>
 
-      {/* Small caption for phoneme used: Soft cream/white badge theme */}
+      {/* Small caption for syllable text: Soft cream/white badge theme */}
       <span
         className={`px-2 py-0.5 rounded-full font-bold tracking-wider uppercase shadow-xs mt-1 select-none pointer-events-none transition-all duration-300 ${
           compact ? 'text-[9px] sm:text-[10px]' : 'text-[10px] sm:text-xs'
@@ -131,6 +131,21 @@ export const SingleSyllablesVisual: React.FC<SingleSyllablesVisualProps> = ({
       >
         {syllable.phoneme}
       </span>
+
+      {/* Phoneme IPA caption from PhonemeGrouper.ts */}
+      {syllable.phonemeText && (
+        <span
+          className={`px-2 py-0.5 rounded-full font-bold tracking-wider shadow-xs mt-1 select-none pointer-events-none transition-all duration-300 ${
+            compact ? 'text-[9px] sm:text-[10px]' : 'text-[10px] sm:text-xs'
+          } ${
+            isButtonDisabled
+              ? 'bg-transparent border border-[#855300]/20 text-[#4d2800]/60'
+              : 'bg-[#fff7ed] border border-[#ea580c]/40 text-[#9a3412]'
+          }`}
+        >
+          {syllable.phonemeText}
+        </span>
+      )}
 
       {/* Syllable sequence index badge at bottom-right corner */}
       <span
@@ -525,15 +540,15 @@ export const SyllablesBoard: React.FC<SyllablesBoardProps> = ({
                     {syl.text}
                   </span>
 
-                  {/* Phoneme Caption: Soft cream/white badge theme when active; transparent + faded border on attempt 0 */}
+                  {/* Phoneme IPA Caption: Grouped IPA from PhonemeGrouper.ts for this syllable */}
                   <span
-                    className={`px-2 py-0.5 rounded-full text-[10px] sm:text-xs font-bold tracking-wider uppercase shadow-xs mt-1 pointer-events-none select-none transition-all duration-300 ${
+                    className={`px-2 py-0.5 rounded-full text-[10px] sm:text-xs font-bold tracking-wider shadow-xs mt-1 pointer-events-none select-none transition-all duration-300 ${
                       isBoardDisabled
                         ? 'bg-transparent border border-[#855300]/20 text-[#4d2800]/60'
-                        : 'bg-white/95 border border-[#ea580c]/30 text-[#855300]'
+                        : 'bg-[#fff7ed] border border-[#ea580c]/40 text-[#9a3412]'
                     }`}
                   >
-                    {syl.phoneme}
+                    {syl.phonemeText}
                   </span>
 
                   {/* Syllable sequence index badge at bottom right */}

@@ -4,6 +4,10 @@
  */
 
 import { GameContent, parseWordSyllabus } from '../types/GameModels';
+import {
+  groupWordPhonemesToSyllables,
+  type ResolvedPhoneme
+} from './PhonemeGrouper';
 
 export interface MappedSyllable {
   globalIndex: number;
@@ -11,6 +15,8 @@ export interface MappedSyllable {
   indexInWord: number;
   text: string;
   phoneme: string;
+  phonemeText: string;
+  phonemes?: ResolvedPhoneme[];
 }
 
 export interface MappedWord {
@@ -18,6 +24,7 @@ export interface MappedWord {
   text: string;
   syllableIndices: number[];
   syllables: MappedSyllable[];
+  combinedPhoneme?: string;
 }
 
 export interface BoardWordsAndSyllables {
@@ -45,24 +52,28 @@ export function parseWordsAndSyllables(levelData: GameContent): BoardWordsAndSyl
 
       const parsedSyllables = parseWordSyllabus(wordObj.syllabus);
       const sylTexts = parsedSyllables.length > 0 ? parsedSyllables : [rawWord];
+      const groupedWord = groupWordPhonemesToSyllables(wordObj, sylTexts);
 
       const currentWordSyllables: MappedSyllable[] = [];
       const currentWordSyllableIndices: number[] = [];
 
       sylTexts.forEach((sylText, sIdx) => {
         const globalIdx = globalSyllableCounter++;
-        // Attempt to pick phoneme from levelData.syllables if available at this global index
-        const fallbackPhoneme =
-          levelData.syllables && levelData.syllables[globalIdx]?.phoneme
-            ? levelData.syllables[globalIdx].phoneme
-            : `/${sylText.toLowerCase()}/`;
+        const groupedSyl = groupedWord.syllables[sIdx];
+        const syllableCaption = `/${sylText.toLowerCase()}/`;
+        const resolvedPhonemeText =
+          groupedSyl?.ipa ??
+          levelData.syllables?.[globalIdx]?.phonemeText ??
+          syllableCaption;
 
         const mappedSyl: MappedSyllable = {
           globalIndex: globalIdx,
           wordIndex: wIdx,
           indexInWord: sIdx,
           text: sylText.toUpperCase(),
-          phoneme: fallbackPhoneme
+          phoneme: syllableCaption,
+          phonemeText: resolvedPhonemeText,
+          phonemes: groupedSyl?.phonemes ?? []
         };
 
         currentWordSyllables.push(mappedSyl);
@@ -74,7 +85,8 @@ export function parseWordsAndSyllables(levelData: GameContent): BoardWordsAndSyl
         wordIndex: wIdx,
         text: rawWord.toUpperCase(),
         syllableIndices: currentWordSyllableIndices,
-        syllables: currentWordSyllables
+        syllables: currentWordSyllables,
+        combinedPhoneme: groupedWord.combinedIpa
       });
     });
 
@@ -99,24 +111,28 @@ export function parseWordsAndSyllables(levelData: GameContent): BoardWordsAndSyl
 
     if (existingSyllables.length > 0) {
       existingSyllables.forEach((syl, idx) => {
+        const fallbackSylCaption = syl.phoneme || `/${syl.text.toLowerCase()}/`;
         const mappedSyl: MappedSyllable = {
           globalIndex: idx,
           wordIndex: 0,
           indexInWord: idx,
           text: syl.text.toUpperCase(),
-          phoneme: syl.phoneme || `/${syl.text.toLowerCase()}/`
+          phoneme: fallbackSylCaption,
+          phonemeText: syl.phonemeText || fallbackSylCaption
         };
         syllableIndices.push(idx);
         wordSyllables.push(mappedSyl);
         mappedSyllables.push(mappedSyl);
       });
     } else {
+      const fallbackSylCaption = `/${wordText.toLowerCase()}/`;
       const mappedSyl: MappedSyllable = {
         globalIndex: 0,
         wordIndex: 0,
         indexInWord: 0,
         text: wordText,
-        phoneme: `/${wordText.toLowerCase()}/`
+        phoneme: fallbackSylCaption,
+        phonemeText: fallbackSylCaption
       };
       syllableIndices.push(0);
       wordSyllables.push(mappedSyl);
@@ -151,12 +167,14 @@ export function parseWordsAndSyllables(levelData: GameContent): BoardWordsAndSyl
       const sylText = syl.text.toUpperCase();
 
       const globalIdx = sylCursor;
+      const fallbackSylCaption = syl.phoneme || `/${sylText.toLowerCase()}/`;
       const mappedSyl: MappedSyllable = {
         globalIndex: globalIdx,
         wordIndex: wIdx,
         indexInWord: wordSyllables.length,
         text: sylText,
-        phoneme: syl.phoneme || `/${sylText.toLowerCase()}/`
+        phoneme: fallbackSylCaption,
+        phonemeText: syl.phonemeText || fallbackSylCaption
       };
 
       wordSyllables.push(mappedSyl);
@@ -173,12 +191,14 @@ export function parseWordsAndSyllables(levelData: GameContent): BoardWordsAndSyl
     // Fallback if no syllables were matched
     if (wordSyllables.length === 0) {
       const globalIdx = mappedSyllables.length;
+      const fallbackSylCaption = `/${cleanWord.toLowerCase()}/`;
       const mappedSyl: MappedSyllable = {
         globalIndex: globalIdx,
         wordIndex: wIdx,
         indexInWord: 0,
         text: cleanWord,
-        phoneme: `/${cleanWord.toLowerCase()}/`
+        phoneme: fallbackSylCaption,
+        phonemeText: fallbackSylCaption
       };
       wordSyllables.push(mappedSyl);
       syllableIndices.push(globalIdx);
