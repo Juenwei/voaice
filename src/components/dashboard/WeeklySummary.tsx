@@ -1125,7 +1125,8 @@ const WeeklySummary = () => {
                       <span className="text-blue-500">
                         {stats.goalDays}
                       </span>
-                      <span className="ml-1 text-blue-500">days</span>
+                      <span className="ml-1 text-blue-500"
+                      >days</span>
                     </p>
                   ) : (
                     <p className="text-xl font-black leading-tight tracking-tight text-blue-800 sm:text-2xl">
