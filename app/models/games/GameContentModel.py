@@ -27,7 +27,7 @@ class GameContent(Base):
     img_url: Mapped[str] = mapped_column(String(200), nullable=False)
     video_url: Mapped[str | None] = mapped_column(String(200), nullable=True)
     sentence_audio_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
-    tried_attempts: Mapped[int | None] = mapped_column(
+    tried_attempts: Mapped[int] = mapped_column(
         SmallInteger, default=0, server_default="0"
     )
     sentence_pcc_score: Mapped[float | None] = mapped_column(Numeric(5,2 ,asdecimal=False), nullable=True)

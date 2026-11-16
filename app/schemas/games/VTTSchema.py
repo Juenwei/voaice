@@ -1,5 +1,8 @@
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.schemas.games.GameResponse import GameContentResponse
+from app.schemas.games.SodaJsonSchema import SodaErrorEntry
+
 
 class VTTPhonemeRequest(BaseModel):
     phoneme_seq_order: int = Field(..., gt=0, description="Sequence order of the phoneme within the word")
@@ -42,13 +45,13 @@ class VTTContentRequest(BaseModel):
 
 
 class VTTResponse(BaseModel):
-    word_accuracy_score : float = Field(..., description="Score get from VTT")
-    star_received : int = Field(..., max_digits=4, description="Call The Calculate Score Service to calcuate the star")
-    feedback : str= Field(...,description="Text Feedback from the VTT")
-    # data : ?? = Field(..., description="The whole data for the correct phoneme and right")
-    transcription: str
-    word_accuracy_score: float
-    star_received: int
-    feedback: str
-    word_results: list
-    soda_results: list
+    word_accuracy_score: float = Field(..., description="Score get from VTT")
+    star_received: int = Field(..., ge=0, le=4, description="Call The Calculate Score Service to calculate the star")
+    feedback: str = Field(..., description="Text Feedback from the VTT")
+    isPass: bool = Field(..., description="Whether the child passed the practice word attempt")
+    modified_content: GameContentResponse | None = Field(
+        default=None,
+        description="Updated GameContent returned by process_single_game_content_patch when isPass is True, otherwise None",
+    )
+
+    model_config = ConfigDict(from_attributes=True)
