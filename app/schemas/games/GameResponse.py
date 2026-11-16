@@ -138,6 +138,43 @@ class GameListOverviewResponse(BaseModel):
     game_at: datetime | None = None
 
 
+class IncompleteCategoryRefCategoryInfo(BaseModel):
+    id: int
+    name: str | None = None
+    image_url: str | None = Field(
+        default=None,
+        validation_alias=AliasChoices("image_url", "img_url"),
+    )
+    model_config = ConfigDict(from_attributes=True, populate_by_name=True)
+
+
+class IncompleteCategoryRefGameInfo(BaseModel):
+    id: int
+    name: str
+    model_config = ConfigDict(from_attributes=True)
+
+
+class IncompleteCategoryGameInfo(BaseModel):
+    id: int
+    updated_date: datetime | None = Field(
+        default=None,
+        validation_alias=AliasChoices("updated_date", "updated_at"),
+    )
+    model_config = ConfigDict(from_attributes=True, populate_by_name=True)
+
+
+class IncompleteCategoryGameContentSummary(BaseModel):
+    completed_count: int = 0
+    total_count: int = 0
+
+
+class IncompleteCategoryProgressResponse(BaseModel):
+    ref_category: IncompleteCategoryRefCategoryInfo | None = None
+    ref_game: IncompleteCategoryRefGameInfo | None = None
+    game: IncompleteCategoryGameInfo | None = None
+    game_content: IncompleteCategoryGameContentSummary | None = None
+
+
 
 #RefGameRead
 # class RefGameResponse(BaseModel):
