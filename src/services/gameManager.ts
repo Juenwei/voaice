@@ -483,42 +483,40 @@ export class GameManager {
     const currentLevel = this.getCurrentLevel();
     if (!currentLevel || currentLevel.id === 0) return;
 
-    const rawUpdated: GameContentData = evalResult.updated_content ?? {
-      id: evalResult.id ?? evalResult.game_content_id ?? currentLevel.id,
-      game_progress_id: evalResult.game_progress_id ?? currentLevel.game_progress_id,
-      status: evalResult.status ?? fallbackStatus,
-      sentence: evalResult.sentence ?? currentLevel.sentence,
-      img_url: evalResult.img_url ?? currentLevel.img_url,
-      video_url: evalResult.video_url !== undefined ? evalResult.video_url : currentLevel.video_url,
-      sentence_audio_url:
-        evalResult.sentence_audio_url !== undefined
-          ? evalResult.sentence_audio_url
-          : currentLevel.sentence_audio_url,
-      tried_attempts: evalResult.tried_attempts ?? Math.max(1, this.state.attemptsCount),
-      sentence_pcc_score:
-        evalResult.sentence_pcc_score !== undefined
-          ? evalResult.sentence_pcc_score
-          : currentLevel.sentence_pcc_score,
-      words: Array.isArray(evalResult.words) ? evalResult.words : currentLevel.words
-    };
+    const rawUpdated: GameContentData =
+      evalResult.modified_content ??
+      evalResult.updated_content ?? {
+        id: evalResult.id ?? evalResult.game_content_id ?? currentLevel.id,
+        game_progress_id: evalResult.game_progress_id ?? currentLevel.game_progress_id,
+        status: evalResult.status ?? fallbackStatus,
+        sentence: evalResult.sentence ?? currentLevel.sentence,
+        img_url: evalResult.img_url ?? currentLevel.img_url,
+        video_url:
+          evalResult.video_url !== undefined ? evalResult.video_url : currentLevel.video_url,
+        sentence_audio_url:
+          evalResult.sentence_audio_url !== undefined
+            ? evalResult.sentence_audio_url
+            : currentLevel.sentence_audio_url,
+        tried_attempts: evalResult.tried_attempts ?? Math.max(1, this.state.attemptsCount),
+        sentence_pcc_score:
+          evalResult.sentence_pcc_score !== undefined
+            ? evalResult.sentence_pcc_score
+            : typeof evalResult.word_accuracy_score === 'number'
+            ? evalResult.word_accuracy_score
+            : currentLevel.sentence_pcc_score,
+        words: Array.isArray(evalResult.words) ? evalResult.words : currentLevel.words
+      };
 
     const syncedLevel = GameContent.fromApi(rawUpdated);
-    this.setCourseData(
-      new CourseData(
-        this.state.courseData.levels.map((lvl) => (lvl.id === syncedLevel.id ? syncedLevel : lvl)),
-        this.state.courseData.current_progress,
-        this.state.courseData.id,
-        this.state.courseData.child_id,
-        this.state.courseData.ref_game_id,
-        this.state.courseData.ref_category_id,
-        this.state.courseData.progress,
-        this.state.courseData.game_content_ids,
-        this.state.courseData.retriedLevelIds
-      )
-    );
+    this.setCourseData(this.state.courseData.upsertLevel(syncedLevel));
 
-    if (typeof evalResult.earned_stars === 'number' && evalResult.earned_stars >= 0) {
-      const clamped = Math.max(0, Math.min(4, Math.round(evalResult.earned_stars))) as StarCount;
+    const rawStars =
+      typeof evalResult.star_received === 'number'
+        ? evalResult.star_received
+        : evalResult.earned_stars;
+
+    if (typeof rawStars === 'number' && Number.isFinite(rawStars) && rawStars >= 0) {
+      const clamped = Math.max(1, Math.min(4, Math.round(rawStars))) as StarCount;
       this.setEarnedStars(clamped);
     } else {
       this.setEarnedStars(fallbackStatus === 'completed' ? 4 : 1);
@@ -526,7 +524,11 @@ export class GameManager {
 
     // Server evaluation already marked the level 'completed' (no separate PATCH), so award stars here
     if (fallbackStatus === 'completed') {
-      void this.awardLevelStars(this.state.earnedStars);
+      const starsToAward =
+        typeof rawStars === 'number' && Number.isFinite(rawStars) && rawStars >= 0
+          ? Math.max(0, Math.min(4, Math.round(rawStars)))
+          : this.state.earnedStars;
+      void this.awardLevelStars(starsToAward);
     }
   }
 

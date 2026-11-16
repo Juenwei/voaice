@@ -34,6 +34,7 @@ import {
   type TTSMode,
   type TTSSpeed,
   type TTSRequest,
+  type VTTResponse,
   type ServerVoiceEvaluationResponse
 } from '../types/GameModels';
 
@@ -61,6 +62,7 @@ export type {
   TTSMode,
   TTSSpeed,
   TTSRequest,
+  VTTResponse,
   ServerVoiceEvaluationResponse
 };
 export {
@@ -605,30 +607,28 @@ export async function getRefGameById(gameId: number): Promise<RefGameResponse> {
 }
 
 /**
- * Calls `POST /api/v1/games/content/{id}/evaluate` on the FastAPI backend to evaluate
- * recorded child speech (`audio/wav`) and directly mutate `game_contents` & `contents_word`.
+ * Calls `POST /api/v1/games/content/{game_content_id}/evaluate` (`evaluate_game_content_speech` in `speechController.py`)
+ * to evaluate recorded child speech (`audio/wav`) and return `VTTResponse`.
+ * - When `isPass` is `true`, the backend persists `status='completed'` and returns `modified_content` & `star_received`.
+ * - When `isPass` is `false` (or HTTP 422 when no phonemes / hesitation sound is detected), returns `isPass: false`.
  *
- * @param gameContentId Primary key ID of the `game_contents` row (`{id}`).
+ * @param gameContentId Primary key ID of the `game_contents` row (`{game_content_id}`).
  * @param wavAudioBlob 16-bit PCM `audio/wav` recording Blob.
- * @param triedAttempts Current attempt count for this level (>= 1).
- * @param levelData Optional full `GameContentData` metadata for the level.
+ * @param triedAttempts Current attempt count for this level (1 to 5).
  */
 export async function evaluateGameContentSpeech(
   gameContentId: number,
   wavAudioBlob: Blob,
-  triedAttempts: number,
-  levelData?: GameContentData
+  triedAttempts: number
 ): Promise<ServerVoiceEvaluationResponse> {
   const endpoint = `/api/v1/games/content/${encodeURIComponent(gameContentId)}/evaluate`;
+  const clampedAttempts = Math.max(1, Math.min(5, Math.floor(triedAttempts || 1)));
   const formData = new FormData();
   formData.append('file', wavAudioBlob, `recording_${gameContentId}.wav`);
-  formData.append('tried_attempts', String(Math.max(1, Math.floor(triedAttempts))));
-  if (levelData) {
-    formData.append('game_content', JSON.stringify(levelData));
-  }
+  formData.append('tried_attempts', String(clampedAttempts));
 
   console.log(
-    `[GameAPI] Sending Voice Evaluation Request (POST ${endpoint}, attempts: ${triedAttempts}, size: ${wavAudioBlob.size} bytes)`
+    `[GameAPI] Sending Voice Evaluation Request (POST ${endpoint}, attempts: ${clampedAttempts}, size: ${wavAudioBlob.size} bytes)`
   );
 
   try {
@@ -639,9 +639,36 @@ export async function evaluateGameContentSpeech(
       validateStatus: (status) => status >= 200 && status < 300
     });
 
-    console.log(`[GameAPI] Voice Evaluation Response (id: ${gameContentId}):`, response.data);
+    console.log(`[GameAPI] Voice Evaluation Response (id: ${gameContentId}):`, {
+      word_accuracy_score: response.data.word_accuracy_score,
+      feedback: response.data.feedback,
+      isPass: response.data.isPass,
+      star_received: response.data.star_received,
+      raw: response.data
+    });
     return response.data;
   } catch (error: unknown) {
+    // Treat HTTP 422 speech detection rejections (e.g. "No phonemes could be detected" or hesitation sound)
+    // as a failed attempt (`isPass: false`) so the UI displays the Try Again overlay instead of an error banner
+    if (axios.isAxiosError<FastApiErrorResponse>(error) && error.response?.status === 422) {
+      const detail = error.response.data?.detail;
+      const feedbackMsg =
+        typeof detail === 'string' && detail.trim()
+          ? detail.trim()
+          : 'Could not detect clear speech. Please try recording again.';
+      console.warn(
+        `[GameAPI] Voice Evaluation returned 422 for game_content_id=${gameContentId} (treating as failed attempt):`,
+        feedbackMsg
+      );
+      return {
+        word_accuracy_score: 0,
+        star_received: 0,
+        feedback: feedbackMsg,
+        isPass: false,
+        modified_content: null
+      };
+    }
+
     logServerException(`POST ${endpoint}`, error);
     const message = extractFastApiErrorMessage(error);
     throw new Error(message, { cause: error });

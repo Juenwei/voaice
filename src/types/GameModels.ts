@@ -159,11 +159,21 @@ export interface TTSRequest {
 }
 
 /**
- * Response schema from `POST /api/v1/games/content/{id}/evaluate` when the backend
- * directly evaluates the recorded WAV audio and mutates `game_contents` & `contents_word`.
- * Supports both wrapped (`updated_content`) and direct (`GameContentData`) fields.
+ * VTTResponse schema returned by `POST /api/v1/games/content/{game_content_id}/evaluate`
+ * (`evaluate_game_content_speech` in `app/components/speech/speechController.py`).
  */
-export interface ServerVoiceEvaluationResponse {
+export interface VTTResponse {
+  word_accuracy_score: number;
+  star_received: number; // 0 to 4
+  feedback: string;
+  isPass: boolean;
+  modified_content: GameContentResponse | null;
+}
+
+/**
+ * Response schema from `POST /api/v1/games/content/{id}/evaluate` (`VTTResponse` with optional legacy fields).
+ */
+export interface ServerVoiceEvaluationResponse extends VTTResponse {
   id?: number;
   game_content_id?: number;
   game_progress_id?: number;

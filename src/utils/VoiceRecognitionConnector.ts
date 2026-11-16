@@ -197,13 +197,12 @@ export async function serverVoiceProcessing(params: VoiceEvaluationParams): Prom
         const wavBlob = await convertBlobToWav(recordedAudioBlobRef?.current ?? null);
         progressNext();
 
-        // 2. Upload WAV + tried_attempts + level metadata to POST /api/v1/games/content/{id}/evaluate
+        // 2. Upload WAV + tried_attempts to POST /api/v1/games/content/{game_content_id}/evaluate
         progressNext();
         evalResult = await evaluateGameContentSpeech(
           levelId,
           wavBlob,
-          effectiveAttempts,
-          levelData
+          effectiveAttempts
         );
         progressNext();
       }
@@ -228,12 +227,28 @@ export async function serverVoiceProcessing(params: VoiceEvaluationParams): Prom
   }
 
   const resolvedResult = evalResult as ServerVoiceEvaluationResponse;
-  const nestedStatus = resolvedResult.updated_content?.status ?? resolvedResult.status;
+
+  console.log('[VoiceRecognitionConnector] VTTResponse from server:', {
+    word_accuracy_score: resolvedResult.word_accuracy_score,
+    feedback: resolvedResult.feedback,
+    isPass: resolvedResult.isPass,
+    star_received: resolvedResult.star_received
+  });
+
+  const nestedStatus =
+    resolvedResult.modified_content?.status ??
+    resolvedResult.updated_content?.status ??
+    resolvedResult.status;
   const nestedScore =
-    resolvedResult.updated_content?.sentence_pcc_score ?? resolvedResult.sentence_pcc_score;
+    resolvedResult.word_accuracy_score ??
+    resolvedResult.modified_content?.sentence_pcc_score ??
+    resolvedResult.updated_content?.sentence_pcc_score ??
+    resolvedResult.sentence_pcc_score;
 
   let isPass: boolean;
-  if (typeof resolvedResult.is_pass === 'boolean') {
+  if (typeof resolvedResult.isPass === 'boolean') {
+    isPass = resolvedResult.isPass;
+  } else if (typeof resolvedResult.is_pass === 'boolean') {
     isPass = resolvedResult.is_pass;
   } else if (nestedStatus === 'completed') {
     isPass = true;
@@ -273,7 +288,7 @@ export async function serverVoiceProcessing(params: VoiceEvaluationParams): Prom
 export class VoiceRecognitionConnector {
   private static instance: VoiceRecognitionConnector;
 
-  public delegate: VoiceProcessingDelegate = localVoiceProcessing;
+  public delegate: VoiceProcessingDelegate = serverVoiceProcessing;
   private connectorType: VoiceRecognitionConnectorType = 'localVoiceProcessing';
 
   private constructor() {}
