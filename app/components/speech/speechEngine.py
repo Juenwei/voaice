@@ -1,8 +1,10 @@
 
 import io
+import os
 import wave
 from functools import lru_cache
 
+from dotenv import load_dotenv
 import numpy as np
 import torch
 
@@ -11,6 +13,8 @@ from transformers import (
     Wav2Vec2ForCTC,
     Wav2Vec2PhonemeCTCTokenizer,
 )
+
+load_dotenv()
 
 
 # =========================================================
@@ -43,16 +47,23 @@ class SpeechEngine:
         print(f"Loading speech model: {MODEL_ID}")
         print(f"Using device: {self.device}")
 
+        hf_token = os.getenv("HF_TOKEN") or os.getenv("HUGGINGFACE_HUB_TOKEN") or None
+
         self.tokenizer = Wav2Vec2PhonemeCTCTokenizer.from_pretrained(
             MODEL_ID,
             do_phonemize=False,
+            token=hf_token,
         )
 
         self.feature_extractor = Wav2Vec2FeatureExtractor.from_pretrained(
-            MODEL_ID
+            MODEL_ID,
+            token=hf_token,
         )
 
-        self.model = Wav2Vec2ForCTC.from_pretrained(MODEL_ID)
+        self.model = Wav2Vec2ForCTC.from_pretrained(
+            MODEL_ID,
+            token=hf_token,
+        )
 
         self.model.to(self.device)
         self.model.eval()

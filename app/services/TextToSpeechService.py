@@ -36,13 +36,16 @@ load_dotenv(PROJECT_DIR / ".env")
 
 API_KEY = os.getenv("GEMINI_API_KEY")
 
-TTS_MODEL = "gemini-3.8-flash-lite-tts"
+TTS_MODEL = "gemini-3.8-flash-tts"
 VOICE = "Kore"
 
 client = (
     genai.Client(
         api_key=API_KEY,
-        http_options=types.HttpOptions(timeout=60_000),  # 60,000 ms = 60 seconds
+        http_options=types.HttpOptions(
+            api_version="v1beta",
+            timeout=60_000,
+        ),  # 60,000 ms = 60 seconds
     )
     if API_KEY
     else None

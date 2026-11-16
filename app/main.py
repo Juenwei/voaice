@@ -2,6 +2,7 @@
 from dotenv import load_dotenv
 load_dotenv()
 
+from contextlib import asynccontextmanager
 from typing import Annotated
 from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -19,7 +20,12 @@ from app.components.child.weekly_analytics import router as weekly_analytics_rou
 from app.components.text_to_speech.TextToSpeechController import router as tts_router
 
 #vtt
-from app.components.speech.speechController import router as speech_router
+from app.components.speech.speechController import (
+    game_evaluation_router,
+)
+from app.components.speech.Test_SpeechController import (
+    router as test_speech_router,
+)
 
 # Child
 from app.components.child import ChildController
@@ -37,8 +43,21 @@ from app.components.games import (
 )
 
 
+# LIFESPAN HANDLER (Pre-load ML models on startup)
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    try:
+        from app.components.speech.speechEngine import get_speech_engine
+        print("Pre-warming speech engine...")
+        get_speech_engine()
+        print("Speech engine loaded and ready.")
+    except Exception as e:
+        print(f"Warning: Failed to pre-warm speech engine on startup: {e}")
+    yield
+
+
 # CREATE FASTAPI APPLICATION
-app = FastAPI(title="Voaice Server")
+app = FastAPI(title="Voaice Server", lifespan=lifespan)
 app.include_router(analytics_router)
 app.include_router(weekly_analytics_router)
 app.include_router(practice_guidance_router)
@@ -81,6 +100,7 @@ app.include_router(GameController.router)
 app.include_router(GameCompletionController.router)
 app.include_router(GameContentPatchingController.router)
 app.include_router(GameProgressController.router)
+app.include_router(game_evaluation_router)
 app.include_router(TEST_G2PController.router) #TODO : Temp for testingt the phonem is in database
 
 # CHILD ROUTER
@@ -92,6 +112,14 @@ app.include_router(ChildController.router)
 
 # TTS ROUTER
 app.include_router(tts_router)
+
+# TEST SPEECH RECOGNITION ROUTER (Practice Word / Sentence)
+app.include_router(
+    test_speech_router,
+    prefix="/api/v1/speech",
+    tags=["Test Speech Recognition"]
+)
+
 
 # ROOT ENDPOINT
 @app.get("/")
@@ -132,9 +160,3 @@ def get_current_user_profile(user: Annotated[User, Depends(better_auth)]):
     }
 
 
-# SPEECH RECOGNITION ROUTER
-app.include_router(
-    speech_router,
-    prefix="/api/v1/speech",
-    tags=["Speech Recognition"]
-)
