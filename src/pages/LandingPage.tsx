@@ -1,6 +1,5 @@
 
 import { Link } from "react-router-dom";
-import Navbar from "../components/landing-page/navbar";
 import "../styles/landing-page.css";
 
 import heroBackground1 from "../assets/landing-page/hero-bg.png";
@@ -18,7 +17,6 @@ import catMascot from "../assets/mascot/mother-cat.png";
 function LandingPage() {
   return (
     <div className="landing-page">
-      <Navbar />
 
       {/* HERO / HOME SECTION */}
       <section
@@ -30,7 +28,6 @@ function LandingPage() {
       >
         <div className="hero-container">
           <div className="hero-content">
-
             <h1>
               voAIce: <span>Speech Buddy</span>
             </h1>
@@ -39,15 +36,12 @@ function LandingPage() {
               Every Little Voice Deserves to Be Heard!
             </h2>
 
-            <p>
-              voAIce is an AI-powered speech practice platform designed
-              to help young children develop their speaking and
-              pronunciation skills through fun and interactive activities.
-              Children can practise through picture-based speaking
-              activities and guided reading exercises.
+            <p className="hero-subdescription">
+              Making speech development fun through interactive games,
+              guided reading, and engaging activities for children.
             </p>
 
-            {/* SODA INFORMATION BOX */}
+            {/* AI-POWERED SPEECH ANALYSIS */}
             <div className="hero-soda-box">
               <div className="hero-soda-icon">
                 <img
@@ -57,25 +51,27 @@ function LandingPage() {
                 />
               </div>
 
-              <p>
-                Using the <strong>SODA framework</strong> (Substitution,
-                Omission, Distortion and Addition), voAIce analyses
-                children's speech performance to identify possible
-                pronunciation errors and monitor their progress.
-              </p>
+              <div className="hero-soda-copy">
+                <strong className="hero-soda-title">
+                  AI-Powered Speech Analysis
+                </strong>
+                <p>
+                  SODA identifies possible pronunciation errors and tracks
+                  speech progress.
+                </p>
+              </div>
             </div>
 
-            {/* LOGIN AND REGISTER BUTTONS */}
+            {/* REGISTER AND LOGIN BUTTONS */}
             <div className="hero-buttons">
               <Link to="/login" className="primary-button">
-                Login to voAIce
+                Register as a Parent
               </Link>
 
               <Link to="/login" className="secondary-button">
-                Register as a Parent
+                Login to voAIce
               </Link>
             </div>
-
           </div>
         </div>
       </section>
@@ -92,9 +88,8 @@ function LandingPage() {
           </div>
 
           <p>
-            Discover interactive learning activities powered by AI technology,
-            with speech analysis using the SODA framework to support your
-            child's speaking growth.
+            Discover two interactive learning experiences designed to make 
+            speaking and reading practice more engaging for children.
           </p>
         </div>
 
@@ -260,8 +255,8 @@ function LandingPage() {
 
           </div>
 
-      {/* HOW IT WORKS SECTION */}
-      <section className="how-section section-padding" id="how-it-works">
+          {/* HOW IT WORKS — now inside the SODA section */}
+          <div className="how-section how-section-in-soda" id="how-it-works">
         <div className="section-container">
 
           <div className="section-heading centered-heading">
@@ -319,9 +314,9 @@ function LandingPage() {
 
           </div>
         </div>
-      </section>
+          </div>
 
-          {/* SODA NOTE - placed below How It Works */}
+          {/* SODA NOTE — final item in the shared section */}
           <div className="soda-note">
             Note: SODA analysis is AI-assisted and intended to support
             practice monitoring. It does not replace professional
