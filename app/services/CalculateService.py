@@ -21,40 +21,40 @@ class CalculateScoreService:
         and the number of attempts.
 
         Scoring tiers:
-        - word_accuracy < 60: 0 stars
-        - 60 <= word_accuracy < 70: 1 star
-        - 70 <= word_accuracy < 80: 2 stars
-        - 80 <= word_accuracy < 90: 3 stars
-        - word_accuracy >= 90 and tries_attempt < 2: 4 stars (Maximum)
-        - word_accuracy >= 90 and tries_attempt >= 2: 3 stars
+        - word_accuracy < 30.0: 0 stars (Failed)
+        - 30.0 <= word_accuracy < 40.0: 1 star (Passing threshold)
+        - 40.0 <= word_accuracy < 50.0: 2 stars
+        - 50.0 <= word_accuracy < 55.0: 3 stars
+        - word_accuracy >= 55.0 and tries_attempt < 2: 4 stars (Maximum)
+        - word_accuracy >= 55.0 and tries_attempt >= 2: 3 stars
 
         :param word_accuracy: Pronunciation accuracy percentage (0.0 to 100.0).
         :param tries_attempt: Number of attempts taken by the child.
         :return: Number of stars earned (0 to 4).
         """
-        if word_accuracy >= 90.0:
+        if word_accuracy >= 55.0:
             return 4 if tries_attempt < 2 else 3
-        elif word_accuracy >= 80.0:
+        elif word_accuracy >= 50.0:
             return 3
-        elif word_accuracy >= 70.0:
+        elif word_accuracy >= 40.0:
             return 2
-        elif word_accuracy >= 60.0:
+        elif word_accuracy >= 30.0:
             return 1
         return 0
 
     # Alias for calculate_stars_flashcard
     calculate_stars = calculate_stars_flashcard
 
-    PASSING_THRESHOLD: float = 60.0
+    PASSING_THRESHOLD: float = 30.0
 
     @staticmethod
-    def is_pass(word_accuracy: float, threshold: float = 60.0) -> bool:
+    def is_pass(word_accuracy: float, threshold: float = 30.0) -> bool:
         """
         Determines whether the user passed or failed based on word accuracy.
-        A score >= threshold (default 60.0%) is considered passing (earning >= 1 star).
+        A score >= threshold (default 30.0%) is considered passing (earning >= 1 star).
 
         :param word_accuracy: Pronunciation accuracy percentage (0.0 to 100.0).
-        :param threshold: Minimum passing accuracy percentage (default: 60.0).
+        :param threshold: Minimum passing accuracy percentage (default: 30.0).
         :return: True if passed, False otherwise.
         """
         if word_accuracy is None:
