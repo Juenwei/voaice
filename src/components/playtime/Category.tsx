@@ -3,6 +3,7 @@ import { ArrowRight } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import {
+    getIncompleteCategoryProgress,
     getRefCategories,
     type RefCategory,
 } from "@/src/services/activityApi";
@@ -14,12 +15,18 @@ const activityImages = import.meta.glob<string>("../../assets/activity/*.png", {
 });
 
 interface CategoryProps {
+    childId: number | null;
     onSelectCategory: (categoryId: number) => void;
 }
 
-const Category = ({ onSelectCategory }: CategoryProps) => {
+const Category = ({ childId, onSelectCategory }: CategoryProps) => {
     const [categories, setCategories] = useState<RefCategory[]>([]);
     const [error, setError] = useState<string | null>(null);
+    const [progressResult, setProgressResult] = useState<{
+        childId: number;
+        progressByCategory: Record<number, number>;
+        error: string | null;
+    } | null>(null);
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
@@ -50,6 +57,76 @@ const Category = ({ onSelectCategory }: CategoryProps) => {
             active = false;
         };
     }, []);
+
+    useEffect(() => {
+        let active = true;
+
+        if (childId === null) {
+            return () => {
+                active = false;
+            };
+        }
+
+        getIncompleteCategoryProgress(childId)
+            .then((progressItems) => {
+                if (!active) {
+                    return;
+                }
+
+                const progressByCategory: Record<number, number> = {};
+                for (const item of progressItems) {
+                    const categoryId = item.ref_category?.id;
+                    const completedCount = item.game_content?.completed_count;
+                    const totalCount = item.game_content?.total_count;
+
+                    if (
+                        categoryId === undefined ||
+                        completedCount === undefined ||
+                        totalCount === undefined
+                    ) {
+                        continue;
+                    }
+
+                    progressByCategory[categoryId] =
+                        totalCount > 0
+                            ? Math.min(
+                                  100,
+                                  Math.max(
+                                      0,
+                                      Math.round(
+                                          (completedCount / totalCount) * 100,
+                                      ),
+                                  ),
+                              )
+                            : 0;
+                }
+
+                setProgressResult({
+                    childId,
+                    progressByCategory,
+                    error: null,
+                });
+            })
+            .catch((err: unknown) => {
+                if (active) {
+                    setProgressResult({
+                        childId,
+                        progressByCategory: {},
+                        error:
+                            err instanceof Error
+                                ? err.message
+                                : "Failed to load category progress",
+                    });
+                }
+            });
+
+        return () => {
+            active = false;
+        };
+    }, [childId]);
+
+    const currentProgress =
+        progressResult?.childId === childId ? progressResult : null;
 
     return (
         <>
@@ -86,14 +163,16 @@ const Category = ({ onSelectCategory }: CategoryProps) => {
                 </p>
             ) : null}
 
+            {currentProgress?.error ? (
+                <p className="mb-4 text-sm text-red-600" role="alert">
+                    Unable to load category progress: {currentProgress.error}
+                </p>
+            ) : null}
+
             <div className="grid grid-cols-1 gap-5 md:grid-cols-2 md:gap-6">
                 {categories.map((category) => {
                     const progress =
-                        category.totalStars > 0
-                            ? Math.round(
-                                  (category.stars / category.totalStars) * 100
-                              )
-                            : 0;
+                        currentProgress?.progressByCategory[category.id] ?? 0;
 
                     const imagePath = `../../assets/activity/${category.name.toLowerCase()}.png`;
                     const imgUrl = activityImages[imagePath] ?? category.image;

@@ -20,6 +20,22 @@ export interface RefGame {
     type: string;
 }
 
+export interface IncompleteCategoryProgress {
+    ref_category: {
+        id: number;
+    } | null;
+    ref_game: {
+        id: number;
+    } | null;
+    game: {
+        id: number;
+    } | null;
+    game_content: {
+        completed_count: number;
+        total_count: number;
+    } | null;
+}
+
 export interface GeneratedGameWord {
     word: string;
     syllabus: string[];
@@ -63,6 +79,25 @@ export async function generateWordsForGame(
 
 export async function getRefCategories(): Promise<RefCategory[]> {
     const response = await fetch(`${API_BASE_URL}/ref-categories/`);
+
+    if (!response.ok) {
+        throw new Error(`API request failed: ${response.status}`);
+    }
+
+    return response.json();
+}
+
+export async function getIncompleteCategoryProgress(
+    childId: number,
+): Promise<IncompleteCategoryProgress[]> {
+    if (!Number.isSafeInteger(childId) || childId <= 0) {
+        throw new Error("Invalid child ID.");
+    }
+
+    const params = new URLSearchParams({ child_id: String(childId) });
+    const response = await fetch(
+        `${API_BASE_URL}/games/progress/incomplete?${params.toString()}`,
+    );
 
     if (!response.ok) {
         throw new Error(`API request failed: ${response.status}`);
