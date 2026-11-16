@@ -20,6 +20,6 @@ class SentenceWordResponse(BaseModel):
 
 class SentenceFormatResponse(BaseModel):
     sentence: str = Field(..., min_length=1, max_length=200)
-    img_url: HttpUrl
+    img_url: str
     video_url: HttpUrl | None = None
     words: list[SentenceWordResponse] = Field(default_factory=list)

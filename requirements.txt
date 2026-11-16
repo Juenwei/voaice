@@ -40,3 +40,9 @@ python-multipart
 boto3
 # Cloud Storage - GCP
 google-cloud-storage
+
+#RAG
+langchain-mongodb
+pymongo
+pypdf
+langchain-text-splitters

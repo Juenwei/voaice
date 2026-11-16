@@ -11,7 +11,10 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.analytics import router as analytics_router
+from app.Rag import router as practice_guidance_router
 from app.database import get_db, settings
+from app.components.child.weekly_analytics import router as weekly_analytics_router
+
 
 # TTS
 from app.components.text_to_speech.TextToSpeechController import router as tts_router
@@ -28,7 +31,7 @@ from app.components.speech.Test_SpeechController import (
 from app.components.child import ChildController
 
 # Game Controllers
-from app.routers import RefCategoryApi, RefGameApi, WordGeneratedApi
+from app.routers import ImageApi, RefCategoryApi, RefGameApi, WordGeneratedApi
 
 from app.components.games import (
     GameProgressController,
@@ -56,6 +59,8 @@ async def lifespan(app: FastAPI):
 # CREATE FASTAPI APPLICATION
 app = FastAPI(title="Voaice Server", lifespan=lifespan)
 app.include_router(analytics_router)
+app.include_router(weekly_analytics_router)
+app.include_router(practice_guidance_router)
 
 # Initialize Better Auth JWT verification with Better Auth URL (Vite server)
 better_auth = BetterAuth(settings.BETTER_AUTH_URL)
@@ -76,7 +81,12 @@ app.add_middleware(
 
 
 # CATEGORY AND GAME ROUTERS
-app.include_router(RefCategoryApi.router, prefix="/api/v1")
+app.include_router(
+    RefCategoryApi.router,
+    prefix="/api/v1"
+)
+# IMAGE, REF CATEGORY, REF GAME, AND WORD GENERATED ROUTERS
+app.include_router(ImageApi.router)
 app.include_router(RefCategoryApi.router)
 app.include_router(RefGameApi.router)
 app.include_router(WordGeneratedApi.router)
@@ -96,6 +106,8 @@ app.include_router(TEST_G2PController.router) #TODO : Temp for testingt the phon
 # CHILD ROUTER
 app.include_router(ChildController.router, prefix="/api/v1")
 app.include_router(ChildController.router)
+
+
 
 
 # TTS ROUTER
