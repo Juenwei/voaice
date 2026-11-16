@@ -16,13 +16,13 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import mascotWaving from "@/src/assets/mascot/mascot2.png";
-import profilesBanner from "@/src/assets/profiles/profiles-banner.jpg";
+import mascotWaving from "../assets/mascot/mascot2.png";
+import profilesBanner from "../assets/profiles/profiles-banner.jpg";
 import {
   createChild,
   updateChild,
   type CreateChildInput,
-} from "@/src/services/childService";
+} from "../services/childService";
 import {
   ArrowRight,
   Award,
@@ -79,12 +79,16 @@ const ASSESSMENT_STEPS = [
   },
 ] as const;
 
-const isImageUrl = (value: string | null | undefined): boolean =>
-  Boolean(value) &&
-  (value!.startsWith("http://") ||
-    value!.startsWith("https://") ||
-    value!.startsWith("/") ||
-    value!.startsWith("data:image/"));
+const isImageUrl = (value: unknown): value is string => {
+  if (typeof value !== "string" || !value.trim()) return false;
+  const source = value.trim();
+  return (
+    source.startsWith("http://") ||
+    source.startsWith("https://") ||
+    source.startsWith("/") ||
+    source.startsWith("data:image/")
+  );
+};
 
 const AssessmentMicGraphic = () => (
   <svg
@@ -750,6 +754,12 @@ const ChildProfileCard = ({
     Boolean(child.therapistNote) &&
     child.therapistNote !== "No insight available yet.";
 
+  const avatarSrc = [child.avatarUrl, child.img].find(isImageUrl)?.trim();
+  const avatarFallback =
+    (child.img && !isImageUrl(child.img) && child.img) ||
+    (child.avatarUrl && !isImageUrl(child.avatarUrl) && child.avatarUrl) ||
+    "🧒";
+
   return (
     <article
       className={`relative flex flex-col justify-between rounded-[22px] border bg-white p-5 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_14px_30px_rgba(15,23,42,0.08)] shadow-[0_4px_18px_rgba(15,23,42,0.05)] ${
@@ -767,15 +777,15 @@ const ChildProfileCard = ({
         {/* Identity Header */}
         <div className="flex items-center gap-3.5">
           <Avatar className="size-16 shrink-0 rounded-full border border-[#D3EEF8] bg-[#E8F7FC] text-3xl shadow-2xs sm:size-17 sm:text-4xl">
-            {isImageUrl(child.img) ? (
+            {avatarSrc ? (
               <AvatarImage
-                src={child.img}
+                src={avatarSrc}
                 alt={child.name}
                 className="rounded-full object-cover"
               />
             ) : null}
             <AvatarFallback className="rounded-full bg-[#E8F7FC] text-3xl sm:text-4xl">
-              {child.img && !isImageUrl(child.img) ? child.img : "🧒"}
+              {avatarFallback}
             </AvatarFallback>
           </Avatar>
 
@@ -924,17 +934,20 @@ const Profile = () => {
         {/* Top Illustrated Banner */}
         <section
           aria-label="Manage Your Child's Profiles"
-          className="relative isolate flex min-h-[155px] w-full items-center overflow-hidden rounded-[24px] shadow-[0_8px_28px_rgba(14,116,144,0.12)] sm:min-h-[180px] md:min-h-[200px]"
+          className="relative isolate flex min-h-[160px] w-full items-center overflow-hidden rounded-[24px] border border-sky-100 bg-cover bg-[center_right] bg-no-repeat shadow-[0_8px_28px_rgba(14,116,144,0.12)] sm:min-h-[185px] md:min-h-[210px]"
+          style={{
+            backgroundImage: `url(${profilesBanner})`,
+          }}
         >
           <img
             src={profilesBanner}
             alt=""
             aria-hidden="true"
-            className="absolute inset-0 h-full w-full object-cover object-right select-none"
+            className="pointer-events-none absolute inset-0 h-full w-full object-cover object-right select-none"
           />
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#E6F8FE]/92 via-[#E6F8FE]/70 via-48% to-transparent"
+            className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#E6F8FE]/95 via-[#E6F8FE]/75 via-45% to-transparent"
           />
 
           <div className="relative z-10 w-full px-6 py-5 sm:w-[62%] sm:px-9 md:w-[55%]">
