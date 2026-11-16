@@ -2,7 +2,7 @@
 /* GROUP 1: EVALUATION & TIMING HELPERS                                      */
 /* ========================================================================= */
 
-import type { RecordingPeriodOption, SpeechEvaluationOption } from "../components/ingame_components/sub_components/DeveloperFeature";
+import type { RecordingPeriodOption, SpeechEvaluationOption } from "../services/gameRulesConfig";
 
 /**
  * Calculates effective recording duration in seconds based on Developer Feature setting.

@@ -1,4 +1,5 @@
 
+import axios from "axios";
 import type { Child, CurrentActivity } from "../types/child";
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
@@ -9,6 +10,7 @@ const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
 
 interface ChildAPI {
   id: number;
+  user_id?: string;
   name: string;
   gender: string | null;
   avatar: string | null;
@@ -226,6 +228,51 @@ export const updateChild = async (
   const data = await handleResponse<ChildAPI>(response);
 
   return mapChildToFrontend(data, userId);
+};
+
+// =====================================================
+// PATCH: ADD CHILD STARS
+// =====================================================
+
+export interface ChildStarsIncrementRequest {
+  amount: number;
+}
+
+export const addChildStars = async (
+  childId: number | string,
+  amount: number
+): Promise<Child> => {
+  if (!API_BASE_URL) {
+    throw new Error("API base URL is not configured.");
+  }
+
+  const clampedAmount = Math.max(1, Math.min(100, Math.floor(amount)));
+  const baseUrl = API_BASE_URL.replace(/\/+$/, "");
+  const endpoint = `${baseUrl}/children/${encodeURIComponent(childId)}/stars`;
+
+  try {
+    const response = await axios.patch<ChildAPI>(
+      endpoint,
+      { amount: clampedAmount } satisfies ChildStarsIncrementRequest,
+      {
+        headers: {
+          "Content-Type": "application/json",
+        },
+      }
+    );
+
+    return mapChildToFrontend(response.data, response.data.user_id ?? "");
+  } catch (error: unknown) {
+    if (axios.isAxiosError(error)) {
+      const detail = (error.response?.data as { detail?: string } | undefined)?.detail;
+      const message =
+        typeof detail === "string" && detail.trim()
+          ? detail
+          : error.message || `Request failed: ${error.response?.status ?? "unknown"}`;
+      throw new Error(message, { cause: error });
+    }
+    throw error instanceof Error ? error : new Error("Failed to add child stars.");
+  }
 };
 
 // =====================================================

@@ -26,7 +26,7 @@ export class AudioPreloadManager {
   }
 
   /**
-   * Collects and preloads all non-null S3 audio URLs for a given level.
+   * Collects and preloads all non-null audio URLs for a given level from CLOUD storage.
    * Performs null/empty checks on `sentence_audio_url`, `word.audio_url`, and `word.syllable_audio_url`.
    */
   public async preloadLevelAudio(
@@ -37,7 +37,7 @@ export class AudioPreloadManager {
     const urlsToPreload: string[] = [];
 
     // 1. Sentence audio URL (with null check)
-    const sentenceUrl = level.sentence_audio_url ?? level.audio_url;
+    const sentenceUrl = level.sentence_audio_url ?? ('audio_url' in level ? level.audio_url : undefined);
     if (typeof sentenceUrl === 'string' && sentenceUrl.trim().length > 0) {
       urlsToPreload.push(sentenceUrl.trim());
     }
@@ -98,7 +98,7 @@ export class AudioPreloadManager {
             audio.oncanplaythrough = () => finalize(true);
             audio.onloadeddata = () => finalize(true);
             audio.onerror = () => {
-              console.warn(`[AudioPreloadManager] Failed to preload S3 audio: ${url}`);
+              console.warn(`[AudioPreloadManager] Failed to preload audio from Cloud: ${url}`);
               finalize(false);
             };
 
@@ -110,7 +110,7 @@ export class AudioPreloadManager {
   }
 
   /**
-   * Stops any currently playing S3 audio.
+   * Stops any currently playing audio.
    */
   public stop(): void {
     if (this.activeAudio) {
@@ -127,7 +127,7 @@ export class AudioPreloadManager {
   }
 
   /**
-   * Plays an S3 audio URL from the preload cache (or streams it if not yet cached).
+   * Plays an audio URL from the preload cache (or streams it if not yet cached).
    * Invokes `onFallback` if playback fails so callers can gracefully fall back to `localTTS`.
    */
   public play(
@@ -166,7 +166,7 @@ export class AudioPreloadManager {
         this.activeAudio = null;
       }
       console.warn(
-        `[AudioPreloadManager] S3 audio playback error for "${trimmedUrl}", falling back to localTTS:`,
+        `[AudioPreloadManager] audio playback error for "${trimmedUrl}", falling back to localTTS:`,
         err
       );
       if (onFallback) {

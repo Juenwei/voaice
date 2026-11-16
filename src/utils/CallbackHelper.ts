@@ -4,7 +4,15 @@
  */
 
 import type React from 'react';
-import { CourseData, GameContent, type GameStartResponse, type GameCompletionResponse } from '../types/GameModels';
+import {
+  CourseData,
+  GameContent,
+  doesLevelNeedAudioGeneration,
+  type GameStartResponse,
+  type GameContentResponse,
+  type GameCompletionResponse
+} from '../types/GameModels';
+import { getGameContentById, generateGameContentAudio } from '../services/gameApi';
 import { runUniversalLoading } from '../components/ingame_components/sub_components/UniversalLoadingPanel';
 import { playFlyingStarsAnimation } from '../components/ingame_components/sub_components/FlyingStarsAnimation';
 import { speakTherapyWord, audioPreloadManager } from './SoundEffects';
@@ -80,6 +88,7 @@ export interface NextLevelFlowParams {
   setCourseData: (course: CourseData) => void;
   setAttemptsCount: (attempts: number) => void;
   triggerNextLevel: () => void;
+  onDataReceived: () => void;
   startHintSequence: (level: GameContent) => void;
   onGameCompleted?: (gameId: number) => Promise<GameCompletionResponse | null>;
   earnedStars?: number;
@@ -95,6 +104,7 @@ export interface SkipLevelFlowParams {
   setCourseData: (course: CourseData) => void;
   setAttemptsCount: (attempts: number) => void;
   triggerSkip: () => void;
+  onDataReceived: () => void;
   startHintSequence: (level: GameContent) => void;
   onGameCompleted?: (gameId: number) => Promise<GameCompletionResponse | null>;
 }
@@ -218,15 +228,111 @@ export function executeStartHintSequence(params: StartHintSequenceParams): void 
 }
 
 /* ========================================================================= */
-/* GROUP 4: ONE-TIME SESSION PREPARATION (PREPARING -> HINTING)              */
+/* GROUP 3: ON-DEMAND LEVEL FETCH, TTS GENERATION & BACKGROUND LAZY-LOADER   */
+/* ========================================================================= */
+
+const levelPreparationPromises = new Map<number, Promise<GameContent>>();
+const fullyPreparedLevelIds = new Set<number>();
+
+export function clearLevelPreparationCache(): void {
+  levelPreparationPromises.clear();
+  fullyPreparedLevelIds.clear();
+}
+
+/**
+ * Loads a single `game_content_id` on demand:
+ * 1. Sends `GET /api/v1/games/content/{gameContentId}` to fetch `GameContentResponse`.
+ * 2. Checks if any required audio URL is missing (`doesLevelNeedAudioGeneration` — checking `sentence_audio_url` only when `words.length > 1`).
+ * 3. If missing, calls `POST /api/v1/tts/content/{gameContentId}` to generate via Gemini LLM TTS and upload to Cloud Storage.
+ * 4. Hydrates the level into `courseData` and preloads its audio into `AudioPreloadManager`.
+ * Deduplicates concurrent requests for the same `gameContentId`.
+ */
+export async function ensureLevelLoadedAndPreloaded(
+  gameContentId: number,
+  courseData: CourseData,
+  setCourseData: (course: CourseData) => void,
+  onProgressStep?: (step: 'content_fetched' | 'audio_ready') => void
+): Promise<GameContent> {
+  const existingPromise = levelPreparationPromises.get(gameContentId);
+  if (existingPromise) {
+    onProgressStep?.('content_fetched');
+    const result = await existingPromise;
+    setCourseData(courseData.upsertLevel(result));
+    onProgressStep?.('audio_ready');
+    return result;
+  }
+
+  const loadTask = (async (): Promise<GameContent> => {
+    try {
+      // Step 1: GET /api/v1/games/content/{game_content_id}
+      let contentData: GameContentResponse = await getGameContentById(gameContentId);
+      onProgressStep?.('content_fetched');
+
+      // Step 2: If any required URL is empty/null (double-checking single vs multi-word for sentence_audio_url),
+      // call backend Gemini LLM TTS to generate & upload to Cloud Storage
+      if (doesLevelNeedAudioGeneration(contentData)) {
+        contentData = await generateGameContentAudio(gameContentId);
+      }
+
+      const hydratedLevel = GameContent.fromApi(contentData);
+      const updatedCourse = courseData.upsertLevel(hydratedLevel);
+      setCourseData(updatedCourse);
+
+      // Step 3: Preload level audio into browser memory cache
+      await audioPreloadManager.preloadLevelAudio(hydratedLevel);
+      fullyPreparedLevelIds.add(gameContentId);
+      onProgressStep?.('audio_ready');
+
+      return hydratedLevel;
+    } catch (error) {
+      levelPreparationPromises.delete(gameContentId);
+      fullyPreparedLevelIds.delete(gameContentId);
+      throw error;
+    }
+  })();
+
+  levelPreparationPromises.set(gameContentId, loadTask);
+  return loadTask;
+}
+
+/**
+ * Silently lazy-loads the next level (`current_progress + 1`) in the background
+ * after the current level finishes loading and enters gameplay.
+ */
+export function lazyLoadNextLevelInBackground(
+  courseData: CourseData,
+  setCourseData: (course: CourseData) => void
+): void {
+  const nextIndex = courseData.current_progress + 1;
+  const nextContentId = courseData.game_content_ids?.[nextIndex];
+  if (typeof nextContentId !== 'number' || nextContentId <= 0) {
+    return;
+  }
+
+  if (fullyPreparedLevelIds.has(nextContentId) || levelPreparationPromises.has(nextContentId)) {
+    return;
+  }
+
+  console.log(`[CallbackHelper] Background lazy-loading next level (game_content_id: ${nextContentId})`);
+  void ensureLevelLoadedAndPreloaded(nextContentId, courseData, setCourseData).catch((err) => {
+    console.warn(
+      `[CallbackHelper] Background lazy-load for game_content_id=${nextContentId} encountered an error (will retry when level loads):`,
+      err
+    );
+  });
+}
+
+/* ========================================================================= */
+/* GROUP 4: SESSION & LEVEL PREPARATION (PREPARING -> HINTING)               */
 /* ========================================================================= */
 
 /**
- * Manages the one-time Preparing state on game start:
+ * Manages the Preparing state on game start/resume:
  * - Enters `Preparing` state
  * - Displays `UniversalLoadingPanel` while awaiting `startNewGame()` or `resumeGame()` from backend
- * - Refreshes UI (`courseData`, `attemptsCount`) when response returns
- * - Transitions from `Preparing` -> `Hinting` (`onDataReceived()`) and starts the first level's hint
+ * - Fetches Level 1 (`GET /api/v1/games/content/{id}`), generates missing TTS audio if needed, and preloads audio
+ * - Closes `UniversalLoadingPanel`, transitions `Preparing` -> `Hinting` (`onDataReceived()`), starts hint sequence,
+ *   and triggers background lazy-loading for Level 2.
  */
 export async function executeSessionPreparationLoading(
   params: SessionPreparationParams
@@ -250,46 +356,54 @@ export async function executeSessionPreparationLoading(
   clearHintTimer();
   stopMicrophone();
   setIsKaraokeHighlighted(false);
+  clearLevelPreparationCache();
   triggerPrepare();
 
   let response: GameStartResponse | null = null;
+  let nextCourseData: CourseData | null = null;
+  let hydratedFirstLevel: GameContent | null = null;
 
   await runUniversalLoading({
     title: mode === 'resume' ? 'Resuming Mission...' : 'Preparing Mission...',
     subtitle:
       mode === 'resume'
         ? 'Loading saved game progress from therapy server...'
-        : 'Generating new speech challenges from therapy server...',
+        : 'Setting up speech challenges & checking cloud audio...',
     mascotIcon: '🐿️',
     enableSound: false,
     checkpoints: [
-      { label: 'Connecting to therapy server...', percent: 40, icon: 'cloud_sync' },
-      { label: 'Preloading sound cards from cloud...', percent: 85, icon: 'record_voice_over' },
+      { label: 'Connecting to therapy server...', percent: 35, icon: 'cloud_sync' },
+      { label: 'Loading level & generating speech audio...', percent: 80, icon: 'record_voice_over' },
       { label: 'Mission ready!', percent: 100, icon: 'check_circle' }
     ],
     task: async (progressNext) => {
       let step2Triggered = false;
-      const advanceToPreloadStep = () => {
+      const advanceToLevelLoadStep = () => {
         if (!step2Triggered) {
           step2Triggered = true;
           progressNext();
         }
       };
 
-      // Step 1: Connect and fetch session data
-      response = await fetchSession(advanceToPreloadStep);
-      advanceToPreloadStep();
+      // Step 1: Connect and fetch session data (game_content_ids[])
+      response = await fetchSession(advanceToLevelLoadStep);
+      advanceToLevelLoadStep();
 
-      // Step 2: Ensure initial level's S3 audio is preloaded into memory cache
-      if (response) {
-        const firstLevelId = response.game_content_ids?.[0];
-        const firstContent =
-          response.progress?.contents?.find((c) => c.id === firstLevelId) ??
-          response.progress?.contents?.[0];
+      if (!response) return;
 
-        if (firstContent) {
-          await audioPreloadManager.preloadLevelAudio(firstContent);
-        }
+      nextCourseData = CourseData.fromGameStartResponse(response);
+      setCourseData(nextCourseData);
+
+      // Step 2: Fetch Level 1 content, generate missing Gemini TTS audio if any URL is null, and preload audio
+      const firstLevelId =
+        response.game_content_ids?.[0] ?? nextCourseData.game_content_ids?.[0];
+
+      if (typeof firstLevelId === 'number' && firstLevelId > 0) {
+        hydratedFirstLevel = await ensureLevelLoadedAndPreloaded(
+          firstLevelId,
+          nextCourseData,
+          setCourseData
+        );
       }
 
       // Step 3: Mission ready!
@@ -298,24 +412,20 @@ export async function executeSessionPreparationLoading(
   });
 
   // Discard stale responses if a newer preparation session was initiated
-  if (preparingSessionIdRef.current !== sessionId || !response) return;
+  if (preparingSessionIdRef.current !== sessionId || !response || !nextCourseData) return;
 
-  const nextCourseData = CourseData.fromGameStartResponse(response);
-  setCourseData(nextCourseData);
-
-  const firstLevelId =
-    (response as GameStartResponse)?.game_content_ids?.[0] ??
-    nextCourseData.game_content_ids?.[0];
   const firstLevel =
-    (firstLevelId !== undefined ? nextCourseData.getLevelById(firstLevelId) : undefined) ??
-    nextCourseData.getCurrentLevel();
+    hydratedFirstLevel ?? (nextCourseData as CourseData).getCurrentLevel();
 
   if (firstLevel && firstLevel.id !== 0) {
     lastLoadedLevelIdRef.current = firstLevel.id;
     setAttemptsCount((firstLevel.tried_attempts ?? 0) > 0 ? firstLevel.tried_attempts : 0);
-    // From Preparing: Auto change to Hinting when session data is received
+    // From Preparing: Auto change to Hinting when level data & audio are ready
     onDataReceived();
     startHintSequence(firstLevel);
+
+    // Kick off non-blocking background lazy-load for the second level (game_content_ids[1])
+    lazyLoadNextLevelInBackground(nextCourseData, setCourseData);
   }
 }
 
@@ -324,8 +434,57 @@ export async function executeSessionPreparationLoading(
 /* ========================================================================= */
 
 /**
+ * Helper to load a target level during level transition (`Next Level` or `Skip Level`).
+ * If the level was already lazy-loaded in the background, resolves immediately;
+ * otherwise displays `UniversalLoadingPanel` until GET content + TTS generation + audio preload complete.
+ */
+async function loadTargetLevelForTransition(
+  targetLevelId: number,
+  courseData: CourseData,
+  setCourseData: (course: CourseData) => void
+): Promise<GameContent> {
+  if (fullyPreparedLevelIds.has(targetLevelId)) {
+    return ensureLevelLoadedAndPreloaded(targetLevelId, courseData, setCourseData);
+  }
+
+  let loadedLevel: GameContent = courseData.getCurrentLevel();
+
+  await runUniversalLoading({
+    title: 'Loading Next Level...',
+    subtitle: 'Preparing sound cards and speech audio...',
+    mascotIcon: '🐿️',
+    enableSound: false,
+    checkpoints: [
+      { label: 'Fetching level content...', percent: 40, icon: 'cloud_sync' },
+      { label: 'Generating & preloading speech audio...', percent: 85, icon: 'record_voice_over' },
+      { label: 'Level ready!', percent: 100, icon: 'check_circle' }
+    ],
+    task: async (progressNext) => {
+      let step2Triggered = false;
+      loadedLevel = await ensureLevelLoadedAndPreloaded(
+        targetLevelId,
+        courseData,
+        setCourseData,
+        (step) => {
+          if (step === 'content_fetched' && !step2Triggered) {
+            step2Triggered = true;
+            progressNext();
+          }
+        }
+      );
+      if (!step2Triggered) {
+        progressNext();
+      }
+      progressNext();
+    }
+  });
+
+  return loadedLevel;
+}
+
+/**
  * Handles progressing to the next level or course completion overlay with flying stars.
- * Transitions directly from `Evaluating` -> `Hinting` without re-entering `Preparing`.
+ * Transitions `Evaluating` -> `Preparing` -> `Hinting` and triggers background lazy-load for the following level.
  */
 export async function executeNextLevelHelper(params: NextLevelFlowParams): Promise<void> {
   const {
@@ -340,6 +499,7 @@ export async function executeNextLevelHelper(params: NextLevelFlowParams): Promi
     setCourseData,
     setAttemptsCount,
     triggerNextLevel,
+    onDataReceived,
     startHintSequence,
     onGameCompleted,
     earnedStars
@@ -371,10 +531,27 @@ export async function executeNextLevelHelper(params: NextLevelFlowParams): Promi
     }
     setOverlayState('flashcard_course_completion');
   } else {
-    // Advance to next level
+    // Advance to next level and transition state machine to Preparing
     courseData.advance();
-    const nextLevel = courseData.getCurrentLevel();
-    lastLoadedLevelIdRef.current = nextLevel.id;
+    const nextLevelStub = courseData.getCurrentLevel();
+    const isRetriedSkippedLevel = courseData.retriedLevelIds.has(nextLevelStub.id);
+
+    triggerNextLevel();
+
+    let hydratedNextLevel = nextLevelStub;
+    if (nextLevelStub.id > 0) {
+      try {
+        hydratedNextLevel = await loadTargetLevelForTransition(
+          nextLevelStub.id,
+          courseData,
+          setCourseData
+        );
+      } catch (err) {
+        console.error(`[CallbackHelper] Failed to load level id=${nextLevelStub.id}:`, err);
+      }
+    }
+
+    lastLoadedLevelIdRef.current = hydratedNextLevel.id;
     setCourseData(
       new CourseData(
         [...courseData.levels],
@@ -384,19 +561,30 @@ export async function executeNextLevelHelper(params: NextLevelFlowParams): Promi
         courseData.ref_game_id,
         courseData.ref_category_id,
         courseData.progress,
-        courseData.game_content_ids
+        courseData.game_content_ids,
+        courseData.retriedLevelIds
       )
     );
-    setAttemptsCount((nextLevel.tried_attempts ?? 0) > 0 ? nextLevel.tried_attempts : 0);
-    // From Evaluating: User Trigger "Next level" -> transitions directly to Hinting
-    triggerNextLevel();
-    startHintSequence(nextLevel);
+    setAttemptsCount(
+      isRetriedSkippedLevel
+        ? 0
+        : (hydratedNextLevel.tried_attempts ?? 0) > 0
+        ? hydratedNextLevel.tried_attempts
+        : 0
+    );
+
+    // Transition Preparing -> Hinting once level data & audio are ready
+    onDataReceived();
+    startHintSequence(hydratedNextLevel);
+
+    // Lazy-load the subsequent level (N + 1) in the background
+    lazyLoadNextLevelInBackground(courseData, setCourseData);
   }
 }
 
 /**
  * Handles skipping current level to the next level.
- * Transitions directly from `Idle` -> `Hinting` without re-entering `Preparing`.
+ * Transitions `Idle` / `Evaluating` -> `Preparing` -> `Hinting` and triggers background lazy-load for the following level.
  */
 export async function executeSkipLevelHelper(params: SkipLevelFlowParams): Promise<void> {
   const {
@@ -409,6 +597,7 @@ export async function executeSkipLevelHelper(params: SkipLevelFlowParams): Promi
     setCourseData,
     setAttemptsCount,
     triggerSkip,
+    onDataReceived,
     startHintSequence,
     onGameCompleted
   } = params;
@@ -424,12 +613,30 @@ export async function executeSkipLevelHelper(params: SkipLevelFlowParams): Promi
     setOverlayState('flashcard_course_completion');
     return;
   }
+
   stopMicrophone();
   clearHintTimer();
   setIsKaraokeHighlighted(false);
   courseData.advance();
-  const nextLevel = courseData.getCurrentLevel();
-  lastLoadedLevelIdRef.current = nextLevel.id;
+  const nextLevelStub = courseData.getCurrentLevel();
+  const isRetriedSkippedLevel = courseData.retriedLevelIds.has(nextLevelStub.id);
+
+  triggerSkip();
+
+  let hydratedNextLevel = nextLevelStub;
+  if (nextLevelStub.id > 0) {
+    try {
+      hydratedNextLevel = await loadTargetLevelForTransition(
+        nextLevelStub.id,
+        courseData,
+        setCourseData
+      );
+    } catch (err) {
+      console.error(`[CallbackHelper] Failed to load level id=${nextLevelStub.id} on skip:`, err);
+    }
+  }
+
+  lastLoadedLevelIdRef.current = hydratedNextLevel.id;
   setCourseData(
     new CourseData(
       [...courseData.levels],
@@ -439,13 +646,24 @@ export async function executeSkipLevelHelper(params: SkipLevelFlowParams): Promi
       courseData.ref_game_id,
       courseData.ref_category_id,
       courseData.progress,
-      courseData.game_content_ids
+      courseData.game_content_ids,
+      courseData.retriedLevelIds
     )
   );
-  setAttemptsCount((nextLevel.tried_attempts ?? 0) > 0 ? nextLevel.tried_attempts : 0);
-  // From Idle: User Trigger "Skip" -> transitions directly to Hinting
-  triggerSkip();
-  startHintSequence(nextLevel);
+  setAttemptsCount(
+    isRetriedSkippedLevel
+      ? 0
+      : (hydratedNextLevel.tried_attempts ?? 0) > 0
+      ? hydratedNextLevel.tried_attempts
+      : 0
+  );
+
+  // Transition Preparing -> Hinting once level data & audio are ready
+  onDataReceived();
+  startHintSequence(hydratedNextLevel);
+
+  // Lazy-load the subsequent level (N + 1) in the background
+  lazyLoadNextLevelInBackground(courseData, setCourseData);
 }
 
 /**

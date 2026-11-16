@@ -1,22 +1,39 @@
 import React, { useState } from 'react';
-import { playFlyingStarsAnimation } from './FlyingStarsAnimation';
-import { runUniversalLoading } from './UniversalLoadingPanel';
-import { type TTSConnectorType, ttsConnector } from '../../../utils/TtsConnector';
+// import { playFlyingStarsAnimation } from './FlyingStarsAnimation';
+// import { runUniversalLoading } from './UniversalLoadingPanel';
+import { type TTSConnectorType, /*ttsConnector*/ } from '../../../utils/TtsConnector';
 import {
   type VoiceRecognitionConnectorType,
-  voiceRecognitionConnector
+  // voiceRecognitionConnector
 } from '../../../utils/VoiceRecognitionConnector';
 import { VectorIcon } from '../../../data/game_mock/SampleIllustration';
 import type { GameState } from '../../../utils/GameStateMachine';
+import {
+  DEFAULT_SODA_MISTAKE_SELECTION,
+  PRESET_SODA_MOCK_ERRORS,
+  type SodaMistakeKey,
+  type SodaMistakeSelection
+} from '../../../types/GameModels';
 
-export type SpeechEvaluationOption = 'default' | 'always_right' | 'always_wrong';
-export type RecordingPeriodOption = 'default' | '1s' | '3s';
-export type BoardModeOption = 'auto' | 'syllables' | 'sentence';
-export type HintModeOption = 'default' | 'skip';
+import {
+  type SpeechEvaluationOption,
+  type RecordingPeriodOption,
+  type BoardModeOption,
+  type HintModeOption
+} from '../../../services/gameRulesConfig';
+
+export type {
+  SpeechEvaluationOption,
+  RecordingPeriodOption,
+  BoardModeOption,
+  HintModeOption
+};
 
 export interface DeveloperFeatureProps {
   speechEvaluation: SpeechEvaluationOption;
   onSpeechEvaluationChange: (option: SpeechEvaluationOption) => void;
+  sodaMistakes?: SodaMistakeSelection;
+  onSodaMistakesChange?: (selection: SodaMistakeSelection) => void;
   recordingPeriod: RecordingPeriodOption;
   onRecordingPeriodChange: (option: RecordingPeriodOption) => void;
   boardMode?: BoardModeOption;
@@ -34,6 +51,8 @@ export interface DeveloperFeatureProps {
 export const DeveloperFeature: React.FC<DeveloperFeatureProps> = ({
   speechEvaluation,
   onSpeechEvaluationChange,
+  sodaMistakes = DEFAULT_SODA_MISTAKE_SELECTION,
+  onSodaMistakesChange,
   recordingPeriod,
   onRecordingPeriodChange,
   boardMode = 'auto',
@@ -43,41 +62,41 @@ export const DeveloperFeature: React.FC<DeveloperFeatureProps> = ({
   onSkipCurrentHint,
   currentGameState,
   ttsConnectorType = 'localTTS',
-  onTtsConnectorChange,
+  // onTtsConnectorChange,
   voiceConnectorType = 'localVoiceProcessing',
-  onVoiceConnectorChange
+  // onVoiceConnectorChange
 }) => {
   const [isOpen, setIsOpen] = useState<boolean>(false);
 
-  const handleTestUniversalLoading = async () => {
-    await runUniversalLoading({
-      title: 'Speech Adventure Loading!',
-      subtitle: 'Gathering sound bubbles and magic stars...',
-      mascotIcon: '🐿️',
-      checkpoints: [
-        { label: 'Packing speech backpack...', percent: 25, icon: 'backpack' },
-        { label: 'Waking up cheerful squirrel...', percent: 55, icon: 'pets' },
-        { label: 'Polishing shiny stars...', percent: 85, icon: 'auto_awesome' },
-        { label: 'Ready to explore!', percent: 100, icon: 'rocket_launch' }
-      ],
-      task: async (progressNext) => {
-        // Step 1: Wait 900ms (smooth lerp creeps toward 25%)
-        await new Promise((r) => setTimeout(r, 900));
-        progressNext();
+  // const handleTestUniversalLoading = async () => {
+  //   await runUniversalLoading({
+  //     title: 'Speech Adventure Loading!',
+  //     subtitle: 'Gathering sound bubbles and magic stars...',
+  //     mascotIcon: '🐿️',
+  //     checkpoints: [
+  //       { label: 'Packing speech backpack...', percent: 25, icon: 'backpack' },
+  //       { label: 'Waking up cheerful squirrel...', percent: 55, icon: 'pets' },
+  //       { label: 'Polishing shiny stars...', percent: 85, icon: 'auto_awesome' },
+  //       { label: 'Ready to explore!', percent: 100, icon: 'rocket_launch' }
+  //     ],
+  //     task: async (progressNext) => {
+  //       // Step 1: Wait 900ms (smooth lerp creeps toward 25%)
+  //       await new Promise((r) => setTimeout(r, 900));
+  //       progressNext();
 
-        // Step 2: Wait 1100ms (smooth lerp creeps toward 55%)
-        await new Promise((r) => setTimeout(r, 1100));
-        progressNext();
+  //       // Step 2: Wait 1100ms (smooth lerp creeps toward 55%)
+  //       await new Promise((r) => setTimeout(r, 1100));
+  //       progressNext();
 
-        // Step 3: Wait 1000ms (smooth lerp creeps toward 85%)
-        await new Promise((r) => setTimeout(r, 1000));
-        progressNext();
+  //       // Step 3: Wait 1000ms (smooth lerp creeps toward 85%)
+  //       await new Promise((r) => setTimeout(r, 1000));
+  //       progressNext();
 
-        // Step 4: Final wrap up to 100%
-        await new Promise((r) => setTimeout(r, 600));
-      }
-    });
-  };
+  //       // Step 4: Final wrap up to 100%
+  //       await new Promise((r) => setTimeout(r, 600));
+  //     }
+  //   });
+  // };
 
   const evalLabels: Record<SpeechEvaluationOption, string> = {
     default: 'Default',
@@ -102,28 +121,41 @@ export const DeveloperFeature: React.FC<DeveloperFeatureProps> = ({
     skip: 'Skip Hint'
   };
 
-  const ttsLabels: Record<TTSConnectorType, string> = {
-    localTTS: 'Local TTS',
-    serverTTS: 'Server TTS'
-  };
+  // const ttsLabels: Record<TTSConnectorType, string> = {
+  //   localTTS: 'Local TTS',
+  //   serverTTS: 'Server TTS'
+  // };
 
-  const voiceLabels: Record<VoiceRecognitionConnectorType, string> = {
-    localVoiceProcessing: 'Local Voice',
-    serverVoiceProcessing: 'Server Voice'
-  };
+  // const voiceLabels: Record<VoiceRecognitionConnectorType, string> = {
+  //   localVoiceProcessing: 'Local Voice',
+  //   serverVoiceProcessing: 'Server Voice'
+  // };
 
-  const handleSelectTtsConnector = (opt: TTSConnectorType) => {
-    ttsConnector.setConnector(opt);
-    onTtsConnectorChange?.(opt);
-  };
+  // const handleSelectTtsConnector = (opt: TTSConnectorType) => {
+  //   ttsConnector.setConnector(opt);
+  //   onTtsConnectorChange?.(opt);
+  // };
 
-  const handleSelectVoiceConnector = (opt: VoiceRecognitionConnectorType) => {
-    voiceRecognitionConnector.setConnector(opt);
-    onVoiceConnectorChange?.(opt);
+  // const handleSelectVoiceConnector = (opt: VoiceRecognitionConnectorType) => {
+  //   voiceRecognitionConnector.setConnector(opt);
+  //   onVoiceConnectorChange?.(opt);
+  // };
+
+  const sodaKeys: SodaMistakeKey[] = ['substitution', 'omission', 'distortion', 'addition'];
+  const activeSodaCodes = sodaKeys
+    .filter((key) => sodaMistakes[key])
+    .map((key) => PRESET_SODA_MOCK_ERRORS[key].code);
+
+  const handleToggleSodaMistake = (key: SodaMistakeKey) => {
+    onSodaMistakesChange?.({
+      ...sodaMistakes,
+      [key]: !sodaMistakes[key]
+    });
   };
 
   const isCustomized =
     speechEvaluation !== 'default' ||
+    activeSodaCodes.length > 0 ||
     recordingPeriod !== 'default' ||
     boardMode !== 'auto' ||
     hintMode !== 'default' ||
@@ -197,6 +229,60 @@ export const DeveloperFeature: React.FC<DeveloperFeatureProps> = ({
                   }
                 )}
               </div>
+
+              {/* SODA Mistake Picker (only when Always Wrong & Local Voice Connector) */}
+              {speechEvaluation === 'always_wrong' &&
+                voiceConnectorType === 'localVoiceProcessing' && (
+                  <div className="mt-2.5 p-2.5 rounded-xl bg-rose-950/35 border border-rose-500/30 space-y-2 animate-in fade-in duration-150">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[11px] font-bold text-rose-200 uppercase tracking-wider">
+                        Pick SODA Mistakes (Mock)
+                      </span>
+                      <span className="text-[10px] px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-200 font-mono font-bold">
+                        {activeSodaCodes.length > 0 ? activeSodaCodes.join(', ') : 'None'}
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-2 gap-1.5">
+                      {sodaKeys.map((key) => {
+                        const preset = PRESET_SODA_MOCK_ERRORS[key];
+                        const isChecked = Boolean(sodaMistakes[key]);
+                        return (
+                          <button
+                            key={key}
+                            type="button"
+                            onClick={() => handleToggleSodaMistake(key)}
+                            className={`flex flex-col items-start px-2.5 py-1.5 rounded-lg border text-left transition-all cursor-pointer ${
+                              isChecked
+                                ? 'bg-rose-600/80 border-rose-300 text-white shadow-sm'
+                                : 'bg-black/30 border-white/10 text-slate-300 hover:bg-white/10 hover:text-white'
+                            }`}
+                            title={`${preset.label}: target=${String(preset.detail.target)}, recorded=${String(preset.detail.recorded)}`}
+                          >
+                            <div className="flex items-center justify-between w-full">
+                              <span className="text-xs font-extrabold tracking-tight">
+                                [{preset.code}] {preset.label}
+                              </span>
+                              <span className="text-[10px] font-bold">
+                                {isChecked ? '✓' : '+'}
+                              </span>
+                            </div>
+                            <span
+                              className={`text-[10px] font-mono mt-0.5 ${
+                                isChecked ? 'text-rose-100' : 'text-slate-400'
+                              }`}
+                            >
+                              {preset.description}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                    <p className="text-[10px] text-slate-300/80 leading-tight">
+                      Selected SODA errors are recorded on failed attempts and packed into{' '}
+                      <code className="text-rose-200">GameContentPatchRequest</code> upon completion.
+                    </p>
+                  </div>
+                )}
             </div>
 
             {/* Option 2: Recording Period */}
@@ -324,7 +410,7 @@ export const DeveloperFeature: React.FC<DeveloperFeatureProps> = ({
             </div>
 
             {/* Option 5: TTS Connector Delegate (localTTS vs serverTTS) */}
-            <div>
+            {/* <div>
               <div className="flex items-center justify-between mb-1.5">
                 <label className="text-xs font-bold text-slate-300 uppercase tracking-wider flex items-center gap-1.5">
                   <VectorIcon name="volume_up" className="w-3.5 h-3.5 text-pink-400" />
@@ -355,10 +441,10 @@ export const DeveloperFeature: React.FC<DeveloperFeatureProps> = ({
                   );
                 })}
               </div>
-            </div>
+            </div> */}
 
             {/* Option 5: Voice Recognition Connector (localVoiceProcessing vs serverVoiceProcessing) */}
-            <div>
+            {/* <div>
               <div className="flex items-center justify-between mb-1.5">
                 <label className="text-xs font-bold text-slate-300 uppercase tracking-wider flex items-center gap-1.5">
                   <VectorIcon name="graphic_eq" className="w-3.5 h-3.5 text-purple-400" />
@@ -394,10 +480,10 @@ export const DeveloperFeature: React.FC<DeveloperFeatureProps> = ({
                   );
                 })}
               </div>
-            </div>
+            </div> */}
 
             {/* Test Flying Stars Animation */}
-            <div className="pt-1">
+            {/* <div className="pt-1">
               <label className="text-xs font-bold text-slate-300 uppercase tracking-wider flex items-center gap-1.5 mb-1.5">
                 <VectorIcon name="auto_awesome" className="w-3.5 h-3.5 text-amber-300" />
                 Test Star Rewards Animation
@@ -414,10 +500,10 @@ export const DeveloperFeature: React.FC<DeveloperFeatureProps> = ({
                   </button>
                 ))}
               </div>
-            </div>
+            </div> */}
 
             {/* Test Universal Loading Panel */}
-            <div className="pt-1">
+            {/* <div className="pt-1">
               <label className="text-xs font-bold text-slate-300 uppercase tracking-wider flex items-center gap-1.5 mb-1.5">
                 <VectorIcon name="hourglass_top" className="w-3.5 h-3.5 text-cyan-300" />
                 Universal Loading Panel
@@ -430,7 +516,7 @@ export const DeveloperFeature: React.FC<DeveloperFeatureProps> = ({
                 <VectorIcon name="play_circle" className="w-4 h-4" />
                 Test Async Checkpoints (4-Step)
               </button>
-            </div>
+            </div> */}
           </div>
 
           {/* Quick status summary footer */}
@@ -439,7 +525,7 @@ export const DeveloperFeature: React.FC<DeveloperFeatureProps> = ({
               {speechEvaluation === 'always_right'
                 ? '🟢 Force Pass'
                 : speechEvaluation === 'always_wrong'
-                ? '🔴 Force Retry'
+                ? `🔴 Force Retry${activeSodaCodes.length > 0 ? ` (${activeSodaCodes.join(',')})` : ''}`
                 : '⚪ Normal Eval'}
             </span>
             <span className="font-mono text-slate-300">

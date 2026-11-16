@@ -1,5 +1,5 @@
 import type React from 'react';
-import type { SpeechEvaluationOption } from '../components/ingame_components/sub_components/DeveloperFeature';
+import type { SpeechEvaluationOption } from '../services/gameRulesConfig';
 import { runUniversalLoading } from '../components/ingame_components/sub_components/UniversalLoadingPanel';
 import {
   evaluateGameContentSpeech,
@@ -20,6 +20,8 @@ export interface VoiceEvaluationParams {
   onRecordingFinished: () => void;
   setOverlayState: (state: OverlayState) => void;
   onLevelCompleted?: () => Promise<void>;
+  onAttemptFailed?: (attemptNumber: number) => Promise<void>;
+  onAutoSkipAtMaxAttempts?: (attemptNumber: number) => Promise<void>;
   onSubmissionFailed?: () => void;
   // Server Voice Recognition context & direct-mutation callbacks:
   levelData?: GameContentData;
@@ -53,7 +55,10 @@ export async function localVoiceProcessing(params: VoiceEvaluationParams): Promi
     onRecordingFinished,
     setOverlayState,
     onLevelCompleted,
-    onSubmissionFailed
+    onAttemptFailed,
+    onAutoSkipAtMaxAttempts,
+    onSubmissionFailed,
+    attemptsCount
   } = params;
 
   // Concurrency guard: avoid re-entry if already finishing
@@ -88,6 +93,7 @@ export async function localVoiceProcessing(params: VoiceEvaluationParams): Promi
   isFinishingRecordingRef.current = false;
 
   const isPass = evaluateSpeechScore(speechEvaluation);
+  const effectiveAttempt = Math.max(1, Math.min(5, Math.floor(attemptsCount ?? 1)));
 
   if (isPass) {
     // High Score (Pass / Excellence): await backend PATCH before showing result overlay
@@ -102,8 +108,24 @@ export async function localVoiceProcessing(params: VoiceEvaluationParams): Promi
     }
     playCelebrationFanfare();
     setOverlayState('flashcard_complete_menu');
+  } else if (effectiveAttempt >= 5 && onAutoSkipAtMaxAttempts) {
+    // Attempt 5 fail: Auto-skip triggers immediately (status = 'skipped') and advances to next level
+    playGentleRetrySound();
+    try {
+      await onAutoSkipAtMaxAttempts(effectiveAttempt);
+    } catch {
+      onSubmissionFailed?.();
+    }
   } else {
-    // Low Score (Try Again): do not PATCH since backend only accepts "completed" | "skipped"
+    // Attempts 1–4 fail: Persist incremental attempt (status = 'incomplete') and stay on level
+    if (onAttemptFailed) {
+      try {
+        await onAttemptFailed(effectiveAttempt);
+      } catch {
+        onSubmissionFailed?.();
+        return;
+      }
+    }
     playGentleRetrySound();
     setOverlayState('flashcard_retry');
   }
@@ -125,6 +147,7 @@ export async function serverVoiceProcessing(params: VoiceEvaluationParams): Prom
     recordedAudioBlobRef,
     onRecordingFinished,
     setOverlayState,
+    onAutoSkipAtMaxAttempts,
     onSubmissionFailed,
     levelData,
     attemptsCount,
@@ -174,13 +197,12 @@ export async function serverVoiceProcessing(params: VoiceEvaluationParams): Prom
         const wavBlob = await convertBlobToWav(recordedAudioBlobRef?.current ?? null);
         progressNext();
 
-        // 2. Upload WAV + tried_attempts + level metadata to POST /api/v1/games/content/{id}/evaluate
+        // 2. Upload WAV + tried_attempts to POST /api/v1/games/content/{game_content_id}/evaluate
         progressNext();
         evalResult = await evaluateGameContentSpeech(
           levelId,
           wavBlob,
-          effectiveAttempts,
-          levelData
+          effectiveAttempts
         );
         progressNext();
       }
@@ -205,12 +227,28 @@ export async function serverVoiceProcessing(params: VoiceEvaluationParams): Prom
   }
 
   const resolvedResult = evalResult as ServerVoiceEvaluationResponse;
-  const nestedStatus = resolvedResult.updated_content?.status ?? resolvedResult.status;
+
+  console.log('[VoiceRecognitionConnector] VTTResponse from server:', {
+    word_accuracy_score: resolvedResult.word_accuracy_score,
+    feedback: resolvedResult.feedback,
+    isPass: resolvedResult.isPass,
+    star_received: resolvedResult.star_received
+  });
+
+  const nestedStatus =
+    resolvedResult.modified_content?.status ??
+    resolvedResult.updated_content?.status ??
+    resolvedResult.status;
   const nestedScore =
-    resolvedResult.updated_content?.sentence_pcc_score ?? resolvedResult.sentence_pcc_score;
+    resolvedResult.word_accuracy_score ??
+    resolvedResult.modified_content?.sentence_pcc_score ??
+    resolvedResult.updated_content?.sentence_pcc_score ??
+    resolvedResult.sentence_pcc_score;
 
   let isPass: boolean;
-  if (typeof resolvedResult.is_pass === 'boolean') {
+  if (typeof resolvedResult.isPass === 'boolean') {
+    isPass = resolvedResult.isPass;
+  } else if (typeof resolvedResult.is_pass === 'boolean') {
     isPass = resolvedResult.is_pass;
   } else if (nestedStatus === 'completed') {
     isPass = true;
@@ -228,6 +266,14 @@ export async function serverVoiceProcessing(params: VoiceEvaluationParams): Prom
     }
     playCelebrationFanfare();
     setOverlayState('flashcard_complete_menu');
+  } else if (effectiveAttempts >= 5 && onAutoSkipAtMaxAttempts) {
+    onServerEvaluationRetry?.(resolvedResult);
+    playGentleRetrySound();
+    try {
+      await onAutoSkipAtMaxAttempts(effectiveAttempts);
+    } catch {
+      onSubmissionFailed?.();
+    }
   } else {
     onServerEvaluationRetry?.(resolvedResult);
     playGentleRetrySound();
@@ -242,7 +288,7 @@ export async function serverVoiceProcessing(params: VoiceEvaluationParams): Prom
 export class VoiceRecognitionConnector {
   private static instance: VoiceRecognitionConnector;
 
-  public delegate: VoiceProcessingDelegate = localVoiceProcessing;
+  public delegate: VoiceProcessingDelegate = serverVoiceProcessing;
   private connectorType: VoiceRecognitionConnectorType = 'localVoiceProcessing';
 
   private constructor() {}

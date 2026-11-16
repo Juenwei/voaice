@@ -6,8 +6,8 @@
 import React, { useState, useEffect } from 'react';
 import { useLocation, useNavigate, Link } from 'react-router-dom';
 import axios from 'axios';
-import { initialChildUser } from '../data/game_mock/MockData';
-import { apiClient, getRefGameById } from '../services/gameApi';
+import { useChild } from '../context/ChildContext';
+import { apiClient, getRefGameById, sanitizeGeneratedContent } from '../services/gameApi';
 import type { GameProgress, GameStartRequest, GameStartResponse } from '../types/GameModels';
 import type { GeneratedGameContent } from '../services/activityApi';
 
@@ -82,15 +82,62 @@ function isGameSessionCompleted(response: GameStartResponse): boolean {
 export default function TEMP_SelectGame() {
   const navigate = useNavigate();
   const location = useLocation();
+  const {
+    selectedChild,
+    children: childList,
+    setSelectedChild,
+    refreshChildren,
+    loading: childLoading,
+    error: childError
+  } = useChild();
+
   const navigationState = location.state as
     | {
         ref_category?: unknown;
         ref_game_id?: unknown;
         generatedContent?: GeneratedGameContent[];
+        childId?: unknown;
+        child_id?: unknown;
       }
     | null;
 
-  const childId = initialChildUser.id; // Mock data child_id (value: 1)
+  // Resolve active child from ChildContext, location state, localStorage, or first child in childList
+  const savedChildId = typeof window !== 'undefined' ? localStorage.getItem('voaice_active_child') : null;
+  const stateChildId = navigationState?.childId ?? navigationState?.child_id;
+
+  const activeChild =
+    selectedChild ??
+    (stateChildId != null && stateChildId !== ''
+      ? childList.find((c) => String(c.id) === String(stateChildId))
+      : undefined) ??
+    (savedChildId != null && savedChildId !== ''
+      ? childList.find((c) => String(c.id) === String(savedChildId))
+      : undefined) ??
+    childList[0] ??
+    null;
+
+  // Auto-sync in ChildContext if selectedChild wasn't set but an active child exists
+  useEffect(() => {
+    if (!selectedChild && activeChild) {
+      setSelectedChild(activeChild);
+    }
+  }, [selectedChild, activeChild, setSelectedChild]);
+
+  // Debug logging to diagnose exact ChildContext return values
+  useEffect(() => {
+    console.log('[TEMP_SelectGame] useChild returns:', {
+      selectedChild,
+      childList,
+      childLoading,
+      childError,
+      resolvedActiveChild: activeChild,
+      savedChildId,
+      stateChildId
+    });
+  }, [selectedChild, childList, childLoading, childError, activeChild, savedChildId, stateChildId]);
+
+  const childId = activeChild ? Number(activeChild.id) : null;
+  const childName = activeChild?.name ?? null;
   const [currentGeneratedContent, setCurrentGeneratedContent] = useState<GeneratedGameContent[] | null>(
     () => navigationState?.generatedContent ?? null
   );
@@ -106,13 +153,17 @@ export default function TEMP_SelectGame() {
   const hasGeneratedContent =
     Array.isArray(currentGeneratedContent) && currentGeneratedContent.length > 0;
 
-  // Sync state if navigationState changes
-  useEffect(() => {
-    if (navigationState?.generatedContent) {
-      setCurrentGeneratedContent(navigationState.generatedContent);
-      setJsonDraft(JSON.stringify(navigationState.generatedContent, null, 2));
-    }
-  }, [navigationState?.generatedContent]);
+  // Sync state if navigationState changes during navigation without cascading effect renders
+  const [prevNavigationContent, setPrevNavigationContent] = useState<GeneratedGameContent[] | undefined>(
+    navigationState?.generatedContent
+  );
+  if (navigationState?.generatedContent !== prevNavigationContent) {
+    setPrevNavigationContent(navigationState?.generatedContent);
+    setCurrentGeneratedContent(navigationState?.generatedContent ?? null);
+    setJsonDraft(
+      navigationState?.generatedContent ? JSON.stringify(navigationState.generatedContent, null, 2) : ''
+    );
+  }
 
   // JSON Preview / Editor Handlers
   const handleStartEditJson = () => {
@@ -257,11 +308,23 @@ export default function TEMP_SelectGame() {
     const parsedCategory = parseInt(prodRefCategory.trim(), 10);
     const parsedGameId = parseInt(prodRefGameId.trim(), 10);
 
+    if (!activeChild || childId === null || childId <= 0) {
+      setProdStartError(
+        childLoading
+          ? 'Child profiles are still loading. Please wait a moment.'
+          : childError
+          ? `Failed to load child profiles: ${childError}`
+          : 'No active child profile is available. Please select or add a child profile first.'
+      );
+      return;
+    }
+
+    const sanitizedContent = sanitizeGeneratedContent(contentToSubmit);
     const startRequestPayload: GameStartRequest = {
       ref_game_id: parsedGameId,
       child_id: childId,
       ref_category: parsedCategory,
-      generated_content: contentToSubmit
+      generated_content: sanitizedContent
     };
 
     setProdStartError(undefined);
@@ -349,6 +412,17 @@ export default function TEMP_SelectGame() {
     const parsedCategory = parseInt(mockRefCategoryInput.trim(), 10);
     const parsedGameId = parseInt(mockRefGameIdInput.trim(), 10);
 
+    if (!activeChild || childId === null || childId <= 0) {
+      setMockStartError(
+        childLoading
+          ? 'Child profiles are still loading. Please wait a moment.'
+          : childError
+          ? `Failed to load child profiles: ${childError}`
+          : 'No active child profile is available. Please select or add a child profile first.'
+      );
+      return;
+    }
+
     setMockStartError(undefined);
     setIsStartingMockGame(true);
 
@@ -360,6 +434,12 @@ export default function TEMP_SelectGame() {
         const refGameData = await getRefGameById(parsedGameId);
         if (Array.isArray(refGameData.questions)) {
           mockQuestions = refGameData.questions as GeneratedGameContent[];
+        } else if (
+          refGameData.questions &&
+          typeof refGameData.questions === 'object' &&
+          Array.isArray((refGameData.questions as { levels?: unknown }).levels)
+        ) {
+          mockQuestions = (refGameData.questions as { levels: GeneratedGameContent[] }).levels;
         }
         console.log(`[TEMP_SelectGame Mock] Loaded ${mockQuestions.length} questions from ref-game #${parsedGameId}.`);
       } catch (refErr: unknown) {
@@ -369,11 +449,12 @@ export default function TEMP_SelectGame() {
       }
 
       // 2. Construct GameStartRequest with questions from refGame
+      const sanitizedMock = sanitizeGeneratedContent(mockQuestions);
       const startRequestPayload: GameStartRequest = {
         ref_game_id: parsedGameId,
         child_id: childId,
         ref_category: parsedCategory,
-        generated_content: mockQuestions
+        generated_content: sanitizedMock
       };
 
       const endpoint = '/games/start';
@@ -528,12 +609,61 @@ export default function TEMP_SelectGame() {
           <h1 className="text-3xl sm:text-4xl font-extrabold text-[#091e26] tracking-tight">
             Select or Resume Game Session
           </h1>
-          <p className="text-sm sm:text-base text-[#3c494b] font-medium">
-            Active Child Profile:{' '}
-            <span className="font-bold text-[#006875]">
-              {initialChildUser.name} (child_id: {childId})
-            </span>
-          </p>
+          <div className="text-sm sm:text-base text-[#3c494b] font-medium flex flex-wrap items-center justify-center gap-2 pt-1">
+            <span>Active Child Profile:</span>
+            {childLoading ? (
+              <span className="inline-flex items-center gap-1.5 text-slate-500 font-semibold">
+                <svg className="animate-spin h-4 w-4 text-[#006875]" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
+                </svg>
+                Loading child profile...
+              </span>
+            ) : childError ? (
+              <span className="inline-flex items-center gap-2 text-rose-600 font-semibold bg-rose-50 px-2.5 py-0.5 rounded-full border border-rose-200 text-xs sm:text-sm">
+                <span>Failed to load: {childError}</span>
+                <button
+                  type="button"
+                  onClick={() => refreshChildren()}
+                  className="underline hover:text-rose-800 cursor-pointer font-bold ml-1"
+                >
+                  Retry
+                </button>
+              </span>
+            ) : activeChild ? (
+              <div className="inline-flex items-center gap-2">
+                <span className="font-bold text-[#006875]">
+                  {childName} (child_id: {childId})
+                </span>
+                {childList.length > 1 && (
+                  <select
+                    value={String(activeChild.id)}
+                    onChange={(e) => {
+                      const selected = childList.find((c) => String(c.id) === e.target.value);
+                      if (selected) {
+                        setSelectedChild(selected);
+                      }
+                    }}
+                    className="ml-2 text-xs font-semibold bg-white border border-[#80d5e2] text-[#006875] rounded-lg px-2 py-1 shadow-xs hover:border-[#006875] focus:outline-none focus:ring-1 focus:ring-[#006875]"
+                    aria-label="Switch active child"
+                  >
+                    {childList.map((c) => (
+                      <option key={c.id} value={String(c.id)}>
+                        {c.name} (ID: {c.id})
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </div>
+            ) : (
+              <span className="text-amber-700 bg-amber-50 px-3 py-1 rounded-full border border-amber-200 text-xs sm:text-sm font-semibold">
+                No child profile found.{' '}
+                <Link to="/dashboard" className="underline font-bold hover:text-amber-900 ml-1">
+                  Go to Dashboard
+                </Link>
+              </span>
+            )}
+          </div>
         </header>
 
         {/* =============================================================== */}

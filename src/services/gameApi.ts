@@ -4,15 +4,19 @@
  */
 
 import axios from 'axios';
+import type { GeneratedGameContent, GeneratedGameWord } from './activityApi';
 import {
   buildWordEvaluationInputsFromLevel,
   createEmptySodaErrorDetail,
+  doesLevelNeedAudioGeneration,
   parseWordSyllabus,
+  selectHighestImpactSodaError,
   type ContentsWord,
   type ContentsWordPhoneme,
   type ContentsWordResponse,
   type ContentsWordPhonemeResponse,
   type GameContentData,
+  type GameContentPatchItem,
   type GameContentPatchRequest,
   type GameContentResponse,
   type GameContentStatus,
@@ -24,10 +28,13 @@ import {
   type RefGameResponse,
   type PatchableGameContentStatus,
   type SodaErrorDetail,
+  type SodaErrorEntry,
+  type SodaErrorType,
   type WordEvaluationInput,
   type TTSMode,
   type TTSSpeed,
   type TTSRequest,
+  type VTTResponse,
   type ServerVoiceEvaluationResponse
 } from '../types/GameModels';
 
@@ -42,6 +49,7 @@ export type {
   GameContentResponse,
   GameContentStatus,
   PatchableGameContentStatus,
+  GameContentPatchItem,
   GameContentPatchRequest,
   WordEvaluationInput,
   ContentsWord,
@@ -49,14 +57,19 @@ export type {
   ContentsWordPhoneme,
   ContentsWordPhonemeResponse,
   SodaErrorDetail,
+  SodaErrorEntry,
+  SodaErrorType,
   TTSMode,
   TTSSpeed,
   TTSRequest,
+  VTTResponse,
   ServerVoiceEvaluationResponse
 };
 export {
   parseWordSyllabus,
+  doesLevelNeedAudioGeneration,
   createEmptySodaErrorDetail,
+  selectHighestImpactSodaError,
   buildWordEvaluationInputsFromLevel
 };
 
@@ -154,6 +167,86 @@ export function extractFastApiErrorMessage(error: unknown): string {
 }
 
 /**
+ * Sanitizes level items in generated_content to ensure words array does not contain
+ * duplicate GeneratedGameWord entries beyond what the sentence specifies.
+ * - Single-word questions (e.g. "Apple"): guarantees words contains at most 1 item.
+ * - Multi-word sentences (e.g. "Eat red apple"): limits duplicates to actual word occurrences in sentence.
+ */
+export function sanitizeGeneratedContent<T = GeneratedGameContent>(
+  generatedContent: T[] | unknown[]
+): T[] {
+  if (!Array.isArray(generatedContent)) {
+    return [];
+  }
+
+  return generatedContent.map((rawLevel) => {
+    if (!rawLevel || typeof rawLevel !== 'object') {
+      return rawLevel as T;
+    }
+
+    const level = rawLevel as Partial<GeneratedGameContent>;
+    const sentence = typeof level.sentence === 'string' ? level.sentence.trim() : '';
+    const rawWords = Array.isArray(level.words) ? (level.words as GeneratedGameWord[]) : [];
+
+    if (rawWords.length <= 1) {
+      return {
+        ...level,
+        sentence,
+        words: rawWords
+      } as unknown as T;
+    }
+
+    // Split sentence into word tokens (removing punctuation)
+    const sentenceTokens = sentence
+      .split(/\s+/)
+      .map((token: string) => token.replace(/^[^\w]+|[^\w]+$/g, '').toLowerCase())
+      .filter(Boolean);
+
+    // If the sentence is a single word, words must have at most 1 item
+    if (sentenceTokens.length <= 1) {
+      const targetToken = sentenceTokens[0] ?? '';
+      const matchedWord =
+        rawWords.find((w) => {
+          const wStr = typeof w?.word === 'string' ? w.word.trim().toLowerCase() : '';
+          return wStr === targetToken;
+        }) ?? rawWords[0];
+
+      return {
+        ...level,
+        sentence,
+        words: matchedWord ? [matchedWord] : []
+      } as unknown as T;
+    }
+
+    // Multi-word sentence: allow at most the count of times each word appears in the sentence
+    const tokenCounts = new Map<string, number>();
+    sentenceTokens.forEach((tok: string) => {
+      tokenCounts.set(tok, (tokenCounts.get(tok) || 0) + 1);
+    });
+
+    const seenCounts = new Map<string, number>();
+    const deduplicatedWords: GeneratedGameWord[] = [];
+
+    for (const w of rawWords) {
+      const cleanWord = typeof w?.word === 'string' ? w.word.trim().toLowerCase() : '';
+      const maxAllowed = tokenCounts.get(cleanWord) ?? 1;
+      const currentSeen = seenCounts.get(cleanWord) || 0;
+
+      if (currentSeen < maxAllowed) {
+        seenCounts.set(cleanWord, currentSeen + 1);
+        deduplicatedWords.push(w);
+      }
+    }
+
+    return {
+      ...level,
+      sentence,
+      words: deduplicatedWords.length > 0 ? deduplicatedWords : rawWords.slice(0, sentenceTokens.length)
+    } as unknown as T;
+  });
+}
+
+/**
  * 1. Start a new game and retrieve initial contents with audio URLs.
  */
 export const startNewGame = async (payload: {
@@ -165,9 +258,15 @@ export const startNewGame = async (payload: {
 } | GameStartRequest): Promise<GameStartResponse> => {
   const endpoint = '/api/v1/games/start';
   try {
-    console.log(`Sending New game Request (payload:`, payload, `)`);
+    const sanitizedContent = sanitizeGeneratedContent(payload.generated_content ?? []);
+    const sanitizedPayload = {
+      ...payload,
+      generated_content: sanitizedContent
+    };
 
-    const response = await axiosInstance.post<GameStartResponse>(endpoint, payload, {
+    console.log(`Sending New game Request (payload:`, sanitizedPayload, `)`);
+
+    const response = await axiosInstance.post<GameStartResponse>(endpoint, sanitizedPayload, {
       headers: {
         'Content-Type': 'application/json'
       },
@@ -211,33 +310,106 @@ export const getResumeGameSession = async (gameId: number): Promise<GameStartRes
  */
 export const resumeGame = getResumeGameSession;
 
+/**
+ * 3. Fetch a single game content level by game_content_id (`GET /api/v1/games/content/{game_content_id}`).
+ */
+export async function getGameContentById(gameContentId: number): Promise<GameContentResponse> {
+  const endpoint = `/api/v1/games/content/${encodeURIComponent(gameContentId)}`;
+  console.log(`Sending Get Game Content Request (id: ${gameContentId})`);
+  try {
+    const response = await apiClient.get<GameContentResponse>(endpoint, {
+      validateStatus: (status) => status >= 200 && status < 300
+    });
+    return response.data;
+  } catch (error: unknown) {
+    logServerException(`GET ${endpoint}`, error);
+    const message = extractFastApiErrorMessage(error);
+    throw new Error(message, { cause: error });
+  }
+}
+
+/**
+ * 4. Generate and upload missing 3-tier Gemini LLM TTS audio to Cloud Storage for a single game_content_id
+ * (`POST /api/v1/tts/content/{game_content_id}`).
+ */
+export async function generateGameContentAudio(
+  gameContentId: number,
+  speed: 'slow' | 'normal' = 'normal'
+): Promise<GameContentResponse> {
+  const endpoint = `/api/v1/tts/content/${encodeURIComponent(gameContentId)}?speed=${encodeURIComponent(speed)}`;
+  console.log(`Sending Generate Game Content Audio Request (id: ${gameContentId}, speed: ${speed})`);
+  try {
+    const response = await apiClient.post<GameContentResponse>(endpoint, undefined, {
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      validateStatus: (status) => status >= 200 && status < 300
+    });
+    return response.data;
+  } catch (error: unknown) {
+    logServerException(`POST ${endpoint}`, error);
+    const message = extractFastApiErrorMessage(error);
+    throw new Error(message, { cause: error });
+  }
+}
+
 
 
 /**
- * Calls `PATCH /api/games/content` on the FastAPI backend to update a single level's
+ * Calls `PATCH /api/v1/games/content/{game_content_id}` on the FastAPI backend to update a single level's
  * (`game_contents`) status, tried_attempts, and word-level SODA evaluation results.
  * Expects `200 OK` (or 2xx) and returns `GameContentResponse`.
  */
 export async function patchGameContent(
   payload: GameContentPatchRequest
 ): Promise<GameContentResponse> {
-  const endpoint = '/games/content';
-  console.log(`Sending Game Content Patching , (id: ${payload.game_content_id}), to Status : ${payload.status}`)
+  const endpoint = `/api/v1/games/content/${encodeURIComponent(payload.game_content_id)}`;
+  const body: GameContentPatchItem = {
+    status: payload.status,
+    tried_attempts: Math.max(1, Math.min(5, Math.floor(payload.tried_attempts || 1))),
+    words: payload.words ?? []
+  };
+  console.log(
+    `Sending Game Content Patching (id: ${payload.game_content_id}), Status: ${body.status}, Attempt: ${body.tried_attempts}`
+  );
   try {
-    const response = await apiClient.patch<GameContentResponse>(endpoint, payload, {
+    const response = await apiClient.patch<GameContentResponse>(endpoint, body, {
       headers: {
         'Content-Type': 'application/json'
       },
       validateStatus: (status) => status === 200 || (status >= 200 && status < 300)
     });
 
-    console.log(`Modified Content , (id: ${response.data.id}), New Status : ${response.data.status}`)
+    console.log(
+      `Modified Content (id: ${response.data.id}), New Status: ${response.data.status}, Tried Attempts: ${response.data.tried_attempts}`
+    );
     return response.data;
   } catch (error: unknown) {
     logServerException(`PATCH ${endpoint}`, error);
     const message = extractFastApiErrorMessage(error);
     throw new Error(message, { cause: error });
   }
+}
+
+/**
+ * Alias for `patchGameContent`.
+ */
+export const patchLevelResult = patchGameContent;
+
+/**
+ * Convenience wrapper for persisting a failed attempt (`status: "incomplete"`) with the attempt's SODA error.
+ */
+export async function incompleteGameContentAttempt(
+  gameContentId: number,
+  triedAttempts: number,
+  words: WordEvaluationInput[] = []
+): Promise<GameContentResponse> {
+  return patchGameContent({
+    game_content_id: gameContentId,
+    status: 'incomplete',
+    tried_attempts: Math.max(1, Math.min(5, Math.floor(triedAttempts))),
+    words
+  });
 }
 
 /**
@@ -248,11 +420,11 @@ export async function completeGameContentLevel(
   triedAttempts: number,
   words: WordEvaluationInput[]
 ): Promise<GameContentResponse> {
-  console.log(`Create Game Completion, (id: ${gameContentId})`)
+  console.log(`Complete Game Content Level (id: ${gameContentId})`);
   return patchGameContent({
     game_content_id: gameContentId,
     status: 'completed',
-    tried_attempts: Math.max(0, Math.floor(triedAttempts)),
+    tried_attempts: Math.max(1, Math.min(5, Math.floor(triedAttempts))),
     words
   });
 }
@@ -262,13 +434,14 @@ export async function completeGameContentLevel(
  */
 export async function skipGameContentLevel(
   gameContentId: number,
-  triedAttempts: number
+  triedAttempts: number,
+  words: WordEvaluationInput[] = []
 ): Promise<GameContentResponse> {
   return patchGameContent({
     game_content_id: gameContentId,
     status: 'skipped',
-    tried_attempts: Math.max(0, Math.floor(triedAttempts)),
-    words: []
+    tried_attempts: Math.max(3, Math.min(5, Math.floor(triedAttempts))),
+    words
   });
 }
 
@@ -305,7 +478,7 @@ export class GameCompletionError extends Error {
 }
 
 /**
- * Calls `POST /api/games/{game_id}/completions` on the FastAPI backend to calculate
+ * Calls `POST /api/v1/games/{game_id}/completions` on the FastAPI backend to calculate
  * and record final completion metrics (SODA averages & overall score).
  *
  * @param gameId Primary key ID of the row in the `game` table (> 0).
@@ -320,7 +493,7 @@ export async function createGameCompletion(gameId: number): Promise<GameCompleti
     });
   }
 
-  const endpoint = `/games/${encodeURIComponent(gameId)}/completions`;
+  const endpoint = `/api/v1/games/${encodeURIComponent(gameId)}/completions`;
   console.log(`[GameAPI] Sending Game Completion Request (POST ${endpoint})`);
 
   try {
@@ -424,40 +597,38 @@ export async function getRefGameById(gameId: number): Promise<RefGameResponse> {
   } catch (error: unknown) {
     if (axios.isAxiosError(error) && error.response?.status === 404) {
       logServerException(`GET ${endpoint}`, error);
-      throw new Error(`RefGame with id=${gameId} not found.`);
+      throw new Error(`RefGame with id=${gameId} not found.`, { cause: error });
     }
 
     logServerException(`GET ${endpoint}`, error);
     const message = extractFastApiErrorMessage(error);
-    throw new Error(message);
+    throw new Error(message, { cause: error });
   }
 }
 
 /**
- * Calls `POST /api/v1/games/content/{id}/evaluate` on the FastAPI backend to evaluate
- * recorded child speech (`audio/wav`) and directly mutate `game_contents` & `contents_word`.
+ * Calls `POST /api/v1/games/content/{game_content_id}/evaluate` (`evaluate_game_content_speech` in `speechController.py`)
+ * to evaluate recorded child speech (`audio/wav`) and return `VTTResponse`.
+ * - When `isPass` is `true`, the backend persists `status='completed'` and returns `modified_content` & `star_received`.
+ * - When `isPass` is `false` (or HTTP 422 when no phonemes / hesitation sound is detected), returns `isPass: false`.
  *
- * @param gameContentId Primary key ID of the `game_contents` row (`{id}`).
+ * @param gameContentId Primary key ID of the `game_contents` row (`{game_content_id}`).
  * @param wavAudioBlob 16-bit PCM `audio/wav` recording Blob.
- * @param triedAttempts Current attempt count for this level (>= 1).
- * @param levelData Optional full `GameContentData` metadata for the level.
+ * @param triedAttempts Current attempt count for this level (1 to 5).
  */
 export async function evaluateGameContentSpeech(
   gameContentId: number,
   wavAudioBlob: Blob,
-  triedAttempts: number,
-  levelData?: GameContentData
+  triedAttempts: number
 ): Promise<ServerVoiceEvaluationResponse> {
-  const endpoint = `/games/content/${encodeURIComponent(gameContentId)}/evaluate`;
+  const endpoint = `/api/v1/games/content/${encodeURIComponent(gameContentId)}/evaluate`;
+  const clampedAttempts = Math.max(1, Math.min(5, Math.floor(triedAttempts || 1)));
   const formData = new FormData();
   formData.append('file', wavAudioBlob, `recording_${gameContentId}.wav`);
-  formData.append('tried_attempts', String(Math.max(1, Math.floor(triedAttempts))));
-  if (levelData) {
-    formData.append('game_content', JSON.stringify(levelData));
-  }
+  formData.append('tried_attempts', String(clampedAttempts));
 
   console.log(
-    `[GameAPI] Sending Voice Evaluation Request (POST ${endpoint}, attempts: ${triedAttempts}, size: ${wavAudioBlob.size} bytes)`
+    `[GameAPI] Sending Voice Evaluation Request (POST ${endpoint}, attempts: ${clampedAttempts}, size: ${wavAudioBlob.size} bytes)`
   );
 
   try {
@@ -468,12 +639,39 @@ export async function evaluateGameContentSpeech(
       validateStatus: (status) => status >= 200 && status < 300
     });
 
-    console.log(`[GameAPI] Voice Evaluation Response (id: ${gameContentId}):`, response.data);
+    console.log(`[GameAPI] Voice Evaluation Response (id: ${gameContentId}):`, {
+      word_accuracy_score: response.data.word_accuracy_score,
+      feedback: response.data.feedback,
+      isPass: response.data.isPass,
+      star_received: response.data.star_received,
+      raw: response.data
+    });
     return response.data;
   } catch (error: unknown) {
+    // Treat HTTP 422 speech detection rejections (e.g. "No phonemes could be detected" or hesitation sound)
+    // as a failed attempt (`isPass: false`) so the UI displays the Try Again overlay instead of an error banner
+    if (axios.isAxiosError<FastApiErrorResponse>(error) && error.response?.status === 422) {
+      const detail = error.response.data?.detail;
+      const feedbackMsg =
+        typeof detail === 'string' && detail.trim()
+          ? detail.trim()
+          : 'Could not detect clear speech. Please try recording again.';
+      console.warn(
+        `[GameAPI] Voice Evaluation returned 422 for game_content_id=${gameContentId} (treating as failed attempt):`,
+        feedbackMsg
+      );
+      return {
+        word_accuracy_score: 0,
+        star_received: 0,
+        feedback: feedbackMsg,
+        isPass: false,
+        modified_content: null
+      };
+    }
+
     logServerException(`POST ${endpoint}`, error);
     const message = extractFastApiErrorMessage(error);
-    throw new Error(message);
+    throw new Error(message, { cause: error });
   }
 }
 
@@ -503,6 +701,6 @@ export async function synthesizeServerSpeech(payload: TTSRequest): Promise<Blob>
   } catch (error: unknown) {
     logServerException(`POST ${endpoint}`, error);
     const message = extractFastApiErrorMessage(error);
-    throw new Error(message);
+    throw new Error(message, { cause: error });
   }
 }
