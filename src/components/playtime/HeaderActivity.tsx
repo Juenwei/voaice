@@ -1,5 +1,9 @@
 import type { Child } from "../../data/mock-data";
 import childProfileBg from "../../assets/dashboard/child-profile.png";
+import {
+  Star,
+} from "lucide-react";
+
 
 interface HeaderActivityProps {
     selectedChild: Child | null;
@@ -118,6 +122,12 @@ const HeaderActivity = ({
 
                     {/* Child Information */}
                     <div className="">
+
+                        {/* Accumulated Stars */}
+                        <span className="inline-flex items-center gap-2 rounded-full bg-amber-100 px-4 py-1 text-sm font-bold text-amber-800">
+                            <Star className="h-5 w-5 fill-amber-400 text-amber-500" />
+                            {selectedChild.starsEarned} Stars
+                        </span>
                         
                         {/* Name */}
                         <h2 className="text-blue-800 break-words text-2xl font-extrabold leading-tight tracking-tight sm:text-3xl">

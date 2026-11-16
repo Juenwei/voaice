@@ -176,7 +176,8 @@ const ChildProfileSection = ({
           {/* Accumulated Stars */}
           <span className="inline-flex items-center gap-2 rounded-full bg-amber-100 px-4 py-1.5 text-sm font-bold text-amber-800">
             <Star className="h-5 w-5 fill-amber-400 text-amber-500" />
-            {accumulatedStars.toLocaleString()} Stars
+            {/* {accumulatedStars.toLocaleString()} Stars */}
+            {child.starsEarned} Stars
           </span>
         </div>
 

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ArrowRight, Star } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -116,10 +116,10 @@ const Category = ({ onSelectCategory }: CategoryProps) => {
                             <div className="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-950/10 to-transparent" />
                             <div className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-slate-950/80 to-transparent opacity-60" />
 
-                            <div className="absolute top-4 right-4 flex items-center gap-1.5 rounded-full border border-white/30 bg-white/90 px-3 py-1.5 text-xs font-black text-[#a96200] shadow-sm backdrop-blur">
+                            {/* <div className="absolute top-4 right-4 flex items-center gap-1.5 rounded-full border border-white/30 bg-white/90 px-3 py-1.5 text-xs font-black text-[#a96200] shadow-sm backdrop-blur">
                                 <Star className="size-3.5 fill-[#F59E0B] text-[#F59E0B]" />
                                 {category.stars}/{category.totalStars}
-                            </div>
+                            </div> */}
 
                             <div className="absolute inset-x-5 bottom-5 text-white sm:inset-x-6 sm:bottom-6">
                                 <div className="mb-3 h-1.5 max-w-32 overflow-hidden rounded-full bg-white/30">

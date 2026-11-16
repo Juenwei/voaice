@@ -73,10 +73,15 @@ const AnalysisBanner = ({
             >
               {user.name}
             </h1>
-            <Badge variant="streak" className="gap-1">
+            {/* <Badge variant="streak" className="gap-1">
               <Star className="size-3.5 fill-current" />
               {user.acumulatedStars} Stars
-            </Badge>
+            </Badge> */}
+            {/* Accumulated Stars */}
+            <span className="inline-flex items-center gap-2 rounded-full bg-amber-100 px-4 py-1 text-sm font-bold text-amber-800">
+                <Star className="h-5 w-5 fill-amber-400 text-amber-500" />
+                {user.acumulatedStars} Stars
+            </span>
           </div>
           <h2 className="mt-1 break-words text-xl font-extrabold leading-tight tracking-tight text-slate-950 sm:text-3xl">
             Analysis
