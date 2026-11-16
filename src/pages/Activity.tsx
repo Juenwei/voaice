@@ -8,13 +8,6 @@ import CategoryHeader from "../components/playtime/CategoryHeader";
 import HeaderActivity from "../components/playtime/HeaderActivity";
 import type { GeneratedGameContent } from "../services/activityApi";
 
-// Avatar used when the selected child's profile image is unavailable.
-const getDefaultAvatar = (gender: string | null | undefined) => {
-    if (gender?.toLowerCase() === "male") return "👦";
-    if (gender?.toLowerCase() === "female") return "👧";
-    return "🧒";
-};
-
 // Read a valid category ID from the URL query string.
 const parseIdParam = (value: string | null): number | null => {
     if (value === null || !/^[1-9]\d*$/.test(value)) {
@@ -36,17 +29,6 @@ export default function Activity() {
 
     // Prepare selected-child and avatar data shared by both activity headers.
     const { selectedChild, loading, error } = useChild();
-    const avatarSource = selectedChild?.avatarUrl || selectedChild?.img || "";
-    const avatarKey = `${selectedChild?.id ?? ""}-${avatarSource}`;
-    const [imageErrorKey, setImageErrorKey] = useState<string | null>(null);
-    const imageError = imageErrorKey === avatarKey;
-    const isValidImage =
-        Boolean(avatarSource) &&
-        (avatarSource.startsWith("http://") ||
-            avatarSource.startsWith("https://") ||
-            avatarSource.startsWith("/") ||
-            avatarSource.startsWith("data:image/"));
-    const defaultAvatar = getDefaultAvatar(selectedChild?.gender);
 
     // Navigate to the selected game with its category and generated content.
     const handleSelectGame = (
