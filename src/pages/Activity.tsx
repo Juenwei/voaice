@@ -76,12 +76,6 @@ export default function Activity() {
                         selectedChild={selectedChild}
                         loading={loading}
                         error={error}
-                        avatarSource={avatarSource}
-                        avatarKey={avatarKey}
-                        imageError={imageError}
-                        isValidImage={isValidImage}
-                        defaultAvatar={defaultAvatar}
-                        onImageError={() => setImageErrorKey(avatarKey)}
                     />
                     <section
                         className="mt-8 sm:mt-8"
@@ -97,12 +91,12 @@ export default function Activity() {
                         categoryId={selectedCategoryId}
                         onChangeCategory={() => setSelectedCategoryId(null)}
                         selectedChild={selectedChild}
-                        avatarSource={avatarSource}
-                        avatarKey={avatarKey}
-                        imageError={imageError}
-                        isValidImage={isValidImage}
-                        defaultAvatar={defaultAvatar}
-                        onImageError={() => setImageErrorKey(avatarKey)}
+                        // avatarSource={avatarSource}
+                        // avatarKey={avatarKey}
+                        // imageError={imageError}
+                        // isValidImage={isValidImage}
+                        // defaultAvatar={defaultAvatar}
+                        // onImageError={() => setImageErrorKey(avatarKey)}
                     />
                     <section
                         className="mt-8 sm:mt-8"
