@@ -11134,3 +11134,82 @@ navigation and buttons use the same rounded heading font */
     padding-right: 14px !important;
   }
 }
+
+
+
+/* =========================================================
+   FEATURES + SODA + CTA — MATCH HORIZONTAL SECTION GUTTERS
+   All three sections use the same left/right page padding.
+   Existing top/bottom spacing and inner CTA card padding
+   remain unchanged. Hero section is not affected.
+   ========================================================= */
+
+/* Desktop */
+.landing-page .features-section,
+.landing-page .soda-section,
+.landing-page .landing-cta {
+  padding-left: var(--page-gutter) !important;
+  padding-right: var(--page-gutter) !important;
+}
+
+/* Tablet */
+@media (min-width: 601px) and (max-width: 900px) {
+  .landing-page .features-section,
+  .landing-page .soda-section,
+  .landing-page .landing-cta {
+    padding-left: 22px !important;
+    padding-right: 22px !important;
+  }
+}
+
+/* Mobile */
+@media (max-width: 600px) {
+  .landing-page .features-section,
+  .landing-page .soda-section,
+  .landing-page .landing-cta {
+    padding-left: 16px !important;
+    padding-right: 16px !important;
+  }
+}
+
+/* Very narrow phones */
+@media (max-width: 390px) {
+  .landing-page .features-section,
+  .landing-page .soda-section,
+  .landing-page .landing-cta {
+    padding-left: 14px !important;
+    padding-right: 14px !important;
+  }
+}
+
+
+
+/* =========================================================
+   CTA CONTAINER — MATCH HOW IT WORKS FRAME WIDTH
+   Uses the same centered content-width rule as the
+   SODA / How It Works section-container.
+   Keeps CTA inner padding, height, colours and content layout.
+   Hero section is not affected.
+   ========================================================= */
+
+/* Desktop: match the How It Works outer frame width exactly. */
+@media (min-width: 901px) {
+  .landing-page .landing-cta-container {
+    width: min(var(--ui-content-width), calc(100vw - 2 * var(--page-gutter))) !important;
+    max-width: var(--ui-content-width) !important;
+    margin-left: auto !important;
+    margin-right: auto !important;
+    box-sizing: border-box !important;
+  }
+}
+
+/* Tablet and mobile: fill the available section content width. */
+@media (max-width: 900px) {
+  .landing-page .landing-cta-container {
+    width: 100% !important;
+    max-width: 100% !important;
+    margin-left: auto !important;
+    margin-right: auto !important;
+    box-sizing: border-box !important;
+  }
+}
