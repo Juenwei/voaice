@@ -919,8 +919,8 @@ const Profile = () => {
   const showDashedAddCard = !showHeaderAddButton;
 
   return (
-    <main className="min-h-[calc(100svh-65px)] w-full bg-gradient-to-b from-[#E5F7FC] via-[#EEF9FC] to-[#F6FCFE]">
-      <div className="mx-auto flex w-full max-w-[1160px] flex-col gap-5 px-4 py-6 sm:px-6 lg:px-8">
+    <main className="min-h-[calc(100svh-65px)] w-full bg-gradient-to-b from-[#E5F7FC] via-[#EEF9FC] to-[#F6FCFE] px-4 pb-6 pt-3 sm:px-6 lg:px-8 lg:pb-8 lg:pt-4 2xl:px-10">
+      <div className="flex w-full min-w-0 flex-col gap-5">
         {/* Top Illustrated Banner */}
         <section
           aria-label="Manage Your Child's Profiles"
