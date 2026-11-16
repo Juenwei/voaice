@@ -142,6 +142,7 @@ const DashboardRoute = () => {
           throw new Error("Invalid child ID.");
         }
 
+        // Fetch incomplete game progress
         const data = await getContinuePractice(childId);
 
         if (isMounted) {
@@ -198,22 +199,34 @@ const DashboardRoute = () => {
     const childId = Number(selectedChild.id);
     const gameSessionId = Number(activity.gameId);
 
-    if (!Number.isInteger(childId) || childId <= 0) {
+    // Validate child ID
+    if (!Number.isSafeInteger(childId) || childId <= 0) {
       console.error("Invalid selected child ID.");
       return;
     }
 
-    if (!Number.isInteger(gameSessionId) || gameSessionId <= 0) {
+    // Validate saved game session ID
+    if (
+      !Number.isSafeInteger(gameSessionId) ||
+      gameSessionId <= 0
+    ) {
       console.error("Invalid game session ID.");
       return;
     }
 
-    navigate("/resume-game", {
+    console.log("Resuming saved game:", {
+      childId,
+      gameSessionId,
+      refGameId: activity.refGameId,
+      categoryId: activity.categoryId,
+    });
+
+    // Navigate directly to GamePage in resume mode
+    navigate(`/ingame?mode=resume&game_id=${gameSessionId}`, {
       state: {
-        categoryId: activity.categoryId,
-        gameId: activity.refGameId,
-        gameSessionId,
-        childId,
+        mode: "resume",
+        game_id: gameSessionId,
+        child_id: childId,
       },
     });
   };
