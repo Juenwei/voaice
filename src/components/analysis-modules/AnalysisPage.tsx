@@ -1,6 +1,3 @@
-import { CheckCircle2 } from "lucide-react";
-import { useState } from "react";
-
 import "./analysis-page/analysis-page.css";
 import type { ChildAnalytics, ChildProfileRow } from "@/src/types/analytics";
 import AnalysisBanner from "./analysis-page/AnalysisBanner";
@@ -8,12 +5,15 @@ import AnalyticsDisclaimer from "./analysis-page/AnalyticsDisclaimer";
 import AnalyticsLockedNotice from "./analysis-page/AnalyticsLockedNotice";
 import AnalyticsOverview from "./analysis-page/AnalyticsOverview";
 import AiInsightComponent from "./analysis-page/AiInsightTab";
+import ChildProgressReport from "./analysis-page/ChildProgressReport";
 import PhonemeArticulationComponent from "./analysis-page/PhonemeArticulationTab";
 import SodaMatrixComponent from "./analysis-page/SodaMatrixTab";
+import GuidedLearningPanel from "./analysis-page/GuidedLearningPanel";
 
 export interface AnalysisPageProps {
     user: ChildProfileRow;
     analytics: ChildAnalytics;
+    analyticsChildId: number;
     onNavigate: (destination: string) => void;
     onContinueLesson: (categories: string) => void;
 }
@@ -47,27 +47,23 @@ const formatDate = (value: string) =>
 const AnalysisPage = ({
     user,
     analytics,
+    analyticsChildId,
     onNavigate,
     onContinueLesson,
 }: AnalysisPageProps) => {
     const displayedAnalytics = analytics;
     const isUnlock = displayedAnalytics.unlocked;
-    const [showExportToast, setShowExportToast] = useState<boolean>(false);
-
-    const handleExport = () => {
-        setShowExportToast(true);
-        setTimeout(() => setShowExportToast(false), 3000);
-    };
 
     return (
-        <div className="analysis-page flex min-h-screen w-full flex-col items-center justify-start bg-teal-50 px-4 py-4 font-sans text-slate-700 sm:px-6 sm:py-6 lg:px-8">
-            {/* Responsive wide container */}
-            <div className="flex w-full max-w-7xl flex-col gap-4">
+        <div className="analysis-page flex min-h-screen w-full flex-col items-center justify-start bg-teal-50 p-8 font-sans text-slate-700">
+            <div className="flex w-full flex-col gap-4">
                 <AnalysisBanner
                     user={user}
                     ageLabel={getAgeLabel(user.dateOfBirth)}
                     enrolledDate={formatDate(user.createdAt)}
                 />
+
+                <ChildProgressReport user={user} analytics={displayedAnalytics} />
 
                 <AnalyticsOverview
                     enrolledPrograms={displayedAnalytics.enrolled_programs}
@@ -106,21 +102,17 @@ const AnalysisPage = ({
                     isUnlock={isUnlock}
                     description={displayedAnalytics.insight}
                     nextSteps={displayedAnalytics.recommendations}
-                    onExport={handleExport}
+                />
+
+                <GuidedLearningPanel
+                    key={analyticsChildId}
+                    childId={analyticsChildId}
+                    isUnlocked={isUnlock}
                 />
 
                 <AnalyticsDisclaimer />
             </div>
 
-            {/* PDF Export Toast Notification */}
-            {showExportToast && (
-                <div className="fixed right-6 bottom-6 z-50 flex animate-bounce items-center gap-2 rounded-xl bg-slate-900 px-4 py-3 text-xs text-white shadow-lg">
-                    <CheckCircle2 className="h-4 w-4 text-emerald-400" />
-                    <span>
-                        Generating PDF Clinical Assessment for {user.name}...
-                    </span>
-                </div>
-            )}
         </div>
     );
 };

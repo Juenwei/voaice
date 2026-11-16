@@ -11,15 +11,11 @@ import ContinuePractice from "../components/dashboard/ContinuePractice";
 
 import childProfileBg from "../assets/dashboard/child-profile.png";
 
-import type { Child } from "../data/mock-data";
-import type { ContinuePracticeItem } from "../data/mock-data-activity";
+import type { Child } from "../types/child";
+import type { ContinuePracticeItem } from "../types/continue-practice";
 
 import { useChild } from "../context/ChildContext";
 import { getContinuePractice } from "../services/gameService";
-
-// ==========================================
-// DASHBOARD PROPS
-// ==========================================
 
 interface DashboardProps {
   child: Child;
@@ -31,10 +27,6 @@ interface DashboardProps {
   activitiesError: string | null;
 }
 
-// ==========================================
-// DASHBOARD CONTENT
-// ==========================================
-
 export const Dashboard = ({
   child,
   onViewProfile,
@@ -45,19 +37,19 @@ export const Dashboard = ({
   activitiesError,
 }: DashboardProps) => {
   return (
-    <div className="flex flex-col gap-4 text-slate-700">
+    <div className="flex w-full min-w-0 flex-col gap-5 text-slate-700">
 
       {/* Welcome Section */}
       <WelcomeSection />
 
-      {/* Child Profile + Progress Insight */}
+      {/* Child Profile and Progress Insight */}
       <section
         className="relative isolate overflow-hidden rounded-[28px] border border-sky-100 bg-cover bg-[center_57%] bg-no-repeat px-4 py-2 shadow-sm sm:px-5 sm:py-3 lg:px-6 lg:py-3"
         style={{
           backgroundImage: `url(${childProfileBg})`,
         }}
       >
-        <div className="grid grid-cols-1 items-center gap-4 lg:grid-cols-[0.85fr_1.15fr] lg:gap-5">
+        <div className="grid w-full grid-cols-1 items-center gap-4 lg:grid-cols-[0.9fr_1.1fr] lg:gap-6">
 
           {/* Child Profile */}
           <div className="relative z-10 min-w-0">
@@ -68,7 +60,7 @@ export const Dashboard = ({
           </div>
 
           {/* Progress Insight */}
-          <div className="relative z-10 min-w-0 border-t border-blue-200 pt-3 lg:border-l-2 lg:border-t-0 lg:py-2 lg:pl-5 lg:pt-2">
+          <div className="relative z-10 min-w-0 border-t border-blue-200 pt-3 lg:border-l-2 lg:border-t-0 lg:py-2 lg:pl-6 lg:pt-2">
             <ProgressInsight
               child={child}
               onContinuePractice={onContinuePractice}
@@ -78,18 +70,16 @@ export const Dashboard = ({
         </div>
       </section>
 
-      {/* Weekly Overview + SODA Analysis */}
-      <section className="flex flex-col gap-3 rounded-3xl border border-sky-100 bg-white px-4 py-4 shadow-sm sm:px-5">
+      {/* Weekly Overview and SODA Analysis */}
+      <section className="flex w-full min-w-0 flex-col gap-3 rounded-3xl border border-sky-100 bg-white px-4 py-4 shadow-sm sm:px-5">
 
-        {/* Real Practice Statistics from Backend */}
         <WeeklySummary />
 
-        {/* Real SODA Analysis from Backend */}
         <SODAAnalysis />
 
       </section>
 
-      {/* Continue Practice - Real Backend Data */}
+      {/* Continue Practice */}
       <ContinuePractice
         activities={activities}
         loading={activitiesLoading}
@@ -101,31 +91,25 @@ export const Dashboard = ({
   );
 };
 
-// ==========================================
-// DASHBOARD ROUTE
-// ==========================================
-
 const DashboardRoute = () => {
   const navigate = useNavigate();
 
-  // Get selected child from shared ChildContext
   const {
     selectedChild,
     loading,
     error,
   } = useChild();
 
-  // Continue Practice states
   const [activities, setActivities] = useState<ContinuePracticeItem[]>([]);
   const [activitiesLoading, setActivitiesLoading] = useState(false);
   const [activitiesError, setActivitiesError] = useState<string | null>(null);
 
-  // ==========================================
-  // FETCH CONTINUE PRACTICE
-  // ==========================================
-
+  // Fetch Continue Practice activities
   useEffect(() => {
     if (!selectedChild?.id) {
+      setActivities([]);
+      setActivitiesError(null);
+      setActivitiesLoading(false);
       return;
     }
 
@@ -157,7 +141,6 @@ const DashboardRoute = () => {
               : "Unable to load Continue Practice."
           );
         }
-
       } finally {
         if (isMounted) {
           setActivitiesLoading(false);
@@ -165,18 +148,14 @@ const DashboardRoute = () => {
       }
     };
 
-    fetchActivities();
+    void fetchActivities();
 
     return () => {
       isMounted = false;
     };
-
   }, [selectedChild?.id]);
 
-  // ==========================================
-  // NAVIGATION FUNCTIONS
-  // ==========================================
-
+  // Navigation
   const handleViewProfile = () => {
     navigate("/profiles");
   };
@@ -185,7 +164,6 @@ const DashboardRoute = () => {
     navigate("/activity");
   };
 
-  // Continue a selected backend game session
   const handleContinueActivity = (
     activity: ContinuePracticeItem
   ) => {
@@ -201,10 +179,7 @@ const DashboardRoute = () => {
     });
   };
 
-  // ==========================================
-  // CHILD PROFILE LOADING
-  // ==========================================
-
+  // Loading State
   if (loading) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-teal-50 p-6">
@@ -215,14 +190,10 @@ const DashboardRoute = () => {
     );
   }
 
-  // ==========================================
-  // CHILD PROFILE ERROR
-  // ==========================================
-
+  // Error State
   if (error) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-teal-50 p-6">
-
         <p className="font-semibold text-red-600">
           Unable to load child profile.
         </p>
@@ -238,15 +209,11 @@ const DashboardRoute = () => {
         >
           Try Again
         </button>
-
       </div>
     );
   }
 
-  // ==========================================
-  // NO SELECTED CHILD
-  // ==========================================
-
+  // No Child Selected
   if (!selectedChild) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-teal-50 p-6">
@@ -257,13 +224,8 @@ const DashboardRoute = () => {
     );
   }
 
-  // ==========================================
-  // RENDER DASHBOARD
-  // ==========================================
-
   return (
-    <div className="min-h-screen bg-teal-50 px-4 pb-4 pt-2 sm:px-6 sm:pb-6 sm:pt-3 lg:px-8 lg:pb-8 lg:pt-3">
-
+    <div className="min-h-screen w-full bg-teal-50 px-4 pb-6 pt-3 sm:px-6 lg:px-8 lg:pb-8 lg:pt-4 2xl:px-10">
       <Dashboard
         child={selectedChild}
         onViewProfile={handleViewProfile}
@@ -273,7 +235,6 @@ const DashboardRoute = () => {
         activitiesLoading={activitiesLoading}
         activitiesError={activitiesError}
       />
-
     </div>
   );
 };
