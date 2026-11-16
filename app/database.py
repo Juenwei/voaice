@@ -25,6 +25,7 @@ engine = create_engine(
     pool_timeout=30,
     pool_recycle=1800,
     pool_pre_ping=True,
+    connect_args={"prepare_threshold": None},
 )
 
 SessionLocal = sessionmaker(
