@@ -80,11 +80,6 @@ app.add_middleware(
 )
 
 
-# CATEGORY AND GAME ROUTERS
-app.include_router(
-    RefCategoryApi.router,
-    prefix="/api/v1"
-)
 # IMAGE, REF CATEGORY, REF GAME, AND WORD GENERATED ROUTERS
 app.include_router(ImageApi.router)
 app.include_router(RefCategoryApi.router)
