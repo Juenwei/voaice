@@ -15,7 +15,7 @@ import TEMP_SelectGame from "../pages/TEMP_SelectGame";
 import BackendConnection from "../pages/BackendConnection";
 
 // Components
-import ContinueActivity from "@/src/components/game/ContinueActivity";
+import ResumeGame from "@/src/components/game/ResumeGame";
 import TTS_PrototypeUI from "../components/tts-modules/tts-ui";
 
 export default function AppRoutes() {
@@ -31,15 +31,27 @@ export default function AppRoutes() {
       <Route element={<ProtectedRoute />}>
         <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/analysis" element={<Analysis />} />
+
+        {/* Resume existing game */}
         <Route
           path="/activity"
-          element={<ContinueActivity />}
+          element={<ResumeGame />}
         />
+
         <Route path="/profiles" element={<Profile />} />
         <Route path="/settings" element={<Settings />} />
-        {/* TEMP */}
-        <Route path="/select-game" element={<TEMP_SelectGame />} />
-        <Route path="/ingame" element={<InGame />} />
+
+        {/* Game selection */}
+        <Route
+          path="/select-game"
+          element={<TEMP_SelectGame />}
+        />
+
+        {/* Actual game interface */}
+        <Route
+          path="/ingame"
+          element={<InGame />}
+        />
       </Route>
     </Routes>
   );
