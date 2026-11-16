@@ -10,6 +10,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.analytics import router as analytics_router
+from app.Rag import router as practice_guidance_router
 from app.database import get_db, settings
 
 # TTS
@@ -37,6 +38,7 @@ from app.components.games import (
 # CREATE FASTAPI APPLICATION
 app = FastAPI(title="Voaice Server")
 app.include_router(analytics_router)
+app.include_router(practice_guidance_router)
 
 # Initialize Better Auth JWT verification with Better Auth URL (Vite server)
 better_auth = BetterAuth(settings.BETTER_AUTH_URL)
