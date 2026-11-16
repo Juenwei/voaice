@@ -1,5 +1,7 @@
 import { BookOpenText } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 
 import { getPracticeGuidance } from "@/src/services/api";
 import type { PracticeGuidance } from "@/src/types/analytics";
@@ -19,14 +21,36 @@ const GuidedLearningPanel = ({
   const [guidance, setGuidance] = useState<PracticeGuidance | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [initialLoading, setInitialLoading] = useState(true);
   const request = useRef<AbortController | null>(null);
 
-  useEffect(
-    () => () => {
-      request.current?.abort();
-    },
-    []
-  );
+  // Fetch server-persisted guidance on mount or when child changes
+  useEffect(() => {
+    if (!isUnlocked) {
+      setInitialLoading(false);
+      return;
+    }
+
+    const controller = new AbortController();
+    setInitialLoading(true);
+
+    getPracticeGuidance(childId, controller.signal, { onlyCached: true })
+      .then((cached) => {
+        setGuidance(cached);
+      })
+      .catch(() => {
+        // If checking cached guidance fails, gracefully allow manual generation
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) {
+          setInitialLoading(false);
+        }
+      });
+
+    return () => {
+      controller.abort();
+    };
+  }, [childId, isUnlocked]);
 
   const handleGetGuidance = async () => {
     request.current?.abort();
@@ -36,7 +60,10 @@ const GuidedLearningPanel = ({
     setError(null);
 
     try {
-      setGuidance(await getPracticeGuidance(childId, controller.signal));
+      const data = await getPracticeGuidance(childId, controller.signal, {
+        regenerate: Boolean(guidance),
+      });
+      setGuidance(data);
     } catch (requestError) {
       if (requestError instanceof Error && requestError.name === "AbortError") {
         return;
@@ -86,11 +113,17 @@ const GuidedLearningPanel = ({
             <button
               type="button"
               onClick={handleGetGuidance}
-              disabled={loading}
+              disabled={loading || initialLoading}
               className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-xs font-bold text-white transition hover:bg-indigo-700 disabled:cursor-wait disabled:opacity-60"
             >
               <BookOpenText className="h-4 w-4" />
-              {loading ? "Loading learning guide..." : "Open learning guide"}
+              {loading
+                ? "Generating learning guide..."
+                : initialLoading
+                ? "Checking saved guide..."
+                : guidance
+                ? "Regenerate guide"
+                : "Open learning guide"}
             </button>
           </div>
 
@@ -118,9 +151,54 @@ const GuidedLearningPanel = ({
                 <h4 className="text-xs font-black text-slate-800">
                   What the resources suggest
                 </h4>
-                <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-slate-700">
-                  {guidance.answer}
-                </p>
+                <div className="mt-2 text-sm leading-relaxed text-slate-700">
+                  <ReactMarkdown
+                    remarkPlugins={[remarkGfm]}
+                    components={{
+                      h3: ({ children }) => (
+                        <h3 className="mt-4 mb-2 text-sm font-bold text-slate-900 first:mt-0">
+                          {children}
+                        </h3>
+                      ),
+                      h4: ({ children }) => (
+                        <h4 className="mt-3 mb-1.5 text-xs font-bold text-slate-900">
+                          {children}
+                        </h4>
+                      ),
+                      p: ({ children }) => (
+                        <p className="mb-2.5 leading-relaxed text-slate-700 last:mb-0">
+                          {children}
+                        </p>
+                      ),
+                      ul: ({ children }) => (
+                        <ul className="mb-3 space-y-1.5 pl-4 list-disc marker:text-indigo-500">
+                          {children}
+                        </ul>
+                      ),
+                      ol: ({ children }) => (
+                        <ol className="mb-3 space-y-1.5 pl-4 list-decimal marker:text-indigo-500">
+                          {children}
+                        </ol>
+                      ),
+                      li: ({ children }) => (
+                        <li className="text-sm leading-relaxed text-slate-700">
+                          {children}
+                        </li>
+                      ),
+                      strong: ({ children }) => (
+                        <strong className="font-semibold text-slate-900">
+                          {children}
+                        </strong>
+                      ),
+                      em: ({ children }) => (
+                        <em className="italic text-slate-600">{children}</em>
+                      ),
+                      hr: () => <hr className="my-4 border-slate-200" />,
+                    }}
+                  >
+                    {guidance.answer}
+                  </ReactMarkdown>
+                </div>
               </div>
 
               {guidance.citations.length > 0 && (

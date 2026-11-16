@@ -70,25 +70,41 @@ export async function getChildAnalytics(
   return (await response.json()) as ChildAnalytics;
 }
 
+export interface PracticeGuidanceOptions {
+  regenerate?: boolean;
+  onlyCached?: boolean;
+}
+
 export async function getPracticeGuidance(
   childId: number,
-  signal?: AbortSignal
-): Promise<PracticeGuidance> {
+  signal?: AbortSignal,
+  options?: PracticeGuidanceOptions
+): Promise<PracticeGuidance | null> {
   if (!API_BASE_URL) {
     throw new Error(
       "VITE_API_BASE_URL must be configured to load practice guidance."
     );
   }
 
-  const response = await fetch(
-    `${API_BASE_URL}/analytics/${childId}/practice-guidance`,
-    {
-      headers: {
-        Accept: "application/json",
-      },
-      signal,
-    }
-  );
+  const queryParams = new URLSearchParams();
+  if (options?.regenerate) {
+    queryParams.set("regenerate", "true");
+  }
+  if (options?.onlyCached) {
+    queryParams.set("only_cached", "true");
+  }
+
+  const queryString = queryParams.toString();
+  const url = `${API_BASE_URL}/analytics/${childId}/practice-guidance${
+    queryString ? `?${queryString}` : ""
+  }`;
+
+  const response = await fetch(url, {
+    headers: {
+      Accept: "application/json",
+    },
+    signal,
+  });
 
   if (!response.ok) {
     const body = (await response.json().catch(() => null)) as
@@ -99,5 +115,5 @@ export async function getPracticeGuidance(
     );
   }
 
-  return (await response.json()) as PracticeGuidance;
+  return (await response.json()) as PracticeGuidance | null;
 }
