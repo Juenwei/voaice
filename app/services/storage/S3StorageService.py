@@ -1,4 +1,5 @@
 import os
+from typing import Iterator, cast
 import boto3
 from botocore.exceptions import ClientError
 from dotenv import load_dotenv
@@ -62,13 +63,32 @@ class S3StorageService(BaseStorageService):
         )
         return self.get_public_url(clean_key)
 
+    def download_audio(self, file_path: str) -> bytes:
+        clean_key = file_path.lstrip("/")
+        try:
+            response = self.s3_client.get_object(Bucket=self.bucket_name, Key=clean_key)
+            return response["Body"].read()
+        except ClientError as exc:
+            error_code = exc.response.get("Error", {}).get("Code", "")
+            if error_code in ("404", "NoSuchKey"):
+                raise FileNotFoundError(f"File '{clean_key}' not found in S3 bucket '{self.bucket_name}'.") from exc
+            raise
 
-_storage_instance: BaseStorageService | None = None
+    def stream_audio(self, file_path: str, chunk_size: int = 256 * 1024) -> Iterator[bytes]:
+        clean_key = file_path.lstrip("/")
+        try:
+            response = self.s3_client.get_object(Bucket=self.bucket_name, Key=clean_key)
+            body = response["Body"]
+            while chunk := body.read(chunk_size):
+                yield cast(bytes, chunk)
+        except ClientError as exc:
+            error_code = exc.response.get("Error", {}).get("Code", "")
+            if error_code in ("404", "NoSuchKey"):
+                raise FileNotFoundError(f"File '{clean_key}' not found in S3 bucket '{self.bucket_name}'.") from exc
+            raise
 
 
 def get_storage_service() -> BaseStorageService:
-    """Factory returning the configured storage service (S3 now, easily swappable to GCS)."""
-    global _storage_instance
-    if _storage_instance is None:
-        _storage_instance = S3StorageService()
-    return _storage_instance
+    """Factory returning the configured storage service (delegates to unified factory in app.services.storage)."""
+    from app.services.storage import get_storage_service as _factory_get_storage_service
+    return _factory_get_storage_service()

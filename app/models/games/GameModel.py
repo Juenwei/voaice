@@ -115,6 +115,9 @@ class GameCompletion(Base):
     avg_tried_attempt : Mapped[float | None] = mapped_column(
         Numeric(5,2 ,asdecimal=False), default=float("0"), server_default="0"
     )
+    created_at: Mapped[datetime | None] = mapped_column(
+        DateTime, server_default=func.current_timestamp()
+    )
 
     # Relationships
     progress: Mapped["GameProgress"] = relationship("GameProgress", back_populates="completion")

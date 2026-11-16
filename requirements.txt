@@ -34,9 +34,12 @@ torch
 sounddevice
 cmudict
 transformers
+python-multipart
 
-# Cloud Storage
+# Cloud Storage - AWS
 boto3
+# Cloud Storage - GCP
+google-cloud-storage
 
 #RAG
 langchain-mongodb

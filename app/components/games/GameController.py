@@ -21,7 +21,7 @@ from app.models.games.GameContentModel import GameContent, ContentsWord, Content
 from app.components.games.enums.GameStatus import GameContentStatus, GameProgressStatus
 from app.services.TextToSpeechService import (
     ResolvedWordAudio,
-    generate_and_store_level_items_audio,
+    resolve_existing_level_items_audio,
 )
 
 API_PREFIX = os.getenv("API_PREFIX")
@@ -59,16 +59,16 @@ def start_new_game_full(
     category_id = payload.ref_category
     phoneme_lookup = get_phoneme_lookup_map(db)
 
-    # 0. Resolve and upload all 3-tier TTS audio in S3 BEFORE inserting game content rows
+    # 0. Check Cloud Storage for existing 3-tier audio URLs by constructed file name (leaves missing URLs as None)
     try:
-        resolved_audio = generate_and_store_level_items_audio(
+        resolved_audio = resolve_existing_level_items_audio(
             levels=payload.generated_content,
             speed=payload.speed,
         )
     except Exception as e:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Unable to generate and store speech in S3 during game initialization: {e}",
+            detail=f"Unable to check existing audio in Cloud Storage during game initialization: {e}",
         )
 
     # 1. Create `game`
@@ -89,7 +89,8 @@ def start_new_game_full(
     db.add(new_progress)
     db.flush()
 
-    # 3. Create `game_contents`, `contents_word`, and `contentword_phoneme` with S3 audio URLs in 1 go
+    # 3. Create `game_contents`, `contents_word`, and `contentword_phoneme` with resolved (or NULL) audio URLs
+    created_content_ids: list[int] = []
     for idx, level_item in enumerate(payload.generated_content):
         level_audio = resolved_audio[idx]
         new_content = GameContent(
@@ -104,6 +105,7 @@ def start_new_game_full(
         )
         db.add(new_content)
         db.flush()
+        created_content_ids.append(new_content.id)
 
         create_words_and_phonemes_for_content(
             db=db,
@@ -116,8 +118,19 @@ def start_new_game_full(
     db.commit()
     db.refresh(new_game)
 
-    
-    return GameStartResponse.model_validate(new_game)
+    return GameStartResponse(
+        id=new_game.id,
+        child_id=new_game.child_id,
+        ref_game_id=new_game.ref_game_id,
+        ref_category_id=new_game.ref_category_id,
+        progress=GameProgressResponse(
+            id=new_progress.id,
+            game_id=new_progress.game_id,
+            status=new_progress.status,
+            game_at=new_progress.game_at,
+        ),
+        game_content_ids=created_content_ids,
+    )
 
 @router.get(
     "/{game_id}/resume",
@@ -182,23 +195,21 @@ def get_resume_game_session(
         )
 
     # Rule 2: Resume all 'incomplete' rows first, then 'skipped' rows after all incomplete rows
+    remaining_ids = [c.id for c in incomplete_rows] + [c.id for c in skipped_rows]
 
-    ordered_contents = completed_rows + incomplete_rows + skipped_rows
-
-    # Rule 1: Return all levels (ordered with skipped at the back) + resume_game_content_id
+    # Rule 1: Return game_content_ids (ordered with incomplete first, skipped at the back) without full contents
     return GameStartResponse(
         id=game.id,
         child_id=game.child_id,
         ref_game_id=game.ref_game_id,
         ref_category_id=game.ref_category_id,
-
         progress=GameProgressResponse(
             id=game.progress.id,
             game_id=game.progress.game_id,
             status=game.progress.status,
             game_at=game.progress.game_at,
-            contents=[GameContentResponse.model_validate(c) for c in ordered_contents],
         ),
+        game_content_ids=remaining_ids,
     )
 
 @router.get(
