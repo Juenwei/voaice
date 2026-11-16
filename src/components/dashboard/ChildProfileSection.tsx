@@ -1,11 +1,12 @@
 
 import { useState, useEffect } from "react";
-import type { Child } from "../../data/mock-data";
+import type { Child } from "../../types/child";
 import {
-  CalendarDays,
   Cake,
+  CalendarHeart,
   Venus,
   Mars,
+  Star,
 } from "lucide-react";
 
 interface ChildProfileSectionProps {
@@ -13,7 +14,6 @@ interface ChildProfileSectionProps {
   onViewProfile: () => void;
 }
 
-// Calculate age using the child's date of birth
 const calculateAge = (dateOfBirth: string): number | null => {
   if (!dateOfBirth) return null;
 
@@ -35,7 +35,6 @@ const calculateAge = (dateOfBirth: string): number | null => {
   return age >= 0 ? age : null;
 };
 
-// Format date of birth
 const formatDate = (dateOfBirth: string): string => {
   if (!dateOfBirth) return "Not provided";
 
@@ -50,39 +49,55 @@ const formatDate = (dateOfBirth: string): string => {
   });
 };
 
-// Get a consistent fallback avatar
 const getDefaultAvatar = (gender: string | null | undefined) => {
   if (gender?.toLowerCase() === "male") return "👦";
   if (gender?.toLowerCase() === "female") return "👧";
   return "🧒";
 };
 
+const isImageUrl = (value: unknown): value is string => {
+  if (typeof value !== "string" || !value.trim()) return false;
+
+  const source = value.trim();
+
+  return (
+    source.startsWith("http://") ||
+    source.startsWith("https://") ||
+    source.startsWith("/") ||
+    source.startsWith("data:image/")
+  );
+};
+
 const ChildProfileSection = ({
   child,
-//   onViewProfile,
 }: ChildProfileSectionProps) => {
   const age = calculateAge(child.dateOfBirth);
 
   const isFemale = child.gender?.toLowerCase() === "female";
   const isMale = child.gender?.toLowerCase() === "male";
 
-  // Use the database avatar first.
-  const avatarSource = child.avatarUrl || child.img || "";
+  const accumulatedStars =
+    (child as Child & { accumulatedStars?: number }).accumulatedStars ?? 0;
 
-  // Reset image error when switching children or avatar
+  const avatarSource = [
+    child.img,
+    child.avatarUrl,
+  ].find(isImageUrl)?.trim() || "";
+
+  const avatarFallback =
+    child.img && !isImageUrl(child.img)
+      ? child.img
+      : child.avatarUrl && !isImageUrl(child.avatarUrl)
+        ? child.avatarUrl
+        : getDefaultAvatar(child.gender);
+
   const [imageError, setImageError] = useState(false);
 
   useEffect(() => {
     setImageError(false);
   }, [child.id, avatarSource]);
 
-  // Check whether an image URL is available
-  const isValidImage =
-    Boolean(avatarSource) &&
-    (avatarSource.startsWith("http://") ||
-      avatarSource.startsWith("https://") ||
-      avatarSource.startsWith("/") ||
-      avatarSource.startsWith("data:image/"));
+  const showImage = Boolean(avatarSource) && !imageError;
 
   return (
     <section className="relative flex min-w-0 flex-col items-center gap-5 sm:flex-row sm:items-center sm:gap-6">
@@ -90,8 +105,7 @@ const ChildProfileSection = ({
       {/* Child Avatar */}
       <div className="relative shrink-0">
         <div className="h-28 w-28 overflow-hidden rounded-full border-4 border-sky-200 bg-white shadow-sm sm:h-32 sm:w-32">
-
-          {isValidImage && !imageError ? (
+          {showImage ? (
             <img
               key={`${child.id}-${avatarSource}`}
               src={avatarSource}
@@ -101,13 +115,12 @@ const ChildProfileSection = ({
             />
           ) : (
             <div className="flex h-full w-full items-center justify-center bg-sky-50 text-6xl">
-              {getDefaultAvatar(child.gender)}
+              {avatarFallback}
             </div>
           )}
-
         </div>
 
-        {/* Decorative sparkles */}
+        {/* Decorative Sparkles */}
         <span
           aria-hidden="true"
           className="absolute -right-2 top-0 text-2xl text-amber-400"
@@ -138,8 +151,10 @@ const ChildProfileSection = ({
           {child.name}
         </h2>
 
-        {/* Gender Badge */}
-        <div className="mt-2 flex justify-center sm:justify-start">
+        {/* Gender and Accumulated Stars */}
+        <div className="mt-2 flex flex-wrap items-center justify-center gap-2 sm:justify-start">
+
+          {/* Gender Badge */}
           <span
             className={`inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-sm font-bold ${
               isFemale
@@ -157,6 +172,12 @@ const ChildProfileSection = ({
 
             {child.gender || "Not specified"}
           </span>
+
+          {/* Accumulated Stars */}
+          <span className="inline-flex items-center gap-2 rounded-full bg-amber-100 px-4 py-1.5 text-sm font-bold text-amber-800">
+            <Star className="h-5 w-5 fill-amber-400 text-amber-500" />
+            {accumulatedStars.toLocaleString()} Stars
+          </span>
         </div>
 
         {/* Date of Birth and Age */}
@@ -165,24 +186,20 @@ const ChildProfileSection = ({
           {/* Date of Birth */}
           <div className="flex min-w-0 items-center gap-3 text-left">
             <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-sky-100 sm:h-12 sm:w-12">
-              <CalendarDays className="h-6 w-6 text-sky-500" />
+              <Cake className="h-6 w-6 text-sky-500" />
             </div>
 
             <div className="min-w-0">
               <p className="text-sm font-bold leading-tight text-blue-800 sm:text-base">
                 {formatDate(child.dateOfBirth)}
               </p>
-
-              {/* <p className="mt-1 text-sm text-slate-500">
-                Date of Birth
-              </p> */}
             </div>
           </div>
 
           {/* Age */}
           <div className="flex min-w-0 items-center gap-3 border-t border-blue-200 pt-3 text-left sm:border-l sm:border-t-0 sm:pl-4 sm:pt-0">
             <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-orange-100 sm:h-12 sm:w-12">
-              <Cake className="h-6 w-6 text-orange-500" />
+              <CalendarHeart className="h-6 w-6 text-orange-500" />
             </div>
 
             <div className="min-w-0">
@@ -191,24 +208,10 @@ const ChildProfileSection = ({
                   ? "Not provided"
                   : `${age} ${age === 1 ? "year" : "years"} old`}
               </p>
-
-              {/* <p className="mt-1 text-sm text-slate-500">
-                Age
-              </p> */}
             </div>
           </div>
+
         </div>
-
-        {/* View Full Profile */}
-        {/* <button
-          type="button"
-          onClick={onViewProfile}
-          className="mt-4 inline-flex items-center justify-center gap-2 rounded-xl border border-blue-200 bg-white/80 px-4 py-2 text-sm font-semibold text-blue-700 shadow-sm transition hover:border-blue-300 hover:bg-white hover:text-blue-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
-        >
-          View Child full profile
-          <ArrowRight className="h-4 w-4" />
-        </button> */}
-
       </div>
     </section>
   );

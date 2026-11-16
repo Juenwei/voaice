@@ -1,3 +1,4 @@
+
 import {
   createContext,
   useContext,
@@ -7,7 +8,7 @@ import {
   type ReactNode,
 } from "react";
 
-import type { Child } from "../data/mock-data";
+import type { Child } from "../types/child";
 import { getChildren } from "../services/childService";
 import { useAuth } from "./AuthContext";
 
@@ -42,6 +43,7 @@ export function ChildProvider({ children }: ChildProviderProps) {
 
   const refreshChildren = useCallback(async () => {
     const userId = user?.id;
+
     if (!userId) {
       setLoading(false);
       return;
@@ -51,9 +53,11 @@ export function ChildProvider({ children }: ChildProviderProps) {
       setLoading(true);
       setError(null);
 
+      // Fetch children from backend API
       const data = await getChildren(userId);
       setChildrenList(data);
 
+      // Restore previously selected child
       const savedId = localStorage.getItem(STORAGE_KEY);
 
       const savedChild = data.find(
@@ -92,6 +96,7 @@ export function ChildProvider({ children }: ChildProviderProps) {
       setSelectedChildState(null);
       setError(null);
       setLoading(false);
+      localStorage.removeItem(STORAGE_KEY);
     }
   }, [authLoading, isAuthenticated, refreshChildren]);
 

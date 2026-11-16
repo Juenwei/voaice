@@ -15,20 +15,60 @@ interface AnalyticsResponse {
   soda: SODAData;
 }
 
-const API_BASE_URL =
-  import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:8000";
+const API_BASE_URL = (
+  import.meta.env.VITE_API_BASE_URL ?? "http://127.0.0.1:8000"
+).replace(/\/$/, "");
+
+const DEFAULT_SODA: SODAData = {
+  substitution: 0,
+  omission: 0,
+  distortion: 0,
+  addition: 0,
+};
+
+const analysesConfig = [
+  {
+    label: "Substitution (S)",
+    key: "substitution",
+    letter: "S",
+    color: "text-pink-600",
+    icon: "bg-pink-500",
+    card: "border-pink-100 bg-pink-50",
+    progress: "bg-pink-500",
+  },
+  {
+    label: "Omission (O)",
+    key: "omission",
+    letter: "O",
+    color: "text-orange-600",
+    icon: "bg-orange-500",
+    card: "border-orange-100 bg-orange-50",
+    progress: "bg-orange-500",
+  },
+  {
+    label: "Distortion (D)",
+    key: "distortion",
+    letter: "D",
+    color: "text-purple-600",
+    icon: "bg-purple-600",
+    card: "border-purple-100 bg-purple-50",
+    progress: "bg-purple-600",
+  },
+  {
+    label: "Addition (A)",
+    key: "addition",
+    letter: "A",
+    color: "text-blue-600",
+    icon: "bg-blue-600",
+    card: "border-blue-100 bg-blue-50",
+    progress: "bg-blue-600",
+  },
+] as const;
 
 const SODAAnalysis = () => {
-  // Get the currently selected child from shared context
   const { selectedChild, loading: childLoading } = useChild();
 
-  const [soda, setSoda] = useState<SODAData>({
-    substitution: 0,
-    omission: 0,
-    distortion: 0,
-    addition: 0,
-  });
-
+  const [soda, setSoda] = useState<SODAData>(DEFAULT_SODA);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [hasData, setHasData] = useState(false);
@@ -36,23 +76,18 @@ const SODAAnalysis = () => {
   const childId = selectedChild?.id;
 
   useEffect(() => {
-    // Wait until child profiles finish loading
     if (childLoading) return;
 
-    // No child selected
+    const numericChildId = Number(childId);
+
     if (
       childId === null ||
       childId === undefined ||
       String(childId).trim() === "" ||
-      !Number.isInteger(Number(childId)) ||
-      Number(childId) <= 0
+      !Number.isInteger(numericChildId) ||
+      numericChildId <= 0
     ) {
-      setSoda({
-        substitution: 0,
-        omission: 0,
-        distortion: 0,
-        addition: 0,
-      });
+      setSoda(DEFAULT_SODA);
       setHasData(false);
       setError(null);
       setLoading(false);
@@ -67,12 +102,9 @@ const SODAAnalysis = () => {
         setError(null);
         setHasData(false);
 
-        console.log("Fetching SODA for child ID:", childId);
-
         const response = await fetch(
-          `${API_BASE_URL}/analytics/${Number(childId)}`,
+          `${API_BASE_URL}/api/v1/analytics/${numericChildId}`,
           {
-            method: "GET",
             headers: {
               Accept: "application/json",
             },
@@ -82,16 +114,14 @@ const SODAAnalysis = () => {
 
         if (!response.ok) {
           throw new Error(
-            `Failed to load analytics. Status: ${response.status}`
+            `Failed to load SODA analysis (${response.status})`
           );
         }
 
         const data: AnalyticsResponse = await response.json();
 
-        console.log("SODA backend response:", data);
-
         if (!data.soda) {
-          throw new Error("SODA data is missing from the backend.");
+          throw new Error("SODA data is unavailable.");
         }
 
         setSoda({
@@ -110,7 +140,7 @@ const SODAAnalysis = () => {
           return;
         }
 
-        console.error("SODA Analysis Error:", err);
+        console.error("Unable to fetch SODA analysis:", err);
 
         setError(
           err instanceof Error
@@ -124,53 +154,13 @@ const SODAAnalysis = () => {
       }
     };
 
-    fetchSODAAnalysis();
+    void fetchSODAAnalysis();
 
     return () => controller.abort();
   }, [childId, childLoading]);
 
-  const analyses = [
-    {
-      label: "Substitution (S)",
-      letter: "S",
-      value: soda.substitution,
-      color: "text-pink-600",
-      icon: "bg-pink-500",
-      card: "border-pink-100 bg-pink-50",
-      progress: "bg-pink-500",
-    },
-    {
-      label: "Omission (O)",
-      letter: "O",
-      value: soda.omission,
-      color: "text-orange-600",
-      icon: "bg-orange-500",
-      card: "border-orange-100 bg-orange-50",
-      progress: "bg-orange-500",
-    },
-    {
-      label: "Distortion (D)",
-      letter: "D",
-      value: soda.distortion,
-      color: "text-purple-600",
-      icon: "bg-purple-600",
-      card: "border-purple-100 bg-purple-50",
-      progress: "bg-purple-600",
-    },
-    {
-      label: "Addition (A)",
-      letter: "A",
-      value: soda.addition,
-      color: "text-blue-600",
-      icon: "bg-blue-600",
-      card: "border-blue-100 bg-blue-50",
-      progress: "bg-blue-600",
-    },
-  ];
-
   return (
     <section className="w-full rounded-b-[24px] bg-white px-0 pb-4 pt-3">
-
       {/* Header */}
       <div className="mb-6 flex items-center gap-3">
         <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-purple-600 text-white">
@@ -188,14 +178,14 @@ const SODAAnalysis = () => {
         </div>
       </div>
 
-      {/* Child profiles loading */}
+      {/* Child Loading */}
       {childLoading && (
         <div className="py-8 text-center text-sm text-slate-500">
           Loading child profile...
         </div>
       )}
 
-      {/* SODA loading */}
+      {/* SODA Loading */}
       {!childLoading && loading && (
         <div className="py-8 text-center text-sm text-slate-500">
           Loading SODA analysis...
@@ -209,7 +199,7 @@ const SODAAnalysis = () => {
         </div>
       )}
 
-      {/* No selected child */}
+      {/* No Child Selected */}
       {!childLoading && !loading && !error && !selectedChild && (
         <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50 p-6 text-center">
           <p className="text-sm font-medium text-slate-600">
@@ -221,10 +211,11 @@ const SODAAnalysis = () => {
       {/* SODA Cards */}
       {!childLoading && !loading && !error && hasData && (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          {analyses.map((item) => {
+          {analysesConfig.map((item) => {
+            const value = soda[item.key];
             const progressPercent = Math.min(
               100,
-              Math.max(0, item.value)
+              Math.max(0, value)
             );
 
             return (
@@ -246,7 +237,7 @@ const SODAAnalysis = () => {
                       </h3>
 
                       <span className={`text-sm font-bold ${item.color}`}>
-                        {item.value.toFixed(1)}%
+                        {value.toFixed(1)}%
                       </span>
                     </div>
 
@@ -260,9 +251,7 @@ const SODAAnalysis = () => {
                     >
                       <div
                         className={`h-full rounded-full ${item.progress}`}
-                        style={{
-                          width: `${progressPercent}%`,
-                        }}
+                        style={{ width: `${progressPercent}%` }}
                       />
                     </div>
                   </div>
@@ -272,7 +261,6 @@ const SODAAnalysis = () => {
           })}
         </div>
       )}
-
     </section>
   );
 };
