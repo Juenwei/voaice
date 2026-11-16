@@ -1,16 +1,18 @@
 from typing import Annotated, Any
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Path, Query, status
 from fastapi.responses import Response
 from pydantic import AliasChoices, BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy.orm import Session
 
 from app.database import get_db
+from app.schemas.games.GameResponse import GameContentResponse
 from app.services.TextToSpeechService import (
     TTSMode,
     TTSSpeed,
     _coerce_mode,
     _coerce_speed,
     create_speech,
+    generate_and_store_content_audio,
     generate_and_store_game_audio,
 )
 
@@ -81,6 +83,42 @@ class TTSBatchAudioResponse(BaseModel):
 # =========================================================
 # ENDPOINTS
 # =========================================================
+
+@router.post(
+    "/api/v1/tts/content/{game_content_id}",
+    response_model=GameContentResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Generate and upload missing 3-tier TTS audio for a single game_content_id, update DB, and return GameContentResponse",
+)
+def generate_content_tts_to_storage(
+    game_content_id: Annotated[int, Path(gt=0, description="ID of the row in table 'game_contents'")],
+    db: DbSessionDep,
+    speed: TTSSpeed = Query(default=TTSSpeed.NORMAL, description="Speech speed: 'slow' or 'normal'"),
+) -> GameContentResponse:
+    """
+    Loads the specified `game_contents` row and its `contents_word` rows,
+    generates any missing audio (sentence_audio_url when len(words) > 1, word.audio_url, word.syllable_audio_url)
+    via Gemini LLM TTS, uploads to Cloud Storage, updates PostgreSQL, and returns `GameContentResponse`.
+    """
+    try:
+        updated_content = generate_and_store_content_audio(
+            game_content_id=game_content_id,
+            db=db,
+            speed=speed,
+        )
+        return GameContentResponse.model_validate(updated_content)
+    except ValueError as error:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=str(error),
+        )
+    except Exception as error:
+        print(f"TTS Content S3 Generation Error (game_content_id={game_content_id}):", error)
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Unable to generate and store level speech in Cloud Storage: {error}",
+        )
+
 
 @router.post(
     "/api/v1/tts/generate_manual",

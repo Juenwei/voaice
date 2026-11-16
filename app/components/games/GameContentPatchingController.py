@@ -2,7 +2,8 @@ import os
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, HTTPException, Path, status
-from sqlalchemy.orm import Session
+from sqlalchemy import select
+from sqlalchemy.orm import Session, joinedload, selectinload
 from sqlalchemy.orm.attributes import flag_modified
 
 from app.database import get_db
@@ -13,7 +14,8 @@ from app.schemas.games.GameRequest import (
 )
 from app.schemas.games.SodaJsonSchema import SodaErrorEntry
 from app.schemas.games.GameResponse import GameContentResponse
-from app.models.games.GameContentModel import GameContent, ContentsWord
+from app.models.games.GameContentModel import GameContent, ContentsWord, ContentWordPhoneme
+from app.services.CalculateService import CalculateScoreService
 
 API_PREFIX = os.getenv("API_PREFIX", "/api/v1")
 
@@ -299,7 +301,6 @@ def process_single_game_content_patch(
         return game_content
 
     elif item.status == "completed":
-        total_pcc = 0
         for target_word_row, word_in in validated_pairs:
             if word_in.soda_errors:
                 append_soda_errors_to_word(
@@ -317,15 +318,48 @@ def process_single_game_content_patch(
                 flag_modified(target_word_row, "soda_errors")
 
             target_word_row.pcc_score = word_in.pcc_score
-            total_pcc += word_in.pcc_score or 0
 
-        avg_pcc = round(float(total_pcc) / float(len(validated_pairs)), 2)
+        avg_pcc = CalculateScoreService.calculate_avg_pcc(
+            [word_in.pcc_score for _, word_in in validated_pairs]
+        )
         game_content.status = "completed"
         game_content.tried_attempts = item.tried_attempts
         game_content.sentence_pcc_score = avg_pcc
         return game_content
 
     return game_content
+
+
+# =============================================================================
+# Endpoint: GET /api/v1/games/content/{game_content_id}
+# =============================================================================
+@router.get(
+    "/content/{game_content_id}",
+    summary="Get a single game content level by game_content_id",
+)
+def get_game_content_by_id(
+    game_content_id: Annotated[int, Path(gt=0, description="ID from table 'game_contents'")],
+    db: DbSessionDep,
+) -> GameContentResponse:
+    """
+    Retrieves a single `game_contents` row along with its `contents_word` and `contentword_phoneme` rows.
+    """
+    stmt = (
+        select(GameContent)
+        .options(
+            selectinload(GameContent.words)
+            .selectinload(ContentsWord.phoneme_links)
+            .joinedload(ContentWordPhoneme.phoneme)
+        )
+        .where(GameContent.id == game_content_id)
+    )
+    game_content = db.scalar(stmt)
+    if not game_content:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"game_contents with id={game_content_id} not found in database",
+        )
+    return GameContentResponse.model_validate(game_content)
 
 
 # =============================================================================
