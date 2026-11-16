@@ -12,6 +12,7 @@ from sqlalchemy import (
     DateTime,
     func,
 )
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.database import Base
@@ -96,4 +97,9 @@ class Child(Base):
         JSON,
         nullable=True,
         default=list,
+    )
+
+    recommendation: Mapped[dict | None] = mapped_column(
+        JSONB,
+        nullable=True,
     )

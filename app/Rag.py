@@ -3,7 +3,7 @@
 import os
 from typing import Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Path, status
+from fastapi import APIRouter, Depends, HTTPException, Path, Query, status
 from google.genai.errors import APIError
 from pydantic import BaseModel
 from pymongo.errors import PyMongoError
@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 
 from app.analytics import AnalyticsResponse, get_child_analytics
 from app.database import get_db
+from app.models.ChildModel import Child
 from app.services.rag.RagConfig import RagConfigurationError
 from app.services.rag.RagOutputGuardrail import (
     PracticeGuidanceGuardrailError,
@@ -44,18 +45,33 @@ class PracticeGuidanceResponse(BaseModel):
 
 @router.get(
     "/{child_id}/practice-guidance",
-    response_model=PracticeGuidanceResponse,
+    response_model=PracticeGuidanceResponse | None,
     summary="Retrieve source-backed practice guidance for a child",
 )
 def get_child_practice_guidance(
     child_id: int = Path(gt=0),
+    regenerate: bool = Query(False, description="Force re-generation and update database cache"),
+    only_cached: bool = Query(False, description="Only return cached guidance from DB, do not run AI generation"),
     db: Session = Depends(get_db),
-) -> PracticeGuidanceResponse:
+) -> PracticeGuidanceResponse | None:
     """Return document-grounded practice guidance for measured game errors.
 
-    This endpoint is development-only until authentication and child ownership
-    checks are implemented, matching the analytics endpoint.
+    Persists generated guidance in child.recommendation so subsequent loads
+    are fast and do not re-run Gemini LLM calls unless requested.
     """
+    child = db.query(Child).filter(Child.id == child_id).first()
+    if not child:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Child not found.",
+        )
+
+    if not regenerate and child.recommendation:
+        return PracticeGuidanceResponse(**child.recommendation)
+
+    if only_cached:
+        return None
+
     analytics: AnalyticsResponse = get_child_analytics(child_id=child_id, db=db)
     if not analytics.completed_games:
         raise HTTPException(
@@ -72,9 +88,10 @@ def get_child_practice_guidance(
         )
 
     try:
-        return PracticeGuidanceResponse(
-            **get_practice_guidance(analytics)
-        )
+        guidance = get_practice_guidance(analytics)
+        child.recommendation = guidance
+        db.commit()
+        return PracticeGuidanceResponse(**guidance)
     except RagConfigurationError as error:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
