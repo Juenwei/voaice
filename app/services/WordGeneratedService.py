@@ -324,8 +324,8 @@ class WordGeneratedService:
 
         return SentenceFormatResponse(
             sentence=clean_sentence,
-            img_url="https://images.unsplash.com/photo-1560806887-1e4cd0b6cbd6?auto=format&fit=crop&w=800&q=80", # type: ignore
-            # img_url=cls.find_sentence_image(clean_sentence),
+            # img_url="https://images.unsplash.com/photo-1560806887-1e4cd0b6cbd6?auto=format&fit=crop&w=800&q=80", # type: ignore
+            img_url=cls.find_sentence_image(clean_sentence),
             words=word_details_list,
         )
 
@@ -425,7 +425,7 @@ class WordGeneratedService:
 
         chain = prompt | get_llm() | StrOutputParser()
 
-        # ai_msg = "apple, banana"
+        # ai_msg = "girrafe, elephant"
 
         ai_msg = chain.invoke({
             "prompt_content": prompt_content,
