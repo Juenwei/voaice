@@ -52,7 +52,7 @@ class WordEvaluationInput(BaseModel):
         max_length=3,
         description="List of up to 3 SODA errors for this word (1 per attempt)",
     )
-    pcc_score: int | None = Field(
+    pcc_score: float | None = Field(
         default=None,
         ge=0,
         le=100,

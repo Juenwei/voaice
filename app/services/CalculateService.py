@@ -42,6 +42,29 @@ class CalculateScoreService:
             return 1
         return 0
 
+    # Alias for calculate_stars_flashcard
+    calculate_stars = calculate_stars_flashcard
+
+    PASSING_THRESHOLD: float = 60.0
+
+    @staticmethod
+    def is_pass(word_accuracy: float, threshold: float = 60.0) -> bool:
+        """
+        Determines whether the user passed or failed based on word accuracy.
+        A score >= threshold (default 60.0%) is considered passing (earning >= 1 star).
+
+        :param word_accuracy: Pronunciation accuracy percentage (0.0 to 100.0).
+        :param threshold: Minimum passing accuracy percentage (default: 60.0).
+        :return: True if passed, False otherwise.
+        """
+        if word_accuracy is None:
+            return False
+        return float(word_accuracy) >= threshold
+
+    # Aliases
+    is_passed = is_pass
+    check_pass = is_pass
+
     @staticmethod
     def to_percentage_0_100(numerator: float, denominator: float) -> float:
         """Calculates (numerator / denominator) * 100 rounded to 2 decimal places (0.00 - 100.00)."""
@@ -353,6 +376,9 @@ class CalculateScoreService:
 
 # Module-level aliases for convenient direct imports
 calculate_stars = CalculateScoreService.calculate_stars_flashcard
+is_pass = CalculateScoreService.is_pass
+is_passed = CalculateScoreService.is_passed
+check_pass = CalculateScoreService.check_pass
 to_percentage_0_100 = CalculateScoreService.to_percentage_0_100
 is_soda_error_present = CalculateScoreService.is_soda_error_present
 calculate_soda_percentages = CalculateScoreService.calculate_soda_percentages
@@ -365,6 +391,9 @@ __all__ = [
     "SODA_WEIGHTS",
     "CalculateScoreService",
     "calculate_stars",
+    "is_pass",
+    "is_passed",
+    "check_pass",
     "to_percentage_0_100",
     "is_soda_error_present",
     "calculate_soda_percentages",
