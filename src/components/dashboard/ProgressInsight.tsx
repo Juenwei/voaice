@@ -42,7 +42,7 @@ const ProgressInsight = ({
         setLoading(true);
 
         const response = await fetch(
-          `${API_BASE_URL}/api/v1/analytics/${childId}`,
+          `${API_BASE_URL}/analytics/${childId}`,
           {
             method: "GET",
             headers: {

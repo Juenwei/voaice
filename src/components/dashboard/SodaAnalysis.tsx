@@ -103,7 +103,7 @@ const SODAAnalysis = () => {
         setHasData(false);
 
         const response = await fetch(
-          `${API_BASE_URL}/api/v1/analytics/${numericChildId}`,
+          `${API_BASE_URL}/analytics/${numericChildId}`,
           {
             headers: {
               Accept: "application/json",

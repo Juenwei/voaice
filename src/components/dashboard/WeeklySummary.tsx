@@ -424,7 +424,7 @@ const WeeklySummary = () => {
 
         const response = await fetch(
 
-          `${API_BASE_URL}/api/v1/weekly-analytics/${childId}?week_start=${weekStart}`,
+          `${API_BASE_URL}/weekly-analytics/${childId}?week_start=${weekStart}`,
 
           {
 
