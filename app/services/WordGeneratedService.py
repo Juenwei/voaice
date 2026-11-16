@@ -8,6 +8,8 @@ from langchain_google_genai import ChatGoogleGenerativeAI
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.output_parsers import StrOutputParser
 from fastapi import HTTPException, status
+from google import genai
+from google.genai import types
 from sqlalchemy import select, tuple_
 from sqlalchemy.orm import Session
 
@@ -16,6 +18,7 @@ from app.models.RefGameModel import RefGame
 from app.models.games.PhonemeModel import Phoneme
 from app.schemas.games import SentenceFormatResponse
 from app.services.GameHistoryService import GameHistoryService
+from app.services.ImageStorageService import get_image_storage_service
 from app.schemas.games.SentenceJsonSchema import SentenceWordResponse, SentencePhonemeResponse
 
 load_dotenv()
@@ -181,6 +184,53 @@ def get_llm():
 
 class WordGeneratedService:
 
+    @staticmethod
+    def _normalize_image_name(value: str) -> str:
+        return re.sub(r"[^a-z0-9]", "", value.lower())
+
+    @classmethod
+    def find_sentence_image(cls, clean_sentence: str) -> str:
+        """Find or generate an image whose filename matches the sentence."""
+        storage = get_image_storage_service()
+        normalized_sentence = cls._normalize_image_name(clean_sentence)
+
+        for image_key in storage.list_images(prefix="images"):
+            image_name = os.path.splitext(os.path.basename(image_key))[0]
+            normalized_image_name = cls._normalize_image_name(image_name)
+            if normalized_image_name == normalized_sentence:
+                return storage.get_public_url(image_key)
+
+        api_key = os.getenv("GEMINI_API_KEY")
+        if not api_key:
+            raise ValueError("GEMINI_API_KEY was not found. Please check your voaice-server/.env file.")
+
+        client = genai.Client(api_key=api_key)
+        response = client.models.generate_content(
+            model="gemini-2.5-flash-image",
+            contents=(
+                "Create one clear, colorful, cute and child-friendly illustration for 4-6 year olds depicting this sentence: "
+                f'"{clean_sentence}". Do not include any text, letters, labels, or watermark.'
+            ),
+            config=types.GenerateContentConfig(response_modalities=["IMAGE"]),
+        )
+
+        for candidate in response.candidates or []:
+            if candidate.content is None:
+                continue
+            for part in candidate.content.parts or []:
+                image_data = part.inline_data
+                if image_data is None or not isinstance(image_data.data, bytes):
+                    continue
+                mime_type = image_data.mime_type or "image/png"
+                extension = {
+                    "image/jpeg": ".jpg",
+                    "image/webp": ".webp",
+                }.get(mime_type, ".png")
+                file_path = f"images/{normalized_sentence}{extension}"
+                return storage.upload_image(image_data.data, file_path, content_type=mime_type)
+
+        raise RuntimeError(f"Gemini returned no image for sentence: {clean_sentence}")
+
     @classmethod
     def check_phoneme_mapping(cls, db: Session) -> dict[tuple[str, int, bool], int]:
         """Loads all canonical phonemes into an in-memory map: (phoneme_value, position, is_vowel) -> phoneme_id."""
@@ -275,6 +325,7 @@ class WordGeneratedService:
         return SentenceFormatResponse(
             sentence=clean_sentence,
             img_url="https://images.unsplash.com/photo-1560806887-1e4cd0b6cbd6?auto=format&fit=crop&w=800&q=80", # type: ignore
+            # img_url=cls.find_sentence_image(clean_sentence),
             words=word_details_list,
         )
 
@@ -374,12 +425,14 @@ class WordGeneratedService:
 
         chain = prompt | get_llm() | StrOutputParser()
 
+        # ai_msg = "apple, banana"
+
         ai_msg = chain.invoke({
             "prompt_content": prompt_content,
             "category": category_name,
             "completed_words": completed_words,
             "input": f"""
-                    Based on latest 30 exercises,
+                    Based on latest 3 exercises,
                     1- Average attempts for each words: {avg_attempts}
                     2- Average substitution: {avg_substitution}%
                     3- Average omission: {avg_omission}%
