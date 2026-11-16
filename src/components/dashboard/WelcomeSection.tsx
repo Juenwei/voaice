@@ -1,14 +1,10 @@
-
 import React from "react";
 import welcomeBackground from "../../assets/dashboard/welcome-background.png";
+import { useAuth } from "../../context/AuthContext";
 
-interface WelcomeSectionProps {
-    parentName: string;
-}
+const WelcomeSection: React.FC = () => {
+    const { user } = useAuth();
 
-const WelcomeSection: React.FC<WelcomeSectionProps> = ({
-    parentName,
-}) => {
     return (
         <section
             aria-label="Welcome"
@@ -54,7 +50,7 @@ const WelcomeSection: React.FC<WelcomeSectionProps> = ({
                         margin: 0,
                     }}
                 >
-                    Welcome back, {parentName}!
+                    Welcome back, {user?.name}!
                     <span
                         className="ml-2 inline-block"
                         role="img"
@@ -72,12 +68,11 @@ const WelcomeSection: React.FC<WelcomeSectionProps> = ({
                         lineHeight: 1.5,
                         letterSpacing: "0",
                         color: "#4f78b1",
-                        margin: "8px 0 0",
+                        margin: "8px 0 0 0",
                         maxWidth: "460px",
                     }}
                 >
-                    Let’s support your child’s speech
-                    and learning journey together.
+                    Let’s support your child’s speech and learning journey together.
                 </p>
             </div>
         </section>

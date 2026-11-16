@@ -127,5 +127,6 @@ export function playMascotCheer() {
   }
 }
 
-export { speakTherapyWord, localTTS, serverTTS, ttsConnector } from './TtsConnector';
+export { speakTherapyWord, localTTS, ttsConnector } from './TtsConnector';
+export { audioPreloadManager } from './AudioPreloadManager';
 

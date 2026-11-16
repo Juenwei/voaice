@@ -5,29 +5,39 @@
 
 import axios from 'axios';
 import {
-  CourseData,
   buildWordEvaluationInputsFromLevel,
   createEmptySodaErrorDetail,
   parseWordSyllabus,
   type ContentsWord,
   type ContentsWordPhoneme,
   type ContentsWordResponse,
+  type ContentsWordPhonemeResponse,
   type GameContentData,
   type GameContentPatchRequest,
   type GameContentResponse,
   type GameContentStatus,
   type GameProgress,
+  type GameProgressResponse,
   type GameStartRequest,
   type GameStartResponse,
+  type GameCompletionResponse,
+  type RefGameResponse,
   type PatchableGameContentStatus,
   type SodaErrorDetail,
-  type WordEvaluationInput
+  type WordEvaluationInput,
+  type TTSMode,
+  type TTSSpeed,
+  type TTSRequest,
+  type ServerVoiceEvaluationResponse
 } from '../types/GameModels';
 
 export type {
   GameStartRequest,
   GameStartResponse,
+  GameCompletionResponse,
+  RefGameResponse,
   GameProgress,
+  GameProgressResponse,
   GameContentData,
   GameContentResponse,
   GameContentStatus,
@@ -37,7 +47,12 @@ export type {
   ContentsWord,
   ContentsWordResponse,
   ContentsWordPhoneme,
-  SodaErrorDetail
+  ContentsWordPhonemeResponse,
+  SodaErrorDetail,
+  TTSMode,
+  TTSSpeed,
+  TTSRequest,
+  ServerVoiceEvaluationResponse
 };
 export {
   parseWordSyllabus,
@@ -63,6 +78,19 @@ export const apiClient = axios.create({
     'Content-Type': 'application/json'
   }
 });
+
+// Interceptor to prevent duplicate '/api/v1' if baseURL already ends with '/api/v1' and request path starts with '/api/v1'
+apiClient.interceptors.request.use((config) => {
+  if (config.url) {
+    const base = config.baseURL || '';
+    if (base.endsWith('/api/v1') && config.url.startsWith('/api/v1')) {
+      config.url = config.url.replace(/^\/?api\/v1/, '');
+    }
+  }
+  return config;
+});
+
+export const axiosInstance = apiClient;
 
 /**
  * Logs non-2xx server exceptions and network errors to the browser console for debugging.
@@ -126,61 +154,74 @@ export function extractFastApiErrorMessage(error: unknown): string {
 }
 
 /**
- * Calls `POST /games/start` on the FastAPI backend to start a new game session.
- * Expects `201 Created` (or 2xx) and returns `GameStartResponse`.
+ * 1. Start a new game and retrieve initial contents with audio URLs.
  */
-export async function startNewGame(payload: GameStartRequest): Promise<GameStartResponse> {
-  const endpoint = '/games/start';
+export const startNewGame = async (payload: {
+  child_id: number;
+  ref_game_id: number;
+  ref_category: number;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  generated_content: any[];
+} | GameStartRequest): Promise<GameStartResponse> => {
+  const endpoint = '/api/v1/games/start';
   try {
-    console.log(`Sending New game Request (payload: ${payload})`)
+    console.log(`Sending New game Request (payload:`, payload, `)`);
 
-    const response = await apiClient.post<GameStartResponse>(endpoint, payload, {
+    const response = await axiosInstance.post<GameStartResponse>(endpoint, payload, {
       headers: {
         'Content-Type': 'application/json'
       },
       validateStatus: (status) => status === 201 || (status >= 200 && status < 300)
     });
 
-    console.log(`New Game Created , game_id : ${response.data.id}`)
+    console.log(`New Game Created , game_id : ${response.data.id}`);
 
     return response.data;
   } catch (error: unknown) {
     logServerException(`POST ${endpoint}`, error);
     const message = extractFastApiErrorMessage(error);
-    throw new Error(message);
+    throw new Error(message, { cause: error });
   }
-}
+};
 
 /**
- * Calls `GET /games/{game_id}/resume` on the FastAPI backend to resume an existing game session.
- * Returns `GameStartResponse`.
+ * 2. Resume an existing game session by game_id.
  */
-export async function resumeGame(gameId: number): Promise<GameStartResponse> {
-  const endpoint = `/games/${encodeURIComponent(gameId)}/resume`;
-  console.log(`Sending Resume game Request (id: ${gameId})`)
+export const getResumeGameSession = async (gameId: number): Promise<GameStartResponse> => {
+  const endpoint = `/api/v1/games/${encodeURIComponent(gameId)}/resume`;
+  console.log(`Sending Resume game Request (id: ${gameId})`);
   try {
-    const response = await apiClient.get<GameStartResponse>(endpoint, {
+    const response = await axiosInstance.get<GameStartResponse>(endpoint, {
       validateStatus: (status) => status >= 200 && status < 300
     });
 
-    console.log(`Loaded Game, game_id : ${response.data.id}, Progress Id : ${response.data.progress.id}`)
+    console.log(
+      `Loaded Game, game_id : ${response.data.id}, Progress Id : ${response.data.progress?.id ?? response.data.progress}`
+    );
     return response.data;
   } catch (error: unknown) {
     logServerException(`GET ${endpoint}`, error);
     const message = extractFastApiErrorMessage(error);
-    throw new Error(message);
+    throw new Error(message, { cause: error });
   }
-}
+};
 
 /**
- * Calls `PATCH /games/metadata/content` on the FastAPI backend to update a single level's
+ * Backward compatibility alias for getResumeGameSession.
+ */
+export const resumeGame = getResumeGameSession;
+
+
+
+/**
+ * Calls `PATCH /api/games/content` on the FastAPI backend to update a single level's
  * (`game_contents`) status, tried_attempts, and word-level SODA evaluation results.
  * Expects `200 OK` (or 2xx) and returns `GameContentResponse`.
  */
 export async function patchGameContent(
   payload: GameContentPatchRequest
 ): Promise<GameContentResponse> {
-  const endpoint = '/games/metadata/content';
+  const endpoint = '/games/content';
   console.log(`Sending Game Content Patching , (id: ${payload.game_content_id}), to Status : ${payload.status}`)
   try {
     const response = await apiClient.patch<GameContentResponse>(endpoint, payload, {
@@ -195,7 +236,7 @@ export async function patchGameContent(
   } catch (error: unknown) {
     logServerException(`PATCH ${endpoint}`, error);
     const message = extractFastApiErrorMessage(error);
-    throw new Error(message);
+    throw new Error(message, { cause: error });
   }
 }
 
@@ -231,27 +272,237 @@ export async function skipGameContentLevel(
   });
 }
 
+
 /**
- * Convenience helper that calls `startNewGame` and converts the response into a `CourseData` instance
- * with levels ordered by `response.game_content_ids` (so `response.game_content_ids[0]` is loaded first).
+ * Error thrown when game completion calculation/recording fails.
+ * Provides structured flags for 409 Conflict, 404 Not Found, and 422 Unprocessable Entity.
  */
-export async function startNewGameCourse(payload: GameStartRequest): Promise<{
-  response: GameStartResponse;
-  courseData: CourseData;
-}> {
-  const response = await startNewGame(payload);
-  const courseData = CourseData.fromGameStartResponse(response);
-  return { response, courseData };
+export class GameCompletionError extends Error {
+  public statusCode?: number;
+  public isConflict: boolean;
+  public isNotFound: boolean;
+  public isUnprocessable: boolean;
+  public rawDetail: string | FastApiValidationErrorItem[] | unknown;
+
+  constructor(
+    message: string,
+    options?: {
+      statusCode?: number;
+      isConflict?: boolean;
+      isNotFound?: boolean;
+      isUnprocessable?: boolean;
+      rawDetail?: unknown;
+    }
+  ) {
+    super(message);
+    this.name = 'GameCompletionError';
+    this.statusCode = options?.statusCode;
+    this.isConflict = options?.isConflict ?? false;
+    this.isNotFound = options?.isNotFound ?? false;
+    this.isUnprocessable = options?.isUnprocessable ?? false;
+    this.rawDetail = options?.rawDetail;
+  }
 }
 
 /**
- * Convenience helper that calls `resumeGame` (`GET /games/{game_id}/resume`) and converts the response into a `CourseData` instance.
+ * Calls `POST /api/games/{game_id}/completions` on the FastAPI backend to calculate
+ * and record final completion metrics (SODA averages & overall score).
+ *
+ * @param gameId Primary key ID of the row in the `game` table (> 0).
+ * @returns Final game completion response with average SODA and overall percentage scores.
+ * @throws {GameCompletionError} on HTTP 404, 409, 422, or network failure.
  */
-export async function resumeGameCourse(gameId: number): Promise<{
-  response: GameStartResponse;
-  courseData: CourseData;
-}> {
-  const response = await resumeGame(gameId);
-  const courseData = CourseData.fromGameStartResponse(response);
-  return { response, courseData };
+export async function createGameCompletion(gameId: number): Promise<GameCompletionResponse> {
+  if (!gameId || gameId <= 0) {
+    throw new GameCompletionError(`Invalid gameId: ${gameId}. gameId must be a positive number (> 0).`, {
+      statusCode: 422,
+      isUnprocessable: true
+    });
+  }
+
+  const endpoint = `/games/${encodeURIComponent(gameId)}/completions`;
+  console.log(`[GameAPI] Sending Game Completion Request (POST ${endpoint})`);
+
+  try {
+    const response = await apiClient.post<GameCompletionResponse>(
+      endpoint,
+      undefined,
+      {
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        validateStatus: (status) => status === 201 || (status >= 200 && status < 300)
+      }
+    );
+
+    console.log(`[GameAPI] Game Completion Recorded successfully:`, response.data);
+    return response.data;
+  } catch (error: unknown) {
+    logServerException(`POST ${endpoint}`, error);
+
+    if (axios.isAxiosError<FastApiErrorResponse>(error)) {
+      const status = error.response?.status;
+      const detail = error.response?.data?.detail;
+      const formattedMessage = extractFastApiErrorMessage(error);
+
+      if (status === 409) {
+        const isAlreadyRecorded =
+          typeof detail === 'string' && detail.toLowerCase().includes('already exists');
+        const isIncompleteLevels =
+          typeof detail === 'string' && detail.toLowerCase().includes('incomplete');
+
+        throw new GameCompletionError(
+          isAlreadyRecorded
+            ? `Game completion already exists for game_id=${gameId}.`
+            : isIncompleteLevels
+              ? `Cannot complete game_id=${gameId}: some levels are still incomplete.`
+              : formattedMessage,
+          {
+            statusCode: 409,
+            isConflict: true,
+            rawDetail: detail
+          }
+        );
+      }
+
+      if (status === 404) {
+        throw new GameCompletionError(
+          typeof detail === 'string' && detail
+            ? detail
+            : `Game with id=${gameId} (or its game_progresses row) not found.`,
+          {
+            statusCode: 404,
+            isNotFound: true,
+            rawDetail: detail
+          }
+        );
+      }
+
+      if (status === 422) {
+        throw new GameCompletionError(
+          typeof detail === 'string' && detail
+            ? detail
+            : `Cannot complete game: No game_contents or contents_word rows exist for game_id=${gameId}.`,
+          {
+            statusCode: 422,
+            isUnprocessable: true,
+            rawDetail: detail
+          }
+        );
+      }
+
+      throw new GameCompletionError(formattedMessage, {
+        statusCode: status,
+        rawDetail: detail
+      });
+    }
+
+    if (error instanceof GameCompletionError) {
+      throw error;
+    }
+
+    const fallbackMessage =
+      error instanceof Error ? error.message : 'Failed to create game completion record.';
+    throw new GameCompletionError(fallbackMessage);
+  }
+}
+
+/**
+ * Calls `GET /ref-games/{game_id}` on the FastAPI backend to retrieve template details and questions.
+ * Handles 404 Not Found explicitly.
+ */
+export async function getRefGameById(gameId: number): Promise<RefGameResponse> {
+  const endpoint = `/ref-games/${encodeURIComponent(gameId)}`;
+  console.log(`Sending RefGame Request (id: ${gameId})`);
+  try {
+    const response = await apiClient.get<RefGameResponse>(endpoint, {
+      validateStatus: (status) => status >= 200 && status < 300
+    });
+
+    console.log(`Loaded RefGame, id: ${response.data.id}, name: ${response.data.name}`);
+    return response.data;
+  } catch (error: unknown) {
+    if (axios.isAxiosError(error) && error.response?.status === 404) {
+      logServerException(`GET ${endpoint}`, error);
+      throw new Error(`RefGame with id=${gameId} not found.`);
+    }
+
+    logServerException(`GET ${endpoint}`, error);
+    const message = extractFastApiErrorMessage(error);
+    throw new Error(message);
+  }
+}
+
+/**
+ * Calls `POST /api/v1/games/content/{id}/evaluate` on the FastAPI backend to evaluate
+ * recorded child speech (`audio/wav`) and directly mutate `game_contents` & `contents_word`.
+ *
+ * @param gameContentId Primary key ID of the `game_contents` row (`{id}`).
+ * @param wavAudioBlob 16-bit PCM `audio/wav` recording Blob.
+ * @param triedAttempts Current attempt count for this level (>= 1).
+ * @param levelData Optional full `GameContentData` metadata for the level.
+ */
+export async function evaluateGameContentSpeech(
+  gameContentId: number,
+  wavAudioBlob: Blob,
+  triedAttempts: number,
+  levelData?: GameContentData
+): Promise<ServerVoiceEvaluationResponse> {
+  const endpoint = `/games/content/${encodeURIComponent(gameContentId)}/evaluate`;
+  const formData = new FormData();
+  formData.append('file', wavAudioBlob, `recording_${gameContentId}.wav`);
+  formData.append('tried_attempts', String(Math.max(1, Math.floor(triedAttempts))));
+  if (levelData) {
+    formData.append('game_content', JSON.stringify(levelData));
+  }
+
+  console.log(
+    `[GameAPI] Sending Voice Evaluation Request (POST ${endpoint}, attempts: ${triedAttempts}, size: ${wavAudioBlob.size} bytes)`
+  );
+
+  try {
+    const response = await apiClient.post<ServerVoiceEvaluationResponse>(endpoint, formData, {
+      headers: {
+        'Content-Type': 'multipart/form-data'
+      },
+      validateStatus: (status) => status >= 200 && status < 300
+    });
+
+    console.log(`[GameAPI] Voice Evaluation Response (id: ${gameContentId}):`, response.data);
+    return response.data;
+  } catch (error: unknown) {
+    logServerException(`POST ${endpoint}`, error);
+    const message = extractFastApiErrorMessage(error);
+    throw new Error(message);
+  }
+}
+
+/**
+ * Calls `POST /tts` on the FastAPI backend (`gemini-3.8-flash-lite-tts` with `"Kore"` voice)
+ * and returns the raw binary `audio/wav` bytes as a `Blob`.
+ */
+export async function synthesizeServerSpeech(payload: TTSRequest): Promise<Blob> {
+  const endpoint = '/tts';
+  const lettersOnly = payload.word.replace(/[^a-zA-Z\s]/g, '').trim() || 'word';
+  const requestBody: TTSRequest = {
+    word: lettersOnly,
+    mode: payload.mode ?? 'normal',
+    speed: payload.speed ?? '2'
+  };
+
+  try {
+    const response = await apiClient.post<Blob>(endpoint, requestBody, {
+      responseType: 'blob',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      validateStatus: (status) => status >= 200 && status < 300
+    });
+
+    return new Blob([response.data], { type: 'audio/wav' });
+  } catch (error: unknown) {
+    logServerException(`POST ${endpoint}`, error);
+    const message = extractFastApiErrorMessage(error);
+    throw new Error(message);
+  }
 }

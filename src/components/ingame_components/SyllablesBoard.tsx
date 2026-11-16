@@ -3,11 +3,12 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { GameContent } from '../../types/GameModels';
 import type { GameState } from '../../utils/GameStateMachine';
 import { playTapSound, speakTherapyWord } from '../../utils/SoundEffects';
 import { VectorIcon } from '../../data/game_mock/SampleIllustration';
+import { parseWordsAndSyllables } from '../../utils/WordSeperator';
 
 // ============================================================================
 // Script-Scope Theme Templates (Color & Border definitions)
@@ -18,7 +19,7 @@ export interface SyllableColorTheme {
   borderColor: string; // Border color class
 }
 
-// Template 1: Light orange background with dark orange border
+// Template 1: Rich orange background with dark orange border (Row 2 Syllables)
 export const ORANGE_CLICK_THEME: SyllableColorTheme = {
   bgColor: 'bg-[#ffedd5]',
   borderColor: 'border-[#ea580c]'
@@ -30,18 +31,24 @@ export const WHITE_HINT_THEME: SyllableColorTheme = {
   borderColor: 'border-[#e2e8f0]'
 };
 
+// Template 3: Light golden-amber background with golden border (Row 1 Words)
+export const GOLDEN_WORD_THEME: SyllableColorTheme = {
+  bgColor: 'bg-[#fffbeb]',
+  borderColor: 'border-[#f59e0b]'
+};
+
 // ============================================================================
-// Helper: MusicalNoteBadge (invoked on syllable button click)
+// Helper: MusicalNoteBadge (invoked on button click / speech)
 // ============================================================================
 
 export const MusicalNoteBadge: React.FC = () => (
-  <div className="absolute -top-3 -right-3 bg-[#13ba82] text-white rounded-full w-7 h-7 sm:w-8 sm:h-8 flex items-center justify-center shadow-md animate-bounce ring-2 ring-white">
+  <div className="absolute -top-3 -right-3 bg-[#13ba82] text-white rounded-full w-7 h-7 sm:w-8 sm:h-8 flex items-center justify-center shadow-md animate-bounce ring-2 ring-white z-10 pointer-events-none">
     <VectorIcon name="music_note" className="w-4 h-4 sm:w-4.5 sm:h-4.5" />
   </div>
 );
 
 // ============================================================================
-// 1. SingleSyllablesVisual (Individual Syllable Button)
+// 1. SingleSyllablesVisual (Individual Syllable Button for Row 2 & SentenceBoard)
 // ============================================================================
 
 export interface SingleSyllablesVisualProps {
@@ -67,59 +74,28 @@ export const SingleSyllablesVisual: React.FC<SingleSyllablesVisualProps> = ({
   clickTheme = ORANGE_CLICK_THEME,
   hintTheme = WHITE_HINT_THEME,
   compact = false,
-  attemptsCount
+  attemptsCount = 0
 }) => {
-  // Own boolean isHighlighted state
-  const [isHighlighted, setIsHighlighted] = useState<boolean>(false);
-  const [isDisabled, setIsDisabled] = useState<boolean>(true);
+  // Button disabled is false when viewState == 'Idle' and attemptsCount >= 1
+  const isInteractive = viewState === 'Idle' && (attemptsCount ?? 0) > 0;
+  const isBoardDisabled = !isInteractive;
 
-  // 1. Listen to viewState changes with switch statement
-  // Button disabled is false when viewState == 'Idle' and attemptsCount >= 1, other is true
-  useEffect(() => {
-    switch (viewState) {
-      case 'Idle':
-        // When play attempts is 0/1st time, it is not interactable; from 2nd time (attemptsCount >= 1) it is interactable
-        setIsDisabled(attemptsCount !== undefined ? attemptsCount < 1 : false);
-        break;
-      case 'Preparing':
-      case 'Hinting':
-      case 'Recording':
-      case 'Evaluating':
-      default:
-        setIsDisabled(true);
-        break;
-    }
-  }, [viewState, attemptsCount]);
+  const isHighlighted = Boolean(isSelected && (activeHighlightIndex === null || activeHighlightIndex === id));
 
-  // 2. Local ID & activeHighlightIndex animation trigger
-  // Do highlight animation when pass in index is same as local id and isHighlighted == false
-  // Do unhighlight animation when pass in index is different and isHighlighted == true
-  useEffect(() => {
-    const isTarget = Boolean(isSelected && activeHighlightIndex === id);
-    if (isTarget && !isHighlighted) {
-      setIsHighlighted(true);
-    } else if (!isTarget && isHighlighted) {
-      setIsHighlighted(false);
-    }
-  }, [isSelected, activeHighlightIndex, id, isHighlighted]);
-
-  // Determine state-specific classes using the passed-in color templates
-  let stateClasses = '';
+  let stateClasses: string;
   if (isHighlighted) {
-    // Smooth scale up with glowing border and white fill
     stateClasses = `${hintTheme.bgColor} ${hintTheme.borderColor} border-3 text-[#855300] shadow-[0_0_24px_rgba(255,255,255,0.95)] scale-105 cursor-default`;
-  } else if (isSelected) {
-    // Button click animation with light orange background & dark orange border
+  } else if (isSelected && isInteractive) {
     stateClasses = `${clickTheme.bgColor} ${clickTheme.borderColor} border-3 text-[#855300] shadow-[0_0_24px_rgba(234,88,12,0.35)] scale-105 cursor-pointer`;
-  } else if (isDisabled) {
-    // Disabled (locked, recording, or hinting when unhighlighted)
-    stateClasses = 'bg-transparent border-transparent text-[#351900] pointer-events-none cursor-default shadow-none';
+  } else if (isSelected && !isInteractive) {
+    stateClasses = 'bg-white/95 border-2 border-[#855300]/30 text-[#855300] scale-105 cursor-default pointer-events-none shadow-sm';
+  } else if (isBoardDisabled) {
+    stateClasses = 'bg-transparent border-2 border-[#855300]/20 text-[#4d2800]/80 pointer-events-none cursor-default shadow-none';
   } else {
-    // Unlocked normal interactive state
-    stateClasses = 'bg-[#855300]/15 border-transparent hover:bg-white/20 active:scale-95 text-[#351900] cursor-pointer';
+    stateClasses = `${clickTheme.bgColor} ${clickTheme.borderColor} border-2 hover:bg-[#fed7aa] active:scale-95 text-[#855300] cursor-pointer shadow-sm`;
   }
 
-  const isButtonDisabled = isDisabled && !isHighlighted;
+  const isButtonDisabled = isBoardDisabled && !isHighlighted;
 
   return (
     <button
@@ -134,43 +110,48 @@ export const SingleSyllablesVisual: React.FC<SingleSyllablesVisualProps> = ({
       title={isButtonDisabled ? undefined : `Tap to listen to "${syllable.text}"`}
     >
       <span
-        className={`font-extrabold ${
+        className={`font-black ${
           compact
             ? 'text-xl sm:text-2xl md:text-3xl'
-            : 'text-3xl sm:text-5xl lg:text-6xl'
+            : 'text-2xl sm:text-4xl lg:text-5xl'
         } tracking-wide leading-none`}
       >
         {syllable.text}
       </span>
+
+      {/* Small caption for phoneme used: Soft cream/white badge theme */}
       <span
-        className={`${
-          compact
-            ? 'text-[9px] sm:text-[11px] mt-0.5'
-            : 'text-xs sm:text-sm mt-1'
-        } font-bold text-[#684000] tracking-wider uppercase`}
+        className={`px-2 py-0.5 rounded-full font-bold tracking-wider uppercase shadow-xs mt-1 select-none pointer-events-none transition-all duration-300 ${
+          compact ? 'text-[9px] sm:text-[10px]' : 'text-[10px] sm:text-xs'
+        } ${
+          isButtonDisabled
+            ? 'bg-transparent border border-[#855300]/20 text-[#4d2800]/60'
+            : 'bg-white/95 border border-[#ea580c]/30 text-[#855300]'
+        }`}
       >
         {syllable.phoneme}
       </span>
 
-      {/* Syllable sequence index badge: half-transparent background at bottom-right corner */}
+      {/* Syllable sequence index badge at bottom-right corner */}
       <span
         className={`absolute ${
           compact
             ? 'bottom-1 right-1.5 w-3.5 h-3.5 sm:w-4 sm:h-4 text-[9px] sm:text-[10px]'
             : 'bottom-1.5 right-2 sm:bottom-2 sm:right-2.5 w-4 h-4 sm:w-5 sm:h-5 text-[10px] sm:text-xs'
-        } rounded-full bg-black/35 text-white font-black flex items-center justify-center leading-none pointer-events-none select-none`}
+        } rounded-full text-white font-black flex items-center justify-center leading-none pointer-events-none select-none ${
+          isButtonDisabled ? 'bg-black/20' : 'bg-black/35'
+        }`}
       >
         {id + 1}
       </span>
 
-      {/* Musical note badge invoked when button is clicked */}
-      {isSelected && !isHighlighted && <MusicalNoteBadge />}
+      {(attemptsCount ?? 0) > 0 && <MusicalNoteBadge />}
     </button>
   );
 };
 
 // ============================================================================
-// 2. SyllablesGroup (Container & Separators for Syllables List)
+// 2. SyllablesGroup (Preserved for backwards-compatibility)
 // ============================================================================
 
 interface SyllablesGroupProps {
@@ -200,7 +181,6 @@ export const SyllablesGroup: React.FC<SyllablesGroupProps> = ({
     <div className="flex items-center flex-wrap gap-3 sm:gap-4 select-none">
       {syllables.map((syllable, index) => {
         const isClicked = clickedSyllableIndex === index;
-        // When activeSyllableIndex is null during karaoke, highlight all syllables
         const currentActiveIndex =
           activeSyllableIndex === null
             ? (isKaraokeHighlighted ? index : null)
@@ -252,11 +232,10 @@ export const BoardVisual: React.FC<BoardVisualProps> = ({
 }) => {
   return (
     <div
-      className={`relative w-full rounded-2xl sm:rounded-3xl transition-all duration-500 ease-in-out shadow-[0_8px_24px_-4px_rgba(254,166,25,0.35)] flex flex-row items-center justify-between border-2 px-5 sm:px-8 py-3.5 sm:py-4 gap-4 transform ${
+      className={`relative w-full rounded-2xl sm:rounded-3xl transition-all duration-500 ease-in-out shadow-[0_8px_24px_-4px_rgba(254,166,25,0.35)] flex flex-col justify-center border-2 px-4 sm:px-8 py-3.5 sm:py-5 gap-3 transform ${
         isHinting
-          // If Hinting, fill the remaining space after close the action bar.
-          ? 'flex-1 min-h-[100px] sm:min-h-[110px] h-full translate-y-1 sm:translate-y-2'
-          : 'shrink-0 h-auto translate-y-0'
+          ? 'flex-1 min-h-[120px] sm:min-h-[140px] h-full translate-y-1 sm:translate-y-2'
+          : 'shrink-0 min-h-[120px] h-auto translate-y-0'
       } ${
         isKaraokeHighlighted
           ? 'bg-[#ffe885] border-[#f59e0b] ring-6 ring-[#fef08a] shadow-[0_0_30px_rgba(254,166,25,0.55)]'
@@ -270,10 +249,10 @@ export const BoardVisual: React.FC<BoardVisualProps> = ({
 };
 
 // ============================================================================
-// Main SyllablesBoard Component
+// Main SyllablesBoard Component (Row 1 Words & Row 2 Syllables)
 // ============================================================================
 
-interface SyllablesBoardProps {
+export interface SyllablesBoardProps {
   levelData: GameContent;
   isKaraokeHighlighted: boolean;
   activeSyllableIndex?: number | null;
@@ -289,78 +268,306 @@ export const SyllablesBoard: React.FC<SyllablesBoardProps> = ({
   attemptsCount = 0
 }) => {
   const isHinting = viewState === 'Hinting' || (viewState as string) === 'flashcard_hinting';
-  const syllables = levelData.syllables;
 
-  const [clickedSyllableIndex, setClickedSyllableIndex] = useState<number | null>(null);
-  const clickTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Parse linked words (Row 1) and syllables with phoneme captions (Row 2)
+  const mappedData = useMemo(() => parseWordsAndSyllables(levelData), [levelData]);
 
+  // Active highlighted word index (-1 = all words highlighted during full sentence speech, null = none)
+  const [activeWordIndex, setActiveWordIndex] = useState<number | null>(null);
+
+  // Active highlighted syllable global indices in Row 2
+  const [highlightedSyllableIndices, setHighlightedSyllableIndices] = useState<number[]>([]);
+
+  // Whole sentence playback state
+  const [isFullSentenceActive, setIsFullSentenceActive] = useState<boolean>(false);
+
+  const activeTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Interaction rule: interactable when in Idle and attemptsCount >= 1
+  const isBoardDisabled = viewState !== 'Idle' || attemptsCount < 1;
+
+  // Cleanup timeout on unmount
   useEffect(() => {
     return () => {
-      if (clickTimeoutRef.current) {
-        clearTimeout(clickTimeoutRef.current);
+      if (activeTimeoutRef.current) {
+        clearTimeout(activeTimeoutRef.current);
       }
     };
   }, []);
 
-  const handleSyllableClick = (syllableText: string, index: number) => {
-    // Only interactable in Idle state and starting from second play attempt (attemptsCount >= 1)
-    if (viewState !== 'Idle') return;
-    if (attemptsCount < 1) return;
+  // Synchronize highlights with karaoke props from GamePage.tsx
+  useEffect(() => {
+    if (isKaraokeHighlighted) {
+      if (activeSyllableIndex === null || activeSyllableIndex === undefined) {
+        setActiveWordIndex(-1);
+        setHighlightedSyllableIndices(mappedData.syllables.map((s) => s.globalIndex));
+      } else {
+        const targetSyl = mappedData.syllables.find((s) => s.globalIndex === activeSyllableIndex);
+        if (targetSyl) {
+          setActiveWordIndex(targetSyl.wordIndex);
+          setHighlightedSyllableIndices([targetSyl.globalIndex]);
+        }
+      }
+    } else if (!isFullSentenceActive && activeWordIndex === null) {
+      setHighlightedSyllableIndices([]);
+    }
+  }, [isKaraokeHighlighted, activeSyllableIndex, mappedData, isFullSentenceActive, activeWordIndex]);
+
+  // =========================================================================
+  // Handlers for TTS Playback & Highlighting
+  // =========================================================================
+
+  /**
+   * TTS Playback for Whole Sentence (Left-hand side button in Row 1)
+   */
+  const handlePlayFullSentence = () => {
+    if (isBoardDisabled) return;
     playTapSound();
 
-    // Set clicked active state for visual feedback
-    setClickedSyllableIndex(index);
-    if (clickTimeoutRef.current) {
-      clearTimeout(clickTimeoutRef.current);
-    }
-    clickTimeoutRef.current = setTimeout(() => {
-      setClickedSyllableIndex(null);
-    }, 700);
+    setIsFullSentenceActive(true);
+    setActiveWordIndex(-1); // Highlights all words
+    setHighlightedSyllableIndices(mappedData.syllables.map((s) => s.globalIndex)); // Highlights all syllables
 
-    speakTherapyWord(syllableText.toLowerCase(), () => {
-      setClickedSyllableIndex(null);
+    if (activeTimeoutRef.current) {
+      clearTimeout(activeTimeoutRef.current);
+    }
+    // Safety fallback timer
+    activeTimeoutRef.current = setTimeout(() => {
+      setIsFullSentenceActive(false);
+      setActiveWordIndex(null);
+      setHighlightedSyllableIndices([]);
+    }, 4000);
+
+    const sentenceAudioUrl =
+      levelData.sentence_audio_url ??
+      (levelData.words?.length === 1 ? (levelData.words[0]?.audio_url ?? null) : null);
+
+    speakTherapyWord(mappedData.fullSentence.toLowerCase(), sentenceAudioUrl, () => {
+      if (activeTimeoutRef.current) clearTimeout(activeTimeoutRef.current);
+      setIsFullSentenceActive(false);
+      setActiveWordIndex(null);
+      setHighlightedSyllableIndices([]);
+    });
+  };
+
+  /**
+   * TTS Playback for an Individual Word in Row 1.
+   * Highlights the word and all of its corresponding syllables in Row 2.
+   */
+  const handleWordClick = (wordText: string, wordIdx: number, sylIndices: number[]) => {
+    if (isBoardDisabled) return;
+    playTapSound();
+
+    setActiveWordIndex(wordIdx);
+    setHighlightedSyllableIndices(sylIndices);
+
+    if (activeTimeoutRef.current) {
+      clearTimeout(activeTimeoutRef.current);
+    }
+    activeTimeoutRef.current = setTimeout(() => {
+      setActiveWordIndex(null);
+      setHighlightedSyllableIndices([]);
+    }, 2500);
+
+    const wordObj = levelData.words?.[wordIdx];
+    const wordAudioUrl = wordObj?.audio_url ?? null;
+
+    speakTherapyWord(wordText.toLowerCase(), wordAudioUrl, () => {
+      if (activeTimeoutRef.current) clearTimeout(activeTimeoutRef.current);
+      setActiveWordIndex(null);
+      setHighlightedSyllableIndices([]);
+    });
+  };
+
+  /**
+   * TTS Playback for an Individual Syllable in Row 2.
+   * Highlights the specific syllable and its parent word.
+   */
+  const handleSyllableClick = (
+    syllableText: string,
+    globalIndex: number,
+    parentWordIdx: number,
+    indexInWord: number
+  ) => {
+    if (isBoardDisabled) return;
+    playTapSound();
+
+    setActiveWordIndex(parentWordIdx);
+    setHighlightedSyllableIndices([globalIndex]);
+
+    if (activeTimeoutRef.current) {
+      clearTimeout(activeTimeoutRef.current);
+    }
+    activeTimeoutRef.current = setTimeout(() => {
+      setActiveWordIndex(null);
+      setHighlightedSyllableIndices([]);
+    }, 2000);
+
+    const wordObj = levelData.words?.[parentWordIdx];
+    const syllableAudioUrl = wordObj?.syllable_audio_url?.[indexInWord] ?? null;
+
+    speakTherapyWord(syllableText.toLowerCase(), syllableAudioUrl, () => {
+      if (activeTimeoutRef.current) clearTimeout(activeTimeoutRef.current);
+      setActiveWordIndex(null);
+      setHighlightedSyllableIndices([]);
     });
   };
 
   return (
     <BoardVisual isHinting={isHinting} isKaraokeHighlighted={isKaraokeHighlighted}>
-      {/* Left: Graphic EQ Icon + Dynamic Syllable Targets */}
-      <div className="flex items-center gap-3 sm:gap-5 w-auto justify-start">
-        <div className="w-11 h-11 sm:w-13 sm:h-13 rounded-2xl bg-[#855300]/15 flex items-center justify-center text-[#4d2800] shadow-inner shrink-0">
-          <VectorIcon name="graphic_eq" className="w-6 h-6 sm:w-7 sm:h-7" />
+      <div className="flex flex-col w-full gap-2.5 sm:gap-3.5 pr-20 sm:pr-28">
+        {/* =============================================================== */}
+        {/* ROW 1: Whole Sentence / Word Header + Play Button + Words       */}
+        {/* =============================================================== */}
+        <div className="flex items-center gap-2.5 sm:gap-3 flex-wrap">
+          {/* Left-hand side button: Text-to-Speech Whole Sentence */}
+          <button
+            type="button"
+            disabled={isBoardDisabled}
+            onClick={handlePlayFullSentence}
+            className={`w-10 h-10 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl flex items-center justify-center shrink-0 transition-all duration-300 shadow-sm ${
+              isFullSentenceActive && !isBoardDisabled
+                ? 'bg-white text-[#d97706] border-2 border-[#d97706] shadow-[0_0_16px_rgba(255,255,255,0.9)] scale-105 animate-pulse cursor-pointer'
+                : isBoardDisabled
+                ? 'bg-transparent text-[#4d2800]/40 border-2 border-[#855300]/20 cursor-default pointer-events-none shadow-none'
+                : 'bg-[#855300]/20 hover:bg-[#855300]/30 text-[#4d2800] border-2 border-[#855300]/30 active:scale-95 cursor-pointer'
+            }`}
+            title={isBoardDisabled ? undefined : 'Tap to listen to the full sentence'}
+            aria-label="Listen to full sentence"
+          >
+            <VectorIcon name="volume_up" className="w-5 h-5 sm:w-6 sm:h-6" />
+          </button>
+
+          {/* Row 1 Word Buttons: Light golden-amber theme */}
+          <div className="flex items-center flex-wrap gap-2 sm:gap-2.5">
+            {mappedData.words.map((word) => {
+              const isWordHighlighted =
+                activeWordIndex === word.wordIndex || activeWordIndex === -1;
+              const isSelected =
+                isWordHighlighted ||
+                (isKaraokeHighlighted &&
+                  (activeSyllableIndex === null ||
+                    word.syllableIndices.includes(activeSyllableIndex)));
+
+              return (
+                <button
+                  key={word.wordIndex}
+                  type="button"
+                  disabled={isBoardDisabled}
+                  onClick={() => handleWordClick(word.text, word.wordIndex, word.syllableIndices)}
+                  className={`relative px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl sm:rounded-2xl transition-all duration-300 font-extrabold text-base sm:text-xl lg:text-2xl tracking-wide flex items-center justify-center ${
+                    isSelected && !isBoardDisabled
+                      ? 'bg-[#fef3c7] border-2 border-[#d97706] text-[#78350f] scale-105 shadow-[0_0_16px_rgba(245,158,11,0.5)] ring-2 ring-white cursor-pointer'
+                      : isSelected && isBoardDisabled
+                      ? 'bg-white/90 border-2 border-[#d97706]/40 text-[#78350f] scale-105 shadow-sm cursor-default pointer-events-none'
+                      : isBoardDisabled
+                      ? 'bg-transparent border-2 border-[#855300]/20 text-[#4d2800]/70 cursor-default pointer-events-none shadow-none'
+                      : 'bg-[#fffbeb] hover:bg-white text-[#78350f] border-2 border-[#f59e0b] shadow-xs active:scale-95 cursor-pointer'
+                  }`}
+                  title={isBoardDisabled ? undefined : `Tap to listen to "${word.text}"`}
+                >
+                  <span>{word.text}</span>
+                  {attemptsCount > 0 && <MusicalNoteBadge />}
+                </button>
+              );
+            })}
+          </div>
         </div>
 
-        <div className="flex flex-col">
-          <span className="text-xs uppercase tracking-widest font-extrabold text-[#4d2800]/80 block mb-1">
-            Say the sounds
-          </span>
+        {/* Divider Line between Row 1 and Row 2 */}
+        <div className="w-full h-px bg-[#855300]/15 my-0.5" />
 
-          {/* Dynamic Syllables Container */}
-          <SyllablesGroup
-            syllables={syllables}
-            viewState={viewState}
-            isKaraokeHighlighted={isKaraokeHighlighted}
-            activeSyllableIndex={activeSyllableIndex}
-            clickedSyllableIndex={clickedSyllableIndex}
-            onSyllableClick={handleSyllableClick}
-            clickTheme={ORANGE_CLICK_THEME}
-            hintTheme={WHITE_HINT_THEME}
-            attemptsCount={attemptsCount}
-          />
+        {/* =============================================================== */}
+        {/* ROW 2: Separated Syllable Pieces with Phoneme Captions          */}
+        {/* =============================================================== */}
+        <div className="flex items-center flex-wrap gap-2 sm:gap-3 select-none">
+          {mappedData.syllables.map((syl, index) => {
+            const isSyllableHighlighted =
+              highlightedSyllableIndices.includes(syl.globalIndex) ||
+              (isKaraokeHighlighted &&
+                (activeSyllableIndex === null || activeSyllableIndex === syl.globalIndex));
+            const isSelected = isSyllableHighlighted;
+
+            return (
+              <React.Fragment key={syl.globalIndex}>
+                {index > 0 && syl.indexInWord === 0 ? (
+                  // Spacing / pipe divider between syllables of different words
+                  <span className="text-[#855300]/35 text-xl sm:text-2xl font-light mx-0.5">
+                    |
+                  </span>
+                ) : index > 0 ? (
+                  // Syllable separator dot within the same word
+                  <span className="text-[#855300]/60 text-2xl sm:text-3xl leading-none select-none font-black">
+                    •
+                  </span>
+                ) : null}
+
+                {/* Syllable Button: Rich orange theme + Soft cream/white phoneme caption */}
+                <button
+                  type="button"
+                  disabled={isBoardDisabled}
+                  onClick={() =>
+                    handleSyllableClick(syl.text, syl.globalIndex, syl.wordIndex, syl.indexInWord)
+                  }
+                  className={`relative px-3.5 sm:px-5 py-2 sm:py-2.5 rounded-2xl sm:rounded-3xl flex flex-col items-center justify-center transition-all duration-300 ease-in-out ${
+                    isSelected && !isBoardDisabled
+                      ? 'bg-white border-3 border-[#ea580c] text-[#855300] shadow-[0_0_24px_rgba(255,255,255,0.95)] scale-105 cursor-pointer'
+                      : isSelected && isBoardDisabled
+                      ? 'bg-white/95 border-3 border-[#ea580c]/50 text-[#855300] shadow-[0_0_16px_rgba(255,255,255,0.8)] scale-105 cursor-default pointer-events-none'
+                      : isBoardDisabled
+                      ? 'bg-transparent border-2 border-[#855300]/20 text-[#4d2800]/80 pointer-events-none cursor-default shadow-none'
+                      : 'bg-[#ffedd5] hover:bg-[#fed7aa] border-2 border-[#ea580c] text-[#855300] active:scale-95 shadow-sm cursor-pointer'
+                  }`}
+                  title={isBoardDisabled ? undefined : `Tap to listen to syllable "${syl.text}"`}
+                >
+                  {/* Syllable Text */}
+                  <span className="font-black text-2xl sm:text-4xl lg:text-5xl tracking-wide leading-none">
+                    {syl.text}
+                  </span>
+
+                  {/* Phoneme Caption: Soft cream/white badge theme when active; transparent + faded border on attempt 0 */}
+                  <span
+                    className={`px-2 py-0.5 rounded-full text-[10px] sm:text-xs font-bold tracking-wider uppercase shadow-xs mt-1 pointer-events-none select-none transition-all duration-300 ${
+                      isBoardDisabled
+                        ? 'bg-transparent border border-[#855300]/20 text-[#4d2800]/60'
+                        : 'bg-white/95 border border-[#ea580c]/30 text-[#855300]'
+                    }`}
+                  >
+                    {syl.phoneme}
+                  </span>
+
+                  {/* Syllable sequence index badge at bottom right */}
+                  <span
+                    className={`absolute bottom-1 right-1.5 sm:bottom-1.5 sm:right-2 w-4 h-4 text-[9px] sm:text-[10px] rounded-full text-white font-black flex items-center justify-center leading-none pointer-events-none select-none ${
+                      isBoardDisabled ? 'bg-black/20' : 'bg-black/35'
+                    }`}
+                  >
+                    {syl.globalIndex + 1}
+                  </span>
+
+                  {/* Musical Note Badge */}
+                  {attemptsCount > 0 && <MusicalNoteBadge />}
+                </button>
+              </React.Fragment>
+            );
+          })}
         </div>
       </div>
 
-      {/* Right: Badge with Dynamic Count "{LevelData.syllables.length} Syllables" placed at top right corner without button background */}
+      {/* Top Right: Badges with Dynamic Word and Syllable Counts */}
       <div className="absolute top-2.5 right-4 sm:top-3 sm:right-6 flex flex-col items-end gap-0.5 select-none pointer-events-none">
-      <div className="inline-flex items-center gap-1.5 text-[#5c3000] font-extrabold text-xs sm:text-sm bg-transparent">
+        <div className="inline-flex items-center gap-1.5 text-[#5c3000] font-extrabold text-xs sm:text-sm bg-transparent">
           <VectorIcon name="segment" className="w-4 h-4 sm:w-4.5 sm:h-4.5 text-[#855300]" />
-          <span>{syllables.length} Syllables</span>
+          <span>
+            {mappedData.words.length > 1
+              ? `${mappedData.words.length} Words • ${mappedData.syllables.length} Syllables`
+              : `${mappedData.syllables.length} Syllables`}
+          </span>
         </div>
         <span className="text-[10px] sm:text-[11px] font-bold text-[#684000]/75 tracking-wide text-right">
-          Tap syllable to listen
+          {isBoardDisabled ? 'Listen and prepare to speak' : 'Tap word or syllable to listen'}
         </span>
       </div>
     </BoardVisual>
   );
 };
-

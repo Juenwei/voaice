@@ -106,17 +106,22 @@ export function startVoiceDataRecorder(params: StartVoiceRecorderParams): MediaR
     recorder.ondataavailable = (event: BlobEvent) => {
       if (event.data && event.data.size > 0 && recordedChunksRef?.current) {
         recordedChunksRef.current.push(event.data);
+        if (recordedAudioBlobRef) {
+          const mimeType = recorder.mimeType || 'audio/webm';
+          recordedAudioBlobRef.current = new Blob(recordedChunksRef.current, { type: mimeType });
+        }
       }
     };
 
     recorder.onstop = () => {
-      if (recordedChunksRef?.current && recordedAudioBlobRef) {
+      if (recordedChunksRef?.current && recordedChunksRef.current.length > 0 && recordedAudioBlobRef) {
         const mimeType = recorder.mimeType || 'audio/webm';
         recordedAudioBlobRef.current = new Blob(recordedChunksRef.current, { type: mimeType });
       }
     };
 
-    recorder.start();
+    // Collect audio chunks every 100ms so the recorded Blob is immediately ready on stop
+    recorder.start(100);
     if (mediaRecorderRef) {
       mediaRecorderRef.current = recorder;
     }

@@ -1,5 +1,8 @@
 import { getAuthToken } from "@/src/lib/auth-client";
-import type { ChildAnalytics } from "@/src/types/analytics";
+import type {
+  ChildAnalytics,
+  PracticeGuidance,
+} from "@/src/types/analytics";
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
 
@@ -67,15 +70,34 @@ export async function getChildAnalytics(
   return (await response.json()) as ChildAnalytics;
 }
 
-export async function getEmptyAnalyticsPreview(): Promise<ChildAnalytics> {
+export async function getPracticeGuidance(
+  childId: number,
+  signal?: AbortSignal
+): Promise<PracticeGuidance> {
   if (!API_BASE_URL) {
-    throw new Error("VITE_API_BASE_URL must be configured to preview empty analytics.");
+    throw new Error(
+      "VITE_API_BASE_URL must be configured to load practice guidance."
+    );
   }
 
-  const response = await fetch(`${API_BASE_URL}/analytics/empty-preview`);
+  const response = await fetch(
+    `${API_BASE_URL}/analytics/${childId}/practice-guidance`,
+    {
+      headers: {
+        Accept: "application/json",
+      },
+      signal,
+    }
+  );
+
   if (!response.ok) {
-    throw new Error(`Empty Analytics preview failed: ${response.status}`);
+    const body = (await response.json().catch(() => null)) as
+      | { detail?: string }
+      | null;
+    throw new Error(
+      body?.detail ?? `Practice guidance request failed: ${response.status}`
+    );
   }
 
-  return (await response.json()) as ChildAnalytics;
+  return (await response.json()) as PracticeGuidance;
 }

@@ -113,7 +113,10 @@ export const SentenceBoard: React.FC<SentenceBoardProps> = ({
       setClickedWordIndex(null);
     }, 700);
 
-    speakTherapyWord(wordText.toLowerCase(), () => {
+    const wordObj = levelData.words?.[index];
+    const wordAudioUrl = wordObj?.audio_url ?? null;
+
+    speakTherapyWord(wordText.toLowerCase(), wordAudioUrl, () => {
       setClickedWordIndex(null);
     });
   };
@@ -172,7 +175,7 @@ export const SentenceBoard: React.FC<SentenceBoardProps> = ({
           <span>{words.length} Words</span>
         </div>
         <span className="text-[10px] sm:text-[11px] font-bold text-[#684000]/75 tracking-wide text-right">
-          Tap word to listen
+          {attemptsCount < 1 || viewState !== 'Idle' ? 'Listen and prepare to speak' : 'Tap word to listen'}
         </span>
       </div>
     </BoardVisual>

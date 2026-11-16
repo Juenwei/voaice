@@ -1,5 +1,9 @@
 
 import type { ContinuePracticeItem } from "../data/mock-data-activity";
+// import animalsImg from "../assets/activity/animals.png";
+// import fruitsImg from "../assets/activity/fruits.png";
+// import transportationsImg from "../assets/activity/transportation.png";
+// import activitiesImg from "../assets/activity/activities.png";
 
 // Read API URL directly from .env
 const API_BASE_URL =
@@ -164,6 +168,32 @@ export async function getGameResume(
 
     return response.json();
 }
+
+// ==========================================
+// 4. CATEGORY MAPPING
+// ==========================================
+
+// const categoryDetails: Record<
+//     number,
+//     { name: string; image: string }
+// > = {
+//     1: {
+//         name: "Animals",
+//         image: animalsImg,
+//     },
+//     2: {
+//         name: "Fruits",
+//         image: fruitsImg,
+//     },
+//     3: {
+//         name: "Transportation",
+//         image: transportationsImg,
+//     },
+//     4: {
+//         name: "Activities",
+//         image: activitiesImg,
+//     },
+// };
 
 const categoryImages: Record<string, string> = {
     activities: new URL("../assets/activity/activities.png", import.meta.url).href,

@@ -1,16 +1,14 @@
-/**
- * @license
- * SPDX-License-Identifier: Apache-2.0
- */
-
 /* ========================================================================= */
 /* FASTAPI REQUEST & RESPONSE SCHEMAS (/games/start & /resume & PATCH)   */
 /* ========================================================================= */
+
+import type { GeneratedGameContent } from "../services/activityApi";
 
 export interface GameStartRequest {
   ref_game_id: number;
   child_id: number;
   ref_category: number;
+  generated_content: GeneratedGameContent[];
 }
 
 export interface SodaErrorDetail {
@@ -37,58 +35,147 @@ export interface GameContentPatchRequest {
   words?: WordEvaluationInput[]; // Ignored when status === "skipped"; required to match all level words when status === "completed"
 }
 
-export interface ContentsWordPhoneme {
+export interface ContentsWordPhonemeResponse {
   contents_word_id: number;
   phoneme_seq_order: number;
   phoneme_id: number;
 }
 
-export interface ContentsWord {
+export type ContentsWordPhoneme = ContentsWordPhonemeResponse;
+
+export interface ContentsWordResponse {
   id: number;
   game_content_id: number;
   word: string;
-  syllabus: string; // JSON-encoded string array, e.g. '["Ap", "ple"]'
-  substitution: SodaErrorDetail | null;
-  addition: SodaErrorDetail | null;
-  distortion: SodaErrorDetail | null;
-  omission: SodaErrorDetail | null;
-  pcc_score: number | null;
-  phonemes: ContentsWordPhoneme[];
+  syllabus: string; // e.g., '["ap", "ple"]'
+  audio_url: string | null; // S3 URL for normal word pronunciation
+  syllable_audio_url: string[] | null; // Array of S3 URLs matching syllabus index
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  substitution?: any | null;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  addition?: any | null;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  distortion?: any | null;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  omission?: any | null;
+  pcc_score?: number | null;
+  phonemes?: ContentsWordPhonemeResponse[];
 }
 
-export type ContentsWordResponse = ContentsWord;
+export type ContentsWord = ContentsWordResponse;
 
 export type GameContentStatus = 'incomplete' | 'completed' | 'skipped';
 
-export interface GameContentData {
+export interface GameContentResponse {
   id: number;
   game_progress_id: number;
-  status: GameContentStatus;
+  status: 'incomplete' | 'completed' | 'skipped';
   sentence: string;
   img_url: string;
-  video_url: string | null;
+  video_url?: string | null;
+  sentence_audio_url: string | null; // S3 URL for sentence (null if single-word level)
   tried_attempts: number;
-  sentence_pcc_score: number | null; // Auto-calculated average of word pcc_scores (or 0 if skipped)
-  words: ContentsWord[];
+  sentence_pcc_score?: number | null;
+  words: ContentsWordResponse[];
 }
 
-export type GameContentResponse = GameContentData;
+export type GameContentData = GameContentResponse;
 
-export interface GameProgress {
+export interface GameProgressResponse {
   id: number;
   game_id: number;
-  status: string; // "incomplete" | "completed"
-  game_at: string | null; // ISO 8601 datetime string
-  contents: GameContentData[];
+  status: string;
+  game_at?: string | null;
+  contents: GameContentResponse[];
 }
+
+export type GameProgress = GameProgressResponse;
 
 export interface GameStartResponse {
   id: number;
   child_id: number;
-  ref_game_id: number;
-  ref_category_id: number;
-  progress: GameProgress;
-  game_content_ids?: number[]; // Ordered queue of level IDs to play (incomplete first, then skipped)
+  ref_game_id?: number | null;
+  ref_category_id?: number | null;
+  progress: GameProgressResponse;
+  game_content_ids: number[];
+}
+
+
+/**
+ * Final game session completion metrics recorded in `game_completions` table (`POST /api/games/{game_id}/completions`).
+ */
+export interface GameCompletionResponse {
+  id: number;
+  game_progress_id: number;
+  ovr_substitution: number; // SODA substitution error rate (0.00 - 100.00)
+  ovr_omission: number;     // SODA omission error rate (0.00 - 100.00)
+  ovr_distortion: number;   // SODA distortion error rate (0.00 - 100.00)
+  ovr_addition: number;     // SODA addition error rate (0.00 - 100.00)
+  ovr_score: number;        // Overall percentage score (0.00 - 100.00)
+  avg_tried_attempt : number;
+  created_at: string | null; // ISO 8601 timestamp
+  updated_at: string | null; // ISO 8601 timestamp
+}
+
+/**
+ * Reference game template and default questions (`GET /api/ref-games/{game_id}`).
+ */
+export interface RefGameResponse {
+  id: number;
+  name: string;
+  description: string | null;
+  questions: any;
+}
+
+/* ========================================================================= */
+/* SERVER VOICE RECOGNITION & SERVER TTS SCHEMAS                             */
+/* ========================================================================= */
+
+/**
+ * TTS synthesis mode:
+ * - `"normal"`: Pronounces the full word clearly.
+ * - `"syllable"`: Pronounces each syllable chunk separated by pauses, then pronounces the whole word (e.g. "ap ... ple ... apple").
+ */
+export type TTSMode = 'normal' | 'syllable';
+
+/**
+ * TTS synthesis speaking speed:
+ * - `"1"`: Slow (with distinct pauses).
+ * - `"2"`: Medium (natural conversational pace).
+ * - `"3"`: Fast (brisk, yet clear).
+ */
+export type TTSSpeed = '1' | '2' | '3';
+
+/**
+ * Request schema (`TTSRequest`) for Server TTS synthesis (`audio/wav` via Google Gemini API `gemini-3.8-flash-lite-tts` with `"Kore"` voice).
+ */
+export interface TTSRequest {
+  word: string; // The English word to synthesize (letters only)
+  mode?: TTSMode; // default: "normal"
+  speed?: TTSSpeed; // default: "2"
+}
+
+/**
+ * Response schema from `POST /api/v1/games/content/{id}/evaluate` when the backend
+ * directly evaluates the recorded WAV audio and mutates `game_contents` & `contents_word`.
+ * Supports both wrapped (`updated_content`) and direct (`GameContentData`) fields.
+ */
+export interface ServerVoiceEvaluationResponse {
+  id?: number;
+  game_content_id?: number;
+  game_progress_id?: number;
+  status?: GameContentStatus;
+  is_pass?: boolean;
+  sentence?: string;
+  img_url?: string;
+  video_url?: string | null;
+  sentence_audio_url?: string | null;
+  audio_url?: string | null;
+  tried_attempts?: number;
+  sentence_pcc_score?: number | null;
+  earned_stars?: number;
+  words?: ContentsWordResponse[];
+  updated_content?: GameContentData;
 }
 
 /* ========================================================================= */
@@ -232,9 +319,10 @@ export class GameContent implements GameContentData {
   sentence: string;
   img_url: string;
   video_url: string | null;
+  sentence_audio_url: string | null;
   tried_attempts: number;
   sentence_pcc_score: number | null;
-  words: ContentsWord[];
+  words: ContentsWordResponse[];
 
   // UI convenience fields used by ItemSplashCard, SyllablesBoard, SentenceBoard, and GamePage
   syllables: SyllablesData[];
@@ -251,7 +339,8 @@ export class GameContent implements GameContentData {
     status: GameContentStatus = 'incomplete',
     tried_attempts: number = 0,
     sentence_pcc_score: number | null = null,
-    words: ContentsWord[] = []
+    words: ContentsWordResponse[] = [],
+    sentence_audio_url: string | null = null,
   ) {
     const safeSentence = sentence ?? '';
     const safeImgUrl = img_url ?? '';
@@ -264,6 +353,7 @@ export class GameContent implements GameContentData {
     this.sentence = safeSentence;
     this.img_url = safeImgUrl;
     this.video_url = video_url ?? null;
+    this.sentence_audio_url = sentence_audio_url;
     this.tried_attempts = tried_attempts ?? 0;
     this.sentence_pcc_score = sentence_pcc_score ?? null;
     this.words = safeWords;
@@ -280,6 +370,7 @@ export class GameContent implements GameContentData {
     const syllables = buildSyllablesFromWords(safeWords, safeSentence);
     const wordCount = safeSentence.trim().split(/\s+/).filter(Boolean).length;
     const defaultMaxTime = wordCount > 1 ? 8.0 : 6.0;
+    const sentenceAudioUrl = data?.sentence_audio_url;
 
     return new GameContent(
       data?.id ?? 0,
@@ -292,7 +383,8 @@ export class GameContent implements GameContentData {
       data?.status ?? 'incomplete',
       data?.tried_attempts ?? 0,
       data?.sentence_pcc_score ?? null,
-      safeWords
+      safeWords,
+      sentenceAudioUrl
     );
   }
 }
