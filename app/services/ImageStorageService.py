@@ -1,63 +1,45 @@
 import os
+from urllib.parse import quote
 
-import boto3
-from botocore.exceptions import ClientError
-from dotenv import load_dotenv
+from google.api_core.exceptions import NotFound
 
-load_dotenv()
+from app.services.storage.GCPStorageService import GCPStorageService
 
 
 class ImageStorageService:
-    """AWS S3 implementation for storing uploaded images."""
+    """Google Cloud Storage implementation for storing uploaded images."""
 
-    def __init__(
-        self,
-        bucket_name: str | None = None,
-        region: str | None = None,
-        access_key_id: str | None = None,
-        secret_access_key: str | None = None,
-    ) -> None:
-        self.bucket_name = bucket_name or os.getenv("AWS_S3_BUCKET_NAME", "")
-        self.region = region or os.getenv("AWS_REGION", "ap-southeast-1")
-        aws_access_key = access_key_id or os.getenv("AWS_ACCESS_KEY_ID")
-        aws_secret_key = secret_access_key or os.getenv("AWS_SECRET_ACCESS_KEY")
+    def __init__(self) -> None:
+        self.storage = GCPStorageService()
+        self.bucket_name = self.storage.bucket_name
+        self.bucket = self.storage.bucket
 
-        if not self.bucket_name:
-            raise ValueError("AWS_S3_BUCKET_NAME is not configured in environment.")
-        if not aws_access_key or not aws_secret_key:
-            raise ValueError("AWS_ACCESS_KEY_ID or AWS_SECRET_ACCESS_KEY is not configured in environment.")
-
-        self.s3_client = boto3.client(
-            "s3",
-            region_name=self.region,
-            aws_access_key_id=aws_access_key,
-            aws_secret_access_key=aws_secret_key,
-        )
-        self.base_url = f"https://{self.bucket_name}.s3.{self.region}.amazonaws.com"
+        self.backend_url = (
+            os.getenv("CLOUD_RUN_SERVICE_URL")
+            or os.getenv("BACKEND_URL")
+            or os.getenv("LOCAL_BACKEND_URL")
+            or "http://localhost:8000"
+        ).rstrip("/")
+        raw_prefix = os.getenv("API_PREFIX", "/api/v1")
+        self.api_prefix = f"/{raw_prefix.strip('/')}" if raw_prefix else ""
 
     def get_public_url(self, file_path: str) -> str:
         clean_key = file_path.lstrip("/")
-        return f"{self.base_url}/{clean_key}"
+        encoded_key = quote(clean_key, safe="/")
+        return f"{self.backend_url}{self.api_prefix}/images/content/{encoded_key}"
 
     def file_exists(self, file_path: str) -> bool:
         clean_key = file_path.lstrip("/")
-        try:
-            self.s3_client.head_object(Bucket=self.bucket_name, Key=clean_key)
-            return True
-        except ClientError as exc:
-            error_code = exc.response.get("Error", {}).get("Code", "")
-            if error_code in ("404", "NoSuchKey", "403"):
-                return False
-            raise
+        return self.bucket.blob(clean_key).exists(client=self.storage.client)
 
     def upload_image(self, image_bytes: bytes, file_path: str, content_type: str = "image/jpeg") -> str:
         clean_key = file_path.lstrip("/")
-        self.s3_client.put_object(
-            Bucket=self.bucket_name,
-            Key=clean_key,
-            Body=image_bytes,
-            ContentType=content_type,
-            CacheControl="public, max-age=31536000, immutable",
+        blob = self.bucket.blob(clean_key)
+        blob.cache_control = "public, max-age=31536000, immutable"
+        blob.upload_from_string(
+            data=image_bytes,
+            content_type=content_type,
+            client=self.storage.client,
         )
         return self.get_public_url(clean_key)
 
@@ -66,24 +48,28 @@ class ImageStorageService:
 
     def delete_image(self, file_path: str) -> bool:
         clean_key = file_path.lstrip("/")
+        blob = self.bucket.blob(clean_key)
         try:
-            self.s3_client.delete_object(Bucket=self.bucket_name, Key=clean_key)
+            blob.delete(client=self.storage.client)
             return True
-        except ClientError:
+        except NotFound:
             return False
 
     def list_images(self, prefix: str = "images/") -> list[str]:
         clean_prefix = prefix.strip("/")
-        response = self.s3_client.list_objects_v2(Bucket=self.bucket_name, Prefix=f"{clean_prefix}/" if clean_prefix else "")
-        contents = response.get("Contents", [])
-        return [item["Key"] for item in contents if item.get("Key")]
+        blob_prefix = f"{clean_prefix}/" if clean_prefix else ""
+        return [
+            blob.name
+            for blob in self.bucket.list_blobs(prefix=blob_prefix)
+            if blob.name
+        ]
 
     def get_image(self, file_path: str) -> bytes | None:
         clean_key = file_path.lstrip("/")
+        blob = self.bucket.blob(clean_key)
         try:
-            response = self.s3_client.get_object(Bucket=self.bucket_name, Key=clean_key)
-            return response.get("Body").read()
-        except ClientError:
+            return blob.download_as_bytes(client=self.storage.client)
+        except NotFound:
             return None
 
 
@@ -91,7 +77,7 @@ _image_storage_instance: ImageStorageService | None = None
 
 
 def get_image_storage_service() -> ImageStorageService:
-    """Factory returning the configured image storage service."""
+    """Factory returning the Google Cloud image storage service."""
     global _image_storage_instance
     if _image_storage_instance is None:
         _image_storage_instance = ImageStorageService()

@@ -1,3 +1,4 @@
+import mimetypes
 import os
 import re
 from pathlib import Path
@@ -11,7 +12,7 @@ from app.services.ImageStorageService import get_image_storage_service
 from app.services.WordGeneratedService import WordGeneratedService
 
 
-API_PREFIX = os.getenv("API_PREFIX")
+API_PREFIX = os.getenv("API_PREFIX", "/api/v1") or "/api/v1"
 
 router = APIRouter(prefix=f"{API_PREFIX}/images", tags=["images"])
 
@@ -110,6 +111,24 @@ async def list_images(prefix: str = "images") -> list[dict[str, str]]:
         }
         for key in keys
     ]
+
+
+@router.get("/content/{file_path:path}")
+async def get_image_content(file_path: str) -> Response:
+    storage = get_image_storage_service()
+    image_bytes = storage.get_image(file_path)
+    if image_bytes is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Image not found.",
+        )
+
+    media_type = mimetypes.guess_type(file_path)[0] or "application/octet-stream"
+    return Response(
+        content=image_bytes,
+        media_type=media_type,
+        headers={"Cache-Control": "public, max-age=31536000, immutable"},
+    )
 
 
 @router.get("/{file_path:path}")
