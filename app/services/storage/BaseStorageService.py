@@ -1,4 +1,5 @@
 from abc import ABC, abstractmethod
+from typing import Iterator
 
 
 class BaseStorageService(ABC):
@@ -11,10 +12,18 @@ class BaseStorageService(ABC):
 
     @abstractmethod
     def upload_audio(self, audio_bytes: bytes, file_path: str) -> str:
-        """Upload WAV audio bytes to cloud storage and return its public URL."""
+        """Upload WAV audio bytes to cloud storage and return its public/accessible URL."""
         pass
 
     @abstractmethod
     def get_public_url(self, file_path: str) -> str:
-        """Return the public URL for an object key."""
+        """Return the accessible URL for an object key."""
         pass
+
+    def download_audio(self, file_path: str) -> bytes:
+        """Download raw audio bytes from storage."""
+        raise NotImplementedError("download_audio is not implemented for this storage provider.")
+
+    def stream_audio(self, file_path: str, chunk_size: int = 256 * 1024) -> Iterator[bytes]:
+        """Yield chunks of audio bytes for HTTP streaming."""
+        raise NotImplementedError("stream_audio is not implemented for this storage provider.")

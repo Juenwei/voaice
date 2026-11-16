@@ -1,8 +1,9 @@
+import json
 from typing import Any
 
-from pydantic import BaseModel, Field, ConfigDict, computed_field, AliasChoices
+from pydantic import BaseModel, Field, ConfigDict, AliasChoices, field_validator, model_validator
 from datetime import datetime
-from app.schemas.games.SodaJsonSchema import SodaErrorDetail
+from app.schemas.games.SodaJsonSchema import SodaErrorEntry
 from app.components.games.enums.GameStatus import GameContentStatus
 
 # All Response from Database Layer (ORM -> JSON Response)
@@ -26,18 +27,26 @@ class PhonemeResponse(BaseModel):
 #ContentsWordRead
 class ContentsWordResponse(BaseModel):
     id: int
-    game_content_id : int
-    word : str 
-    syllabus : str 
-    audio_url : str | None = None
-    syllable_audio_url : list[str] | None = None
-    substitution : SodaErrorDetail | None = None
-    addition : SodaErrorDetail | None = None
-    distortion: SodaErrorDetail | None = None
-    omission : SodaErrorDetail | None = None
-    pcc_score : float | None = None
-    phonemes: list[ContentsWord_PhonemesResponse] = []
-    model_config = ConfigDict(from_attributes=True)
+    game_content_id: int
+    word: str 
+    syllabus: list[str] | None = None
+    audio_url: str | None = None
+    syllable_audio_url: list[str] | None = None
+    soda_errors: list[SodaErrorEntry] | None = None
+    pcc_score: float | None = None
+    phonemes: list[ContentsWord_PhonemesResponse] = Field(
+        default_factory=list,
+        validation_alias=AliasChoices("phonemes", "phoneme_links"),
+    )
+
+    @field_validator("syllabus", mode="before")
+    @classmethod
+    def parse_syllabus(cls, v: Any) -> list[str] | None:
+        if isinstance(v, str):
+            return json.loads(v)
+        return v
+
+    model_config = ConfigDict(from_attributes=True, populate_by_name=True)
 
 #GameContentRead
 class GameContentResponse(BaseModel): 
@@ -59,7 +68,6 @@ class GameProgressResponse(BaseModel):
     game_id : int
     status : str
     game_at : datetime | None = None
-    contents : list[GameContentResponse] = []
     model_config = ConfigDict(from_attributes=True)
 
 class GameStartResponse(BaseModel):
@@ -68,31 +76,40 @@ class GameStartResponse(BaseModel):
     ref_game_id : int | None = None
     ref_category_id : int | None = None
     progress : GameProgressResponse
+    game_content_ids : list[int] = Field(default_factory=list)
 
-    @computed_field
-    @property
-    def game_content_ids(self) -> list[int]:
-        """
-        Returns level IDs (game_contents.id) ordered with 'incomplete' first,
-        followed by 'skipped', and excluding 'completed'.
-        """
-        if not self.progress or not self.progress.contents:
-            return []
+    @model_validator(mode="before")
+    @classmethod
+    def extract_game_content_ids(cls, data: Any) -> Any:
+        if isinstance(data, dict):
+            return data
 
-        sorted_contents = sorted(self.progress.contents, key=lambda c: c.id)
+        progress_obj = getattr(data, "progress", None)
+        raw_contents = getattr(progress_obj, "contents", None) if progress_obj else None
+        computed_ids: list[int] = []
 
-        incomplete_ids = [
-            c.id
-            for c in sorted_contents
-            if c.status == GameContentStatus.INCOMPLETE
-        ]
-        skipped_ids = [
-            c.id
-            for c in sorted_contents
-            if c.status == GameContentStatus.SKIPPED
-        ]
+        if raw_contents:
+            sorted_contents = sorted(raw_contents, key=lambda c: c.id)
+            incomplete_ids = [
+                c.id
+                for c in sorted_contents
+                if str(c.status) == GameContentStatus.INCOMPLETE.value or c.status == GameContentStatus.INCOMPLETE
+            ]
+            skipped_ids = [
+                c.id
+                for c in sorted_contents
+                if str(c.status) == GameContentStatus.SKIPPED.value or c.status == GameContentStatus.SKIPPED
+            ]
+            computed_ids = incomplete_ids + skipped_ids
 
-        return incomplete_ids + skipped_ids
+        return {
+            "id": getattr(data, "id", None),
+            "child_id": getattr(data, "child_id", None),
+            "ref_game_id": getattr(data, "ref_game_id", None),
+            "ref_category_id": getattr(data, "ref_category_id", None),
+            "progress": progress_obj,
+            "game_content_ids": computed_ids,
+        }
 
     model_config = ConfigDict(from_attributes=True)
 

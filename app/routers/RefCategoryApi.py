@@ -1,3 +1,5 @@
+import os
+
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -7,7 +9,9 @@ from app.models.games.GameModel import Game, GameCompletion, GameProgress
 from app.models.RefCategoryModel import RefCategory
 from app.schemas.RefCategorySchema import RefCategoryResponse
 
-router = APIRouter(prefix="/ref-categories", tags=["ref-categories"])
+API_PREFIX = os.getenv("API_PREFIX")
+
+router = APIRouter(prefix=f"{API_PREFIX}/ref-categories", tags=["ref-categories"])
 
 
 @router.get("/", response_model=list[RefCategoryResponse])

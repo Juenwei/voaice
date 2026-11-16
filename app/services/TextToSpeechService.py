@@ -5,6 +5,7 @@ import base64
 import hashlib
 import threading
 from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import Path
 from typing import Any
@@ -17,7 +18,8 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, joinedload, selectinload
 
 from app.models.games.GameModel import Game, GameProgress
-from app.models.games.GameContentModel import GameContent, ContentsWord
+from app.models.games.GameContentModel import GameContent, ContentsWord, ContentWordPhoneme
+from app.schemas.games.QuestionParserSchema import ExtractedLevelItem
 from app.services.storage.BaseStorageService import BaseStorageService
 from app.services.storage.S3StorageService import get_storage_service
 
@@ -69,14 +71,6 @@ SPEEDS: dict[str, tuple[str, str]] = {
         "Speak slowly, with clear pauses."
     ),
     TTSSpeed.NORMAL: (
-        "Normal",
-        "Speak at a natural, moderate pace."
-    ),
-    "1": (
-        "Slow",
-        "Speak slowly, with clear pauses."
-    ),
-    "2": (
         "Normal",
         "Speak at a natural, moderate pace."
     ),
@@ -417,6 +411,315 @@ def get_or_upload_word_audio(
     )
     s3_url = storage_svc.upload_audio(audio_bytes, s3_key)
     return s3_url, syllables
+
+
+# =========================================================
+# IN-MEMORY AUDIO RESOLUTION FOR GAME INITIALIZATION
+# =========================================================
+
+@dataclass
+class ResolvedWordAudio:
+    word: str
+    syllables: list[str]
+    audio_url: str | None
+    syllable_audio_url: list[str] | None
+
+
+@dataclass
+class ResolvedLevelAudio:
+    sentence_audio_url: str | None
+    words: list[ResolvedWordAudio]
+
+
+def resolve_existing_level_items_audio(
+    levels: list[ExtractedLevelItem],
+    speed: TTSSpeed | str = TTSSpeed.NORMAL,
+    storage: BaseStorageService | None = None,
+) -> list[ResolvedLevelAudio]:
+    """
+    Constructs Cloud Storage file names for all 3 tiers of audio (Sentence, Word Normal, Word Syllables)
+    and checks if they already exist in Cloud Storage WITHOUT calling Gemini LLM TTS.
+    - If a file exists in Cloud Storage, populates its URL.
+    - Otherwise leaves the URL as None so it can be generated on demand when the level loads.
+    """
+    storage_svc = storage or get_storage_service()
+    speed_enum = _coerce_speed(speed)
+    resolved_levels: list[ResolvedLevelAudio] = []
+
+    for level in levels:
+        # 1. Sentence audio URL (only for multi-word levels)
+        sentence_url: str | None = None
+        if len(level.words) > 1:
+            sentence_text = (level.sentence or "").strip()
+            if sentence_text:
+                s3_key = get_sentence_s3_key(sentence_text, speed_enum)
+                if storage_svc.file_exists(s3_key):
+                    sentence_url = storage_svc.get_public_url(s3_key)
+
+        # 2. Word & Syllable audio URLs
+        resolved_words: list[ResolvedWordAudio] = []
+        for word_item in level.words:
+            clean_word = re.sub(r"[^a-zA-Z]", "", word_item.word.strip())
+            syllables_list = parse_syllabus_field(word_item.syllabus, word_item.word)
+
+            normal_url: str | None = None
+            syllable_urls: list[str] | None = None
+
+            if clean_word:
+                normal_key = get_word_s3_key(clean_word, mode=TTSMode.NORMAL, speed=speed_enum)
+                if storage_svc.file_exists(normal_key):
+                    normal_url = storage_svc.get_public_url(normal_key)
+
+                if syllables_list:
+                    found_syl_urls: list[str] = []
+                    all_syllables_exist = True
+                    for idx, syl in enumerate(syllables_list):
+                        syl_key = get_word_s3_key(
+                            clean_word,
+                            mode=TTSMode.SYLLABLE,
+                            speed=speed_enum,
+                            syllable=syl,
+                            syllable_index=idx,
+                        )
+                        if storage_svc.file_exists(syl_key):
+                            found_syl_urls.append(storage_svc.get_public_url(syl_key))
+                        else:
+                            all_syllables_exist = False
+                            break
+
+                    if all_syllables_exist and len(found_syl_urls) == len(syllables_list):
+                        syllable_urls = found_syl_urls
+
+            resolved_words.append(
+                ResolvedWordAudio(
+                    word=word_item.word,
+                    syllables=syllables_list,
+                    audio_url=normal_url,
+                    syllable_audio_url=syllable_urls,
+                )
+            )
+
+        resolved_levels.append(
+            ResolvedLevelAudio(
+                sentence_audio_url=sentence_url,
+                words=resolved_words,
+            )
+        )
+
+    return resolved_levels
+
+
+def generate_and_store_content_audio(
+    game_content_id: int,
+    db: Session,
+    speed: TTSSpeed | str = TTSSpeed.NORMAL,
+    storage: BaseStorageService | None = None,
+) -> GameContent:
+    """
+    On-demand per-level TTS generator:
+    Loads a single `GameContent` row by `game_content_id`, generates any missing audio
+    (sentence_audio_url when len(words) > 1, word.audio_url, word.syllable_audio_url)
+    via Gemini LLM TTS, uploads to Cloud Storage, updates the DB columns, and returns the updated `GameContent`.
+    """
+    storage_svc = storage or get_storage_service()
+    speed_enum = _coerce_speed(speed)
+
+    stmt = (
+        select(GameContent)
+        .options(
+            selectinload(GameContent.words)
+            .selectinload(ContentsWord.phoneme_links)
+            .joinedload(ContentWordPhoneme.phoneme)
+        )
+        .where(GameContent.id == game_content_id)
+    )
+    content = db.scalar(stmt)
+    if not content:
+        raise ValueError(f"GameContent with id={game_content_id} was not found.")
+
+    ordered_words = sorted(content.words, key=lambda w: w.id)
+
+    need_sentence_audio = False
+    sentence_text = (content.sentence or "").strip()
+    if len(ordered_words) <= 1:
+        content.sentence_audio_url = None
+    elif not (content.sentence_audio_url and content.sentence_audio_url.strip()):
+        if sentence_text:
+            need_sentence_audio = True
+
+    normal_word_tasks: dict[int, tuple[str, list[str]]] = {}
+    syllable_tasks: dict[int, tuple[str, list[str]]] = {}
+
+    for word_row in ordered_words:
+        syllables_list = parse_syllabus_field(word_row.syllabus, word_row.word)
+
+        if not (word_row.audio_url and word_row.audio_url.strip()):
+            normal_word_tasks[word_row.id] = (word_row.word, syllables_list)
+
+        existing_syllables = word_row.syllable_audio_url or []
+        if len(existing_syllables) != len(syllables_list) or not all(
+            isinstance(u, str) and u.strip() for u in existing_syllables
+        ):
+            syllable_tasks[word_row.id] = (word_row.word, syllables_list)
+
+    if not need_sentence_audio and not normal_word_tasks and not syllable_tasks:
+        return content
+
+    with ThreadPoolExecutor(
+        max_workers=4,
+        thread_name_prefix="tts_level",
+    ) as executor:
+        future_sentence = (
+            executor.submit(
+                get_or_upload_sentence_audio,
+                sentence=sentence_text,
+                speed=speed_enum,
+                storage=storage_svc,
+            )
+            if need_sentence_audio
+            else None
+        )
+
+        future_normal_words = {
+            wid: executor.submit(
+                get_or_upload_word_audio,
+                word=w_text,
+                mode=TTSMode.NORMAL,
+                speed=speed_enum,
+                syllables_override=syls,
+                storage=storage_svc,
+            )
+            for wid, (w_text, syls) in normal_word_tasks.items()
+        }
+
+        future_syllables = {
+            wid: executor.submit(
+                get_or_upload_syllables_audio,
+                word=w_text,
+                speed=speed_enum,
+                syllables_override=syls,
+                storage=storage_svc,
+            )
+            for wid, (w_text, syls) in syllable_tasks.items()
+        }
+
+        if future_sentence is not None:
+            content.sentence_audio_url = future_sentence.result()
+
+        for word_row in ordered_words:
+            if word_row.id in future_normal_words:
+                normal_url, _ = future_normal_words[word_row.id].result()
+                word_row.audio_url = str(normal_url)
+
+            if word_row.id in future_syllables:
+                syllable_urls, _ = future_syllables[word_row.id].result()
+                word_row.syllable_audio_url = syllable_urls
+
+    db.commit()
+    db.refresh(content)
+    return content
+
+
+def generate_and_store_level_items_audio(
+    levels: list[ExtractedLevelItem],
+    speed: TTSSpeed | str = TTSSpeed.NORMAL,
+    storage: BaseStorageService | None = None,
+) -> list[ResolvedLevelAudio]:
+    """
+    Resolves and uploads all 3 tiers of audio (Sentence, Word Normal, Word Syllables)
+    for in-memory `levels` BEFORE creating `GameContent` and `ContentsWord` database rows.
+    If S3 files already exist, reuses their URLs; otherwise generates via Gemini TTS concurrently.
+    Propagates any exception on failure so the caller can abort / roll back cleanly.
+    """
+    storage_svc = storage or get_storage_service()
+    speed_enum = _coerce_speed(speed)
+
+    sentence_tasks: dict[int, str] = {}
+    word_tasks: dict[tuple[int, int], tuple[str, list[str]]] = {}
+
+    for l_idx, level in enumerate(levels):
+        # Single-word rule: if level only has 1 word, skip sentence audio
+        if len(level.words) > 1:
+            sentence_text = (level.sentence or "").strip()
+            if sentence_text:
+                sentence_tasks[l_idx] = sentence_text
+
+        for w_idx, word_item in enumerate(level.words):
+            syllables_list = parse_syllabus_field(word_item.syllabus, word_item.word)
+            word_tasks[(l_idx, w_idx)] = (word_item.word, syllables_list)
+
+    with ThreadPoolExecutor(
+        max_workers=4,
+        thread_name_prefix="tts",
+        initializer=None,
+        initargs=(),
+    ) as executor:
+        future_sentences = {
+            l_idx: executor.submit(
+                get_or_upload_sentence_audio,
+                sentence=s_text,
+                speed=speed_enum,
+                storage=storage_svc,
+            )
+            for l_idx, s_text in sentence_tasks.items()
+        }
+
+        future_normal_words = {
+            key: executor.submit(
+                get_or_upload_word_audio,
+                word=w_text,
+                mode=TTSMode.NORMAL,
+                speed=speed_enum,
+                syllables_override=syls,
+                storage=storage_svc,
+            )
+            for key, (w_text, syls) in word_tasks.items()
+        }
+
+        future_syllables = {
+            key: executor.submit(
+                get_or_upload_syllables_audio,
+                word=w_text,
+                speed=speed_enum,
+                syllables_override=syls,
+                storage=storage_svc,
+            )
+            for key, (w_text, syls) in word_tasks.items()
+        }
+
+        resolved_levels: list[ResolvedLevelAudio] = []
+
+        for l_idx, level in enumerate(levels):
+            if len(level.words) == 1:
+                sentence_url = None
+            elif l_idx in future_sentences:
+                sentence_url = future_sentences[l_idx].result()
+            else:
+                sentence_url = None
+
+            resolved_words: list[ResolvedWordAudio] = []
+            for w_idx, word_item in enumerate(level.words):
+                key = (l_idx, w_idx)
+                normal_url, resolved_syls = future_normal_words[key].result()
+                syllable_urls, _ = future_syllables[key].result()
+
+                resolved_words.append(
+                    ResolvedWordAudio(
+                        word=word_item.word,
+                        syllables=resolved_syls,
+                        audio_url=str(normal_url),
+                        syllable_audio_url=syllable_urls,
+                    )
+                )
+
+            resolved_levels.append(
+                ResolvedLevelAudio(
+                    sentence_audio_url=sentence_url,
+                    words=resolved_words,
+                )
+            )
+
+    return resolved_levels
 
 
 def generate_and_store_game_audio(

@@ -28,5 +28,15 @@ pyyaml
 # Speech / Phonetics (if using G2P conversion)
 espyak
 
-# Cloud Storage
+#speech to text 
+numpy
+torch
+sounddevice
+cmudict
+transformers
+python-multipart
+
+# Cloud Storage - AWS
 boto3
+# Cloud Storage - GCP
+google-cloud-storage

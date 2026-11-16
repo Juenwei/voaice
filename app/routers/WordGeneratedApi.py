@@ -8,6 +8,7 @@ from app.database import get_db
 from app.models.RefCategoryModel import RefCategory
 from app.schemas.RefCategorySchema import RefCategoryResponse
 from app.services.WordGeneratedService import WordGeneratedService
+from app.services.WordGeneratedService_Revamp import WordGeneratedServiceRevamp
 from app.schemas.games import SentenceFormatResponse
 
 API_PREFIX = os.getenv("API_PREFIX")
@@ -22,4 +23,15 @@ def generate_word_for_game(
     db: Session = Depends(get_db),
 ) -> list[SentenceFormatResponse]:
     """Generate words or sentences for a game"""
-    return WordGeneratedService.create_words_for_child(game_id, category_id, child_id, db)
+    return WordGeneratedService.create_words_for_child(
+        game_id=game_id,
+        category_id=category_id,
+        child_id=child_id,
+        db=db,
+    )
+    # WordGeneratedServiceRevamp.create_words_for_child(
+        # game_id=game_id,
+        # category_id=category_id,
+        # child_id=child_id,
+        # db=db,
+    # )

@@ -14,6 +14,8 @@ from espyak import G2P
 from app.models.games.PhonemeModel import Phoneme
 
 from app.database import get_db
+from app.schemas.games import SentenceFormatResponse
+from app.services.WordGeneratedService_Revamp import WordGeneratedServiceRevamp
 
 # -------------------------------------------------------------------------
 # 2. Pydantic Schemas
@@ -127,10 +129,25 @@ def parse_word_phonemes(word: str) -> tuple[str, list[dict]]:
     - 1: Initial consonant (must start the word, idx == 0)
     - 3: Final consonant (must close the word, idx == last_idx)
     - 2: Medial consonant (all internal, intervocalic consonants)
+
+    Pre-splits hyphenated words (e.g. compound words) before phonemizing
+    so G2P doesn't fuse consonants across the hyphen boundary (e.g. ɡtʃ).
     """
-    # Use separator="_" to cleanly split phoneme tokens from espyak
-    raw_ipa = g2p_en.phonemize(word.strip().lower(), ipa=True, separator="_")
-    raw_tokens = [t for t in raw_ipa.split("_") if t.strip()]
+    clean_word = word.strip().lower()
+
+    # Split hyphenated parts so G2P doesn't fuse consonants across '-'
+    parts = [p.strip() for p in clean_word.split("-") if p.strip()]
+    if not parts:
+        return "", []
+
+    raw_tokens: list[str] = []
+    raw_ipa_parts: list[str] = []
+    for part in parts:
+        part_ipa = g2p_en.phonemize(part, ipa=True, separator="_")
+        raw_ipa_parts.append(part_ipa)
+        raw_tokens.extend([t for t in part_ipa.split("_") if t.strip()])
+
+    raw_ipa = "_".join(raw_ipa_parts)
 
     unpacked = clean_and_unpack_tokens(raw_tokens)
     if not unpacked:
@@ -226,4 +243,28 @@ async def resolve_word_phonemes(
         word=payload.word,
         raw_ipa=raw_ipa,
         phonemes=response_phonemes
+    )
+
+
+@router.get(
+    "/test-generate",
+    response_model=List[SentenceFormatResponse],
+    status_code=status.HTTP_200_OK,
+    summary="Test generating words/sentences for child with revamp G2P matching",
+)
+def test_generate_words(
+    game_id: int,
+    category_id: int,
+    child_id: int,
+    db: DbSessionDep,
+) -> List[SentenceFormatResponse]:
+    """
+    Connects to WordGeneratedServiceRevamp to test full generation flow
+    (LLM word/sentence generation + revamped G2P phoneme decomposition & DB matching).
+    """
+    return WordGeneratedServiceRevamp.create_words_for_child(
+        game_id=game_id,
+        category_id=category_id,
+        child_id=child_id,
+        db=db,
     )

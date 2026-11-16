@@ -15,18 +15,22 @@ from app.database import get_db, settings
 # TTS
 from app.components.text_to_speech.TextToSpeechController import router as tts_router
 
+#vtt
+from app.components.speech.speechController import router as speech_router
+
 # Child
 from app.components.child import ChildController
 
 # Game Controllers
-from app.routers import RefCategoryApi, RefGameApi, WordGeneratedApi
+from app.routers import ImageApi, RefCategoryApi, RefGameApi, WordGeneratedApi
 
 from app.components.games import (
     GameProgressController,
     GameController,
     GameContentPatchingController,
     GameCompletionController,
-    TEST_G2PController
+    TEST_G2PController,
+    StorageController,
 )
 
 
@@ -52,11 +56,14 @@ app.add_middleware(
 )
 
 
-# CATEGORY AND GAME ROUTERS
-app.include_router(RefCategoryApi.router, prefix="/api/v1")
+# IMAGE, REF CATEGORY, REF GAME, AND WORD GENERATED ROUTERS
+app.include_router(ImageApi.router)
 app.include_router(RefCategoryApi.router)
 app.include_router(RefGameApi.router)
 app.include_router(WordGeneratedApi.router)
+
+# STORAGE ROUTER (Audio Streaming Proxy & GCS Bucket Ping)
+app.include_router(StorageController.router)
 
 
 # GAME ROUTERS
@@ -111,3 +118,11 @@ def get_current_user_profile(user: Annotated[User, Depends(better_auth)]):
             "email_verified": user.get("emailVerified", False),
         },
     }
+
+
+# SPEECH RECOGNITION ROUTER
+app.include_router(
+    speech_router,
+    prefix="/api/v1/speech",
+    tags=["Speech Recognition"]
+)

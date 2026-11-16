@@ -14,6 +14,11 @@ class ChildCreateRequest(BaseModel):
     streak_days: int = 0
 
 
+class ChildStarsIncrementRequest(BaseModel):
+    """Body for PATCH /children/{child_id}/stars (atomic increment of accumulated_stars)."""
+    amount: int = Field(..., gt=0, le=100, description="Number of stars to add")
+
+
 class ChildUpdateRequest(BaseModel):
     name: str | None = Field(default=None, min_length=1, max_length=255)
     gender: str | None = None
