@@ -1,14 +1,21 @@
 import os
 from typing import Annotated
 
-from fastapi import Depends, APIRouter, HTTPException, Path, status
+from fastapi import Depends, APIRouter, HTTPException, Path, Query, status
 from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 
 from app.database import get_db
-from app.components.games.enums.GameStatus import  GameProgressStatus
-from app.schemas.games.GameResponse import GameProgressResponse
-from app.models.games.GameModel import GameProgress
+from app.components.games.enums.GameStatus import GameContentStatus, GameProgressStatus
+from app.schemas.games.GameResponse import (
+    GameProgressResponse,
+    IncompleteCategoryGameContentSummary,
+    IncompleteCategoryGameInfo,
+    IncompleteCategoryProgressResponse,
+    IncompleteCategoryRefCategoryInfo,
+    IncompleteCategoryRefGameInfo,
+)
+from app.models.games.GameModel import Game, GameProgress
 
 API_PREFIX = os.getenv("API_PREFIX")
 
@@ -21,6 +28,78 @@ router = APIRouter(
     tags=["Handle Game session's Completion"], 
 )
 DbSessionDep = Annotated[Session, Depends(get_db)]
+
+
+@router.get(
+    "/progress/incomplete",
+    response_model=list[IncompleteCategoryProgressResponse],
+    summary="Get the first incomplete game progress per ref_category for a child",
+)
+def get_incomplete_progress_per_category(
+    child_id: Annotated[int, Query(gt=0, description="ID of the child")],
+    db: DbSessionDep,
+) -> list[IncompleteCategoryProgressResponse]:
+    """
+    Retrieves at most one incomplete game progress for each `ref_category` for the given `child_id`
+    (taking the first / most recently updated incomplete game per category).
+    Returns an empty list if none exist, and allows null fields if any relation is null.
+    """
+    stmt = (
+        select(Game)
+        .join(GameProgress, GameProgress.game_id == Game.id)
+        .options(
+            joinedload(Game.category),
+            joinedload(Game.ref_game),
+            joinedload(Game.progress).selectinload(GameProgress.contents),
+        )
+        .where(
+            Game.child_id == child_id,
+            Game.ref_category_id.is_not(None),
+            GameProgress.status == GameProgressStatus.INCOMPLETE.value,
+        )
+        .order_by(Game.updated_at.desc(), Game.id.desc())
+    )
+
+    games = db.scalars(stmt).unique().all()
+
+    seen_categories: set[int] = set()
+    results: list[IncompleteCategoryProgressResponse] = []
+
+    for game in games:
+        if game.ref_category_id is None or game.ref_category_id in seen_categories:
+            continue
+        seen_categories.add(game.ref_category_id)
+
+        contents = (game.progress.contents if game.progress else None) or []
+        total_count = len(contents)
+        completed_count = sum(
+            1
+            for c in contents
+            if str(c.status) == GameContentStatus.COMPLETED.value
+            or c.status == GameContentStatus.COMPLETED
+        )
+
+        results.append(
+            IncompleteCategoryProgressResponse(
+                ref_category=(
+                    IncompleteCategoryRefCategoryInfo.model_validate(game.category)
+                    if game.category
+                    else None
+                ),
+                ref_game=(
+                    IncompleteCategoryRefGameInfo.model_validate(game.ref_game)
+                    if game.ref_game
+                    else None
+                ),
+                game=IncompleteCategoryGameInfo.model_validate(game),
+                game_content=IncompleteCategoryGameContentSummary(
+                    completed_count=completed_count,
+                    total_count=total_count,
+                ),
+            )
+        )
+
+    return results
 
 @router.patch(
     "/{game_id}/progress",

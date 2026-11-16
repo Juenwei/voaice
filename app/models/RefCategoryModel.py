@@ -27,6 +27,11 @@ class RefCategory(Base):
         nullable=True,
     )
 
+    img_url : Mapped[str | None] = mapped_column(        
+        String(),
+        nullable=True,
+    )
+
     created_at: Mapped[datetime] = mapped_column(
         "created_at",
         DateTime(timezone=True),
