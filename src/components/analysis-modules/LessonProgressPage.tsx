@@ -8,7 +8,7 @@ import {
   Volume2,
   X,
 } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import type {
   AnalyticsWord,
@@ -58,6 +58,8 @@ const LessonProgressPage = ({
   const [activeFilter, setActiveFilter] = useState<"all" | "errors">("all");
   const [selectedGroup, setSelectedGroup] = useState<SyllabusGroup | null>(null);
   const [playingWord, setPlayingWord] = useState<number | null>(null);
+  const [audioError, setAudioError] = useState<string | null>(null);
+  const audioRef = useRef<HTMLAudioElement>(null);
 
   const allWords = groups.flatMap((group) => group.words);
   const wordsWithErrors = allWords.filter((word) => getWordErrors(word).length);
@@ -101,11 +103,21 @@ const LessonProgressPage = ({
     )
   ).length;
 
-  const playWordAudio = (wordId: number) => {
-    setPlayingWord(wordId);
-    setTimeout(() => {
-      setPlayingWord((current) => (current === wordId ? null : current));
-    }, 1500);
+  const playWordAudio = async (word: AnalyticsWord) => {
+    const audio = audioRef.current;
+    if (!audio || !word.audio_url) {
+      return;
+    }
+
+    setAudioError(null);
+    setPlayingWord(word.id);
+    audio.src = word.audio_url;
+    try {
+      await audio.play();
+    } catch {
+      setPlayingWord(null);
+      setAudioError(`Unable to play audio for "${word.word}".`);
+    }
   };
 
   return (
@@ -126,7 +138,7 @@ const LessonProgressPage = ({
                 bullets: [
                   "PCC weights each attempted consonant occurrence equally.",
                   "SODA flags show the error categories recorded for each target phoneme.",
-                  "Audio recordings and clinical notes are not available in the provided tables.",
+                  "Play the stored whole-word pronunciation audio where available.",
                 ],
               }}
             />
@@ -309,36 +321,47 @@ const LessonProgressPage = ({
               <div className="rounded-2xl border border-sky-100 bg-sky-50/70 p-3">
                 <div className="mb-2 flex items-center justify-between text-xs font-semibold text-slate-500">
                   <span>Words and target phonemes</span>
-                  <span>Audio preview is a placeholder</span>
+                  <span>Word audio</span>
                 </div>
                 <div className="flex flex-wrap gap-1.5">
                   {group.words.map((word) => {
                     const hasErrors = getWordErrors(word).length > 0;
                     return (
-                      <button
-                        type="button"
+                      <div
                         key={word.id}
-                        onClick={() => playWordAudio(word.id)}
-                        className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs transition-colors ${
-                          playingWord === word.id
-                            ? "border-blue-700 bg-blue-700 text-white"
-                            : hasErrors
-                              ? "border-rose-200/80 bg-rose-50 text-rose-800 hover:bg-rose-100"
-                              : "border-sky-100 bg-white text-slate-700 hover:border-sky-200 hover:bg-sky-50"
+                        className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs ${
+                          hasErrors
+                            ? "border-rose-200/80 bg-rose-50 text-rose-800"
+                            : "border-sky-100 bg-white text-slate-700"
                         }`}
-                        title={`Audio preview placeholder for ${word.word}`}
                       >
                         <span className="font-semibold">{word.word}</span>
                         <span className="font-mono text-[11px] opacity-80">
                           {getIpa(word)}
                         </span>
-                        {playingWord === word.id ? (
-                          <Volume2 className="h-3 w-3 animate-pulse text-white" />
-                        ) : null}
-                      </button>
+                        <button
+                          type="button"
+                          aria-label={`Play audio for ${word.word}`}
+                          disabled={!word.audio_url}
+                          onClick={() => void playWordAudio(word)}
+                          className="ml-1 rounded-full p-1 text-blue-700 hover:bg-blue-100 disabled:cursor-not-allowed disabled:text-slate-300"
+                          title={word.audio_url ? `Play ${word.word}` : "Audio unavailable"}
+                        >
+                          <Volume2
+                            className={`h-3.5 w-3.5 ${
+                              playingWord === word.id ? "animate-pulse" : ""
+                            }`}
+                          />
+                        </button>
+                      </div>
                     );
                   })}
                 </div>
+                {audioError && (
+                  <p className="mt-2 text-xs text-rose-700" role="alert">
+                    {audioError}
+                  </p>
+                )}
               </div>
 
               <div className="flex items-center justify-between gap-3 pt-1 text-xs">
@@ -456,6 +479,17 @@ const LessonProgressPage = ({
         </div>
         </AnalyticsPanel>
 
+        <audio
+          ref={audioRef}
+          className="hidden"
+          onEnded={() => setPlayingWord(null)}
+          onError={() => {
+            setPlayingWord(null);
+            setAudioError("Unable to load the stored word audio.");
+          }}
+          onPause={() => setPlayingWord(null)}
+        />
+
         {selectedGroup && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-xs">
             <div className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border border-sky-100 bg-white shadow-2xl">
@@ -505,6 +539,21 @@ const LessonProgressPage = ({
                           ? "PCC unavailable"
                           : `${word.pcc_score.toFixed(1)}% PCC`}
                       </span>
+                      <button
+                        type="button"
+                        aria-label={`Play audio for ${word.word}`}
+                        disabled={!word.audio_url}
+                        onClick={() => void playWordAudio(word)}
+                        className="inline-flex items-center gap-1 rounded-lg border border-blue-100 bg-white px-2.5 py-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-50 disabled:cursor-not-allowed disabled:text-slate-300"
+                        title={word.audio_url ? `Play ${word.word}` : "Audio unavailable"}
+                      >
+                        <Volume2
+                          className={`h-3.5 w-3.5 ${
+                            playingWord === word.id ? "animate-pulse" : ""
+                          }`}
+                        />
+                        Play word
+                      </button>
                     </div>
                     <div className="mt-2 flex flex-wrap gap-1.5">
                       {word.phonemes.map((phoneme, index) => (
@@ -523,10 +572,6 @@ const LessonProgressPage = ({
                         </span>
                       ))}
                     </div>
-                    <p className="mt-2 text-[11px] text-slate-400 italic">
-                      Audio and clinical-note placeholders; neither is stored
-                      in the provided tables.
-                    </p>
                   </div>
                 ))}
               </div>

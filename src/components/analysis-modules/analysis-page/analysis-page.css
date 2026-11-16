@@ -3,9 +3,7 @@
   font-family: "DM Sans Variable", sans-serif;
 }
 
-.analysis-page .analysis-banner-title {
-  margin: 0;
-  font-size: 0.75rem;
-  line-height: 1rem;
-  letter-spacing: 0.12em;
+.analysis-page .analysis-banner h1,
+.analysis-page .analysis-banner h2 {
+  font-family: var(--heading);
 }

@@ -28,6 +28,9 @@ export interface AnalyticsWord {
   id: number;
   word: string;
   syllabus: string;
+  syllable_count: number | null;
+  audio_url: string | null;
+  syllable_audio_url: string[] | null;
   pcc_score: number | null;
   correct_consonants: number;
   attempted_consonants: number;
@@ -75,4 +78,17 @@ export interface ChildAnalytics {
   groups: SyllabusGroup[];
   insight: string;
   recommendations: NextStep[];
+}
+
+export interface PracticeGuidanceCitation {
+  source: string;
+  page: number | null;
+  response_generation?: "initial" | "regenerated";
+  regeneration_reason?: string;
+}
+
+export interface PracticeGuidance {
+  target_summary: string;
+  answer: string;
+  citations: PracticeGuidanceCitation[];
 }
