@@ -9,24 +9,12 @@ interface HeaderActivityProps {
     selectedChild: Child | null;
     loading: boolean;
     error: string | null;
-    avatarSource: string;
-    avatarKey: string;
-    imageError: boolean;
-    isValidImage: boolean;
-    defaultAvatar: string;
-    onImageError: () => void;
 }
 
 const HeaderActivity = ({
     selectedChild,
     loading,
     error,
-    avatarSource,
-    avatarKey,
-    imageError,
-    isValidImage,
-    defaultAvatar,
-    onImageError,
 }: HeaderActivityProps) => {
 
     if (loading) {
@@ -67,6 +55,12 @@ const HeaderActivity = ({
         );
     }
 
+    const isImageAvatar =
+    selectedChild.avatarUrl.startsWith("http://") ||
+    selectedChild.avatarUrl.startsWith("https://") ||
+    selectedChild.avatarUrl.startsWith("/") ||
+    selectedChild.avatarUrl.startsWith("data:image/");
+
     
     return (
         <>
@@ -81,17 +75,15 @@ const HeaderActivity = ({
                     <div className="relative shrink-0">
                         <div className="h-28 w-28 overflow-hidden rounded-full border-4 border-sky-200 bg-white shadow-sm sm:h-32 sm:w-32">
 
-                        {isValidImage && !imageError ? (
+                        {isImageAvatar ? (
                             <img
-                            key={avatarKey}
-                            src={avatarSource}
-                            alt={`${selectedChild.name}'s profile`}
-                            className="h-full w-full object-cover"
-                            onError={onImageError}
+                                src={selectedChild.avatarUrl}
+                                alt={`${selectedChild.name}'s profile`}
+                                className="h-full w-full object-cover"
                             />
                         ) : (
                             <div className="flex h-full w-full items-center justify-center bg-sky-50 text-6xl">
-                            {defaultAvatar}
+                                {selectedChild.avatarUrl || "🧒"}
                             </div>
                         )}
 
