@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session, joinedload, selectinload
 
 from app.database import get_db
 from app.components.games.enums.GameStatus import GameContentStatus, GameProgressStatus
+from app.components.games.GameProgressController import complete_game_progress_helper
 from app.schemas.games.GameResponse import GameCompletionResponse, GameProgressResponse
 from app.models.games.GameModel import GameProgress, Game, GameCompletion
 from app.models.games.GameContentModel import GameContent
@@ -16,7 +17,7 @@ from app.services.CalculateService import (
     to_percentage_0_100,
 )
 
-API_PREFIX = os.getenv("API_PREFIX")
+API_PREFIX = os.getenv("API_PREFIX", "/api/v1")
 
 # app = FastAPI(title="voAIce Game Backend", version="1.0.0")
 router = APIRouter(
@@ -126,7 +127,8 @@ def create_game_completion(
     avg_score = to_percentage_0_100(accumulated_sentence_pcc, max_possible_score)
 
     # Rule 5: Call the helper function to enforce transition check and mark progress 'completed'
-    # complete_game_progress_helper(db=db, progress=progress)
+    complete_game_progress_helper(db=db, progress=progress, allow_already_completed=True)
+    db.add(progress)
 
     # Insert new row into `game_completions`
     new_completion = GameCompletion(

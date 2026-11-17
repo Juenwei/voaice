@@ -129,12 +129,25 @@ def patch_game_progress_status(
 def complete_game_progress_helper(
     db: Session,
     progress: GameProgress,
+    allow_already_completed: bool = False,
 ) -> GameProgress:
     """
     Enforces the transition check ('incomplete' -> 'completed') on `game_progresses`
-    and updates its status. Raises 409 Conflict if already 'completed'.
+    and updates its status. Raises 409 Conflict if already 'completed' (unless allow_already_completed is True).
     """
-    if progress.status != GameProgressStatus.INCOMPLETE.value:
+    current_status = str(progress.status).strip().lower() if progress.status else ""
+    if current_status == GameProgressStatus.COMPLETED.value:
+        if allow_already_completed:
+            return progress
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=(
+                f"Invalid status transition for game_progresses id={progress.id}: "
+                f"current status is '{progress.status}', expected 'incomplete'."
+            ),
+        )
+
+    if current_status != GameProgressStatus.INCOMPLETE.value:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail=(
@@ -144,4 +157,5 @@ def complete_game_progress_helper(
         )
 
     progress.status = GameProgressStatus.COMPLETED.value
+    print(f"CHECK : Game Progress Updated to : {progress.status}")
     return progress

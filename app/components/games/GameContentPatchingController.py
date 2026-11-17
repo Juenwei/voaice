@@ -326,7 +326,6 @@ def process_single_game_content_patch(
         game_content.tried_attempts = item.tried_attempts
         game_content.sentence_pcc_score = avg_pcc
         return game_content
-
     return game_content
 
 
@@ -382,6 +381,9 @@ def patch_game_content(
         game_content_id=game_content_id,
         item=payload,
     )
+
+    print(f"CHECK : patching game_content (id : {game_content_id}) ,(word : {updated_content.sentence}) Status : {updated_content.status}")
+
     db.commit()
     db.refresh(updated_content)
     return GameContentResponse.model_validate(updated_content)
