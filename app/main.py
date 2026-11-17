@@ -153,5 +153,3 @@ def get_current_user_profile(user: Annotated[User, Depends(better_auth)]):
             "email_verified": user.get("emailVerified", False),
         },
     }
-
-
