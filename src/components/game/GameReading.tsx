@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from "react";
 import GameControls from "@/src/components/game/GameControls";
 import ReadingDisplay from "@/src/components/game/reading/ReadingDisplay";
 import { useGameSession } from "@/src/context/GameSessionContext";
-import { flashcardWords } from "@/src/data/flashcard-words";
 import { readingSentences } from "@/src/data/reading-sentences";
 import { useGameMascot } from "@/src/hooks/UseGameMascot";
 import { getRefCategories } from "@/src/services/activityApi";
@@ -31,11 +30,6 @@ interface GameReadingProps {
 }
 
 const GameReading = ({ categoryId }: GameReadingProps) => {
-  const sentences =
-    readingSentences[categoryId as keyof typeof readingSentences] || [];
-  const flashcards =
-    flashcardWords[categoryId as keyof typeof flashcardWords] || [];
-
   const [categoryResult, setCategoryResult] = useState<{
     categoryId: number;
     category: ReadingCategory | null;
@@ -172,26 +166,19 @@ const GameReading = ({ categoryId }: GameReadingProps) => {
     runHighlightSequence(currentSentence.words.length, "playback");
   };
 
-  const handlePlay = (mode: PlayMode, speed: number) => {
+  const handlePlay = (_mode: PlayMode, speed: number) => {
     if (!currentSentence || !targetWord) return;
 
-    const wordData = flashcards.find(
-      (item) => item.id === currentSentence.id
+    const utterance = new SpeechSynthesisUtterance(
+      currentSentence.words.join(" "),
     );
-
-    const textToSpeak =
-      mode === "syllable" && wordData
-        ? wordData.syllables.join(" ... ")
-        : currentSentence.words.join(" ");
-
-    const utterance = new SpeechSynthesisUtterance(textToSpeak);
     utterance.rate = speed;
     window.speechSynthesis.speak(utterance);
 
     runHighlightSequence(
       currentSentence.words.length,
       "playback",
-      speed
+      speed,
     );
   };
 
