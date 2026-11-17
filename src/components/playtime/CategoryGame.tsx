@@ -8,6 +8,7 @@ import {
     type GeneratedGameContent,
     type RefGame,
 } from "@/src/services/activityApi";
+import { UniversalLoadingPanel } from "../ingame_components/sub_components/UniversalLoadingPanel";
 
 const activityImages = import.meta.glob<string>("../../assets/activity/*.png", {
     eager: true,
@@ -215,9 +216,12 @@ const CategoryGame = ({
                     Unable to load games: {error}
                 </p>
             ) : loading ? (
-                <p className="text-sm text-slate-500" role="status">
-                    Loading games...
-                </p>
+                <UniversalLoadingPanel
+                    isOpen={loading}
+                    title="Ready, Set, Go!"
+                    subtitle=" "
+                    checkpoints={["Loading..."]}
+                />
             ) : games.length === 0 ? (
                 <p className="text-sm text-slate-500" role="status">
                     No games available.
@@ -233,11 +237,12 @@ const CategoryGame = ({
                     Unable to load game progress: {currentProgress.error}
                 </p>
             ) : null}
-            {generatingGameId !== null ? (
-                <p className="mb-3 text-sm text-slate-500" role="status">
-                    Generating game content...
-                </p>
-            ) : null}
+            <UniversalLoadingPanel
+                isOpen={generatingGameId !== null}
+                title="Preparing your game!"
+                subtitle=" "
+                checkpoints={["Generating game content..."]}
+            />
             <div className="grid grid-cols-1 gap-5 md:grid-cols-2 md:gap-6">
                 {games.map((game) => {
                     const gameProgress =

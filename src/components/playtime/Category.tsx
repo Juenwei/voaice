@@ -7,6 +7,8 @@ import {
     getRefCategories,
     type RefCategory,
 } from "@/src/services/activityApi";
+import { UniversalLoadingPanel } from "../ingame_components/sub_components/UniversalLoadingPanel";
+
 
 const activityImages = import.meta.glob<string>("../../assets/activity/*.png", {
     eager: true,
@@ -154,9 +156,12 @@ const Category = ({ childId, onSelectCategory }: CategoryProps) => {
                     Unable to load categories: {error}
                 </p>
             ) : loading ? (
-                <p className="text-sm text-slate-500" role="status">
-                    Loading categories...
-                </p>
+                <UniversalLoadingPanel
+                    isOpen={loading}
+                    title="Loading"
+                    subtitle=" "
+                    checkpoints={["Let's find something fun..."]}
+                />
             ) : categories.length === 0 ? (
                 <p className="text-sm text-slate-500" role="status">
                     No categories available.
