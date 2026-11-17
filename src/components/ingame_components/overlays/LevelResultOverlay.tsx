@@ -21,6 +21,11 @@ export interface LevelStarsProps {
    */
   acquiredStars: number;
   /**
+   * Whether the level was passed. If false, no star animations are played.
+   * @default true
+   */
+  isPass?: boolean;
+  /**
    * Source path or URL for stars 1 to 3 (indices 0, 1, 2).
    * @default '/star1.lottie'
    */
@@ -51,12 +56,17 @@ const STAR_ARCH_CONFIG: StarArchConfig[] = [
 
 export const LevelStars: React.FC<LevelStarsProps> = ({
   acquiredStars,
+  isPass = true,
   star1Src = defaultStar1Src,
   star2Src = defaultStar2Src,
   className = '',
 }) => {
   // 1. Data Validation: strictly clamp acquiredStars within range [0, 4]
-  const clampedStars = Math.max(0, Math.min(4, Math.floor(Number(acquiredStars) || 0)));
+  // When isPass is false or acquiredStars is 0, clamp to 0 so no star animation plays
+  const clampedStars =
+    !isPass || Number(acquiredStars) <= 0
+      ? 0
+      : Math.max(0, Math.min(4, Math.floor(Number(acquiredStars) || 0)));
 
   // 2. DotLottie instance storage and playback tracking
   const dotLottieInstancesRef = useRef<(DotLottie | null)[]>([null, null, null, null]);
@@ -66,6 +76,19 @@ export const LevelStars: React.FC<LevelStarsProps> = ({
   useEffect(() => {
     playedIndicesRef.current.clear();
     const timeouts: ReturnType<typeof setTimeout>[] = [];
+
+    // Ensure all instances are stopped when clampedStars is 0 or changes
+    dotLottieInstancesRef.current.forEach((instance) => {
+      if (instance) {
+        instance.stop();
+      }
+    });
+
+    if (clampedStars <= 0) {
+      return () => {
+        timeouts.forEach((timer) => clearTimeout(timer));
+      };
+    }
 
     for (let index = 0; index < clampedStars; index++) {
       const targetIndex = index;
@@ -98,6 +121,8 @@ export const LevelStars: React.FC<LevelStarsProps> = ({
         if (playedIndicesRef.current.has(index)) {
           instance.stop();
           instance.play();
+        } else {
+          instance.stop();
         }
       });
     }
@@ -181,6 +206,9 @@ export const LevelResultOverlay: React.FC<ResultDataProps> = ({
     Math.min(4, Math.round(typeof starCount === 'number' && !Number.isNaN(starCount) ? starCount : 0))
   );
 
+  // When isPass is false or starCount is 0, do not play any star animation (0 acquired stars)
+  const effectiveAcquiredStars = !isPass || validatedStarCount === 0 ? 0 : validatedStarCount;
+
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center p-4 backdrop-blur-md bg-[#091e26]/45 anim-overlay-backdrop select-none rounded-3xl rounded-[0px] rounded-modal-card overflow-hidden"
@@ -234,7 +262,8 @@ export const LevelResultOverlay: React.FC<ResultDataProps> = ({
         {/* LevelStars: 4 Lottie Animated Stars in an Upward Arch with Sequential 500ms Playback */}
         <div className="relative z-10 my-2 sm:my-4 w-full anim-stars-container">
           <LevelStars
-            acquiredStars={isPass ? validatedStarCount : (validatedStarCount > 0 ? validatedStarCount : 1)}
+            acquiredStars={effectiveAcquiredStars}
+            isPass={isPass}
             star1Src={defaultStar1Src}
             star2Src={defaultStar2Src}
           />
