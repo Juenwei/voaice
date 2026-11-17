@@ -395,6 +395,7 @@ class WordGeneratedService:
                 Rules:
                     Use singular nouns only for subjects and objects. Avoid plural forms.
                     Avoid repeating words from the same category.
+                    No punctuation marks and special characters.
                     Keep the sentence structure consistent across all 10 sentences.
                     Use only one of these structures per generation:
                         1- Subject + Verb / Adjective (e.g. "I jump", "The dog is big.")

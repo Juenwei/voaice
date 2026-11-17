@@ -15,7 +15,9 @@ router = APIRouter(prefix=f"{API_PREFIX}/ref-games", tags=["ref-games"])
 
 @router.get("/", response_model=list[RefGameResponse])
 def read_ref_games(db: Session = Depends(get_db)) -> list[RefGame]:
-    return list(db.scalars(select(RefGame)).all())
+    return list(
+        db.scalars(select(RefGame).where(RefGame.is_deleted.is_(False))).all()
+    )
 
 
 @router.get("/{game_id}", response_model=RefGameResponse)
