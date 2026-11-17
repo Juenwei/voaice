@@ -1,8 +1,10 @@
+
 import { useEffect, useRef, useState } from "react";
 
 import GameControls from "@/src/components/game/GameControls";
 import ReadingDisplay from "@/src/components/game/reading/ReadingDisplay";
 import { useGameSession } from "@/src/context/GameSessionContext";
+import { flashcardWords } from "@/src/data/flashcard-words";
 import { readingSentences } from "@/src/data/reading-sentences";
 import { useGameMascot } from "@/src/hooks/UseGameMascot";
 import { getRefCategories } from "@/src/services/activityApi";
@@ -10,6 +12,7 @@ import { getRefCategories } from "@/src/services/activityApi";
 const WORD_HIGHLIGHT_MS = 450;
 
 type HighlightMode = "playback" | "recording";
+type PlayMode = "normal" | "syllable";
 type ReadingCategory = keyof typeof readingSentences;
 
 const isReadingCategory = (name: string): name is ReadingCategory =>
@@ -28,6 +31,11 @@ interface GameReadingProps {
 }
 
 const GameReading = ({ categoryId }: GameReadingProps) => {
+  const sentences =
+    readingSentences[categoryId as keyof typeof readingSentences] || [];
+  const flashcards =
+    flashcardWords[categoryId as keyof typeof flashcardWords] || [];
+
   const [categoryResult, setCategoryResult] = useState<{
     categoryId: number;
     category: ReadingCategory | null;
@@ -90,13 +98,16 @@ const GameReading = ({ categoryId }: GameReadingProps) => {
   const sentences = category ? readingSentences[category] : [];
   const [index, setIndex] = useState(0);
   const [activeWordIndex, setActiveWordIndex] = useState<number | null>(null);
-  const [highlightMode, setHighlightMode] = useState<HighlightMode>("playback");
+  const [highlightMode, setHighlightMode] =
+    useState<HighlightMode>("playback");
   const [isListening, setIsListening] = useState(false);
   const [wordsPracticed, setWordsPracticed] = useState(0);
   const [attempts, setAttempts] = useState(0);
+
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const currentSentence = sentences[index];
+
   const targetWord = currentSentence?.words[
     currentSentence.targetWordIndex
   ].replace(/[.,!?]+$/u, "");
@@ -121,23 +132,29 @@ const GameReading = ({ categoryId }: GameReadingProps) => {
     []
   );
 
-  const runHighlightSequence = (wordCount: number, mode: HighlightMode) => {
+  const runHighlightSequence = (
+    wordCount: number,
+    mode: HighlightMode,
+    speed = 1
+  ) => {
     clearScheduledHighlight();
     setHighlightMode(mode);
 
     const stepThroughWord = (wordIndex: number) => {
       if (wordIndex >= wordCount) {
         setActiveWordIndex(null);
+
         if (mode === "recording") {
           setIsListening(false);
         }
+
         return;
       }
 
       setActiveWordIndex(wordIndex);
       timeoutRef.current = setTimeout(
         () => stepThroughWord(wordIndex + 1),
-        WORD_HIGHLIGHT_MS
+        WORD_HIGHLIGHT_MS / speed
       );
     };
 
@@ -145,21 +162,41 @@ const GameReading = ({ categoryId }: GameReadingProps) => {
   };
 
   const handleHearIt = () => {
-    if (!currentSentence) {
-      return;
-    }
+    if (!currentSentence) return;
 
     const utterance = new SpeechSynthesisUtterance(
       currentSentence.words.join(" ")
     );
+
     window.speechSynthesis.speak(utterance);
     runHighlightSequence(currentSentence.words.length, "playback");
   };
 
+  const handlePlay = (mode: PlayMode, speed: number) => {
+    if (!currentSentence || !targetWord) return;
+
+    const wordData = flashcards.find(
+      (item) => item.id === currentSentence.id
+    );
+
+    const textToSpeak =
+      mode === "syllable" && wordData
+        ? wordData.syllables.join(" ... ")
+        : currentSentence.words.join(" ");
+
+    const utterance = new SpeechSynthesisUtterance(textToSpeak);
+    utterance.rate = speed;
+    window.speechSynthesis.speak(utterance);
+
+    runHighlightSequence(
+      currentSentence.words.length,
+      "playback",
+      speed
+    );
+  };
+
   const handleSpeak = () => {
-    if (!currentSentence) {
-      return;
-    }
+    if (!currentSentence) return;
 
     if (isListening) {
       clearScheduledHighlight();
@@ -177,6 +214,7 @@ const GameReading = ({ categoryId }: GameReadingProps) => {
     clearScheduledHighlight();
     setActiveWordIndex(null);
     setIsListening(false);
+
     mascot.celebrate(() => {
       setWordsPracticed((current) => current + 1);
       setIndex((current) => (current + 1) % sentences.length);
@@ -222,12 +260,14 @@ const GameReading = ({ categoryId }: GameReadingProps) => {
         }}
         sentence={currentSentence}
       />
+
       <GameControls
         disabled={mascot.isCelebrating}
         isListening={isListening}
         onHearIt={handleHearIt}
         onNext={handleNext}
         onSpeak={handleSpeak}
+        onPlay={handlePlay}
         word={targetWord ?? ""}
       />
     </>

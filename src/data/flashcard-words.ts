@@ -1,153 +1,184 @@
 /* eslint-disable sort-keys */
 import type { FlashcardWord } from "@/src/types/flashcard-word";
 
+// Animals
+import catImage from "../assets/flashcards/animals_cat.png";
+import dogImage from "../assets/flashcards/animals_dog.png";
+import sheepImage from "../assets/flashcards/animals_sheep.png";
+import frogImage from "../assets/flashcards/animals_frog.png";
+import duckImage from "../assets/flashcards/animals_duck.png";
+
+// Activities
+import brushImage from "../assets/flashcards/activities_brush.png";
+import washImage from "../assets/flashcards/activities_wash.png";
+import dressImage from "../assets/flashcards/activities_dress.png";
+import eatImage from "../assets/flashcards/activities_eat.png";
+import playImage from "../assets/flashcards/activities_play.png";
+
+// Transportations
+import trainImage from "../assets/flashcards/transportations_train.png";
+import carImage from "../assets/flashcards/transportations_car.png";
+import boatImage from "../assets/flashcards/transportations_boat.png";
+import airplaneImage from "../assets/flashcards/transportations_airplane.png";
+import busImage from "../assets/flashcards/transportations_bus.png";
+
+// Fruits
+import bananaImage from "../assets/flashcards/fruits_banana.png";
+import appleImage from "../assets/flashcards/fruits_apple.png";
+import pearImage from "../assets/flashcards/fruits_pear.png";
+import peachImage from "../assets/flashcards/fruits_peach.png";
+import mangoImage from "../assets/flashcards/fruits_mango.png";
+
 export const flashcardWords = {
-  "animals": [
+  animals: [
     {
       id: "cat",
       word: "Cat",
       syllables: ["Cat"],
       phonicsHint: "/k/ sound",
-      image: "https://placehold.co/800x600/FED7AA/7C2D12?text=Cat",
+      image: catImage,
     },
     {
       id: "dog",
       word: "Dog",
       syllables: ["Dog"],
       phonicsHint: "/d/ sound",
-      image: "https://placehold.co/800x600/E7E5E4/292524?text=Dog",
+      image: dogImage,
     },
     {
       id: "sheep",
       word: "Sheep",
       syllables: ["Sheep"],
       phonicsHint: "/sh/ sound",
-      image: "https://placehold.co/800x600/F1F5F9/334155?text=Sheep",
+      image: sheepImage,
     },
     {
       id: "frog",
       word: "Frog",
       syllables: ["Frog"],
       phonicsHint: "/fr/ sound",
-      image: "https://placehold.co/800x600/BBF7D0/14532D?text=Frog",
+      image: frogImage,
     },
     {
       id: "duck",
       word: "Duck",
       syllables: ["Duck"],
       phonicsHint: "/d/ sound",
-      image: "https://placehold.co/800x600/FEF08A/713F12?text=Duck",
+      image: duckImage,
     },
   ],
-  "activities": [
+
+  activities: [
     {
       id: "brush",
       word: "Brush",
       syllables: ["Brush"],
       phonicsHint: "/br/ sound",
-      image: "https://placehold.co/800x600/A5F3FC/164E63?text=Brush",
+      image: brushImage,
     },
     {
       id: "wash",
       word: "Wash",
       syllables: ["Wash"],
       phonicsHint: "/w/ sound",
-      image: "https://placehold.co/800x600/BFDBFE/1E3A8A?text=Wash",
+      image: washImage,
     },
     {
       id: "dress",
       word: "Dress",
       syllables: ["Dress"],
       phonicsHint: "/dr/ sound",
-      image: "https://placehold.co/800x600/DDD6FE/4C1D95?text=Dress",
+      image: dressImage,
     },
     {
       id: "eat",
       word: "Eat",
       syllables: ["Eat"],
       phonicsHint: "/ee/ sound",
-      image: "https://placehold.co/800x600/FED7AA/7C2D12?text=Eat",
+      image: eatImage,
     },
     {
       id: "play",
       word: "Play",
       syllables: ["Play"],
       phonicsHint: "/pl/ sound",
-      image: "https://placehold.co/800x600/FDE68A/78350F?text=Play",
+      image: playImage,
     },
   ],
-  "transportations": [
+
+  transportations: [
     {
       id: "train",
       word: "Train",
       syllables: ["Train"],
       phonicsHint: "/tr/ sound",
-      image: "https://placehold.co/800x600/BFDBFE/1E3A8A?text=Train",
+      image: trainImage,
     },
     {
       id: "car",
       word: "Car",
       syllables: ["Car"],
       phonicsHint: "/k/ sound",
-      image: "https://placehold.co/800x600/FECACA/7F1D1D?text=Car",
+      image: carImage,
     },
     {
       id: "boat",
       word: "Boat",
       syllables: ["Boat"],
       phonicsHint: "/b/ sound",
-      image: "https://placehold.co/800x600/A5F3FC/164E63?text=Boat",
+      image: boatImage,
     },
     {
       id: "airplane",
       word: "Airplane",
       syllables: ["Air", "plane"],
       phonicsHint: "/pl/ sound",
-      image: "https://placehold.co/800x600/E0E7FF/312E81?text=Airplane",
+      image: airplaneImage,
     },
     {
       id: "bus",
       word: "Bus",
       syllables: ["Bus"],
       phonicsHint: "/b/ sound",
-      image: "https://placehold.co/800x600/FEF08A/713F12?text=Bus",
+      image: busImage,
     },
   ],
-  "fruits": [
+
+  fruits: [
     {
       id: "banana",
       word: "Banana",
       syllables: ["Ba", "na", "na"],
       phonicsHint: "/b/ sound",
-      image: "https://placehold.co/800x600/FDE68A/78350F?text=Banana",
+      image: bananaImage,
     },
     {
       id: "apple",
       word: "Apple",
       syllables: ["Ap", "ple"],
       phonicsHint: "/p/ sound",
-      image: "https://placehold.co/800x600/FCA5A5/7F1D1D?text=Apple",
+      image: appleImage,
     },
     {
       id: "pear",
       word: "Pear",
       syllables: ["Pear"],
       phonicsHint: "/p/ sound",
-      image: "https://placehold.co/800x600/BBF7D0/14532D?text=Pear",
+      image: pearImage,
     },
     {
       id: "peach",
       word: "Peach",
       syllables: ["Peach"],
       phonicsHint: "/ch/ sound",
-      image: "https://placehold.co/800x600/FED7AA/7C2D12?text=Peach",
+      image: peachImage,
     },
     {
       id: "mango",
       word: "Mango",
       syllables: ["Man", "go"],
       phonicsHint: "/m/ sound",
-      image: "https://placehold.co/800x600/FDE68A/78350F?text=Mango",
+      image: mangoImage,
     },
   ],
 } satisfies Record<string, FlashcardWord[]>;
