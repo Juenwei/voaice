@@ -9,7 +9,7 @@ import {
   Loader2,
 } from "lucide-react";
 
-import type { ContinuePracticeItem } from "../../data/mock-data-activity";
+import type { ContinuePracticeItem } from "../../types/continue-practice";
 
 interface ContinuePracticeProps {
   activities: ContinuePracticeItem[];

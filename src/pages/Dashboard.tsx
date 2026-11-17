@@ -15,7 +15,11 @@ import type { Child } from "../types/child";
 import type { ContinuePracticeItem } from "../types/continue-practice";
 
 import { useChild } from "../context/ChildContext";
-import { getContinuePractice } from "../services/gameService";
+import { getContinuePractice } from "../services/continuePracticeService";
+
+// =====================================================
+// DASHBOARD PROPS
+// =====================================================
 
 interface DashboardProps {
   child: Child;
@@ -26,6 +30,10 @@ interface DashboardProps {
   activitiesLoading: boolean;
   activitiesError: string | null;
 }
+
+// =====================================================
+// DASHBOARD COMPONENT
+// =====================================================
 
 export const Dashboard = ({
   child,
@@ -91,6 +99,10 @@ export const Dashboard = ({
   );
 };
 
+// =====================================================
+// DASHBOARD ROUTE
+// =====================================================
+
 const DashboardRoute = () => {
   const navigate = useNavigate();
 
@@ -100,11 +112,15 @@ const DashboardRoute = () => {
     error,
   } = useChild();
 
+  // Continue Practice states
   const [activities, setActivities] = useState<ContinuePracticeItem[]>([]);
   const [activitiesLoading, setActivitiesLoading] = useState(false);
   const [activitiesError, setActivitiesError] = useState<string | null>(null);
 
-  // Fetch Continue Practice activities
+  // =====================================================
+  // FETCH CONTINUE PRACTICE DATA
+  // =====================================================
+
   useEffect(() => {
     if (!selectedChild?.id) {
       setActivities([]);
@@ -126,12 +142,14 @@ const DashboardRoute = () => {
           throw new Error("Invalid child ID.");
         }
 
+        // Fetch incomplete game progress
         const data = await getContinuePractice(childId);
 
         if (isMounted) {
           setActivities(data);
         }
-      } catch (err) {
+
+      } catch (err: unknown) {
         if (isMounted) {
           setActivities([]);
 
@@ -141,6 +159,7 @@ const DashboardRoute = () => {
               : "Unable to load Continue Practice."
           );
         }
+
       } finally {
         if (isMounted) {
           setActivitiesLoading(false);
@@ -153,9 +172,13 @@ const DashboardRoute = () => {
     return () => {
       isMounted = false;
     };
+
   }, [selectedChild?.id]);
 
-  // Navigation
+  // =====================================================
+  // NAVIGATION
+  // =====================================================
+
   const handleViewProfile = () => {
     navigate("/profiles");
   };
@@ -164,22 +187,54 @@ const DashboardRoute = () => {
     navigate("/activity");
   };
 
+  // =====================================================
+  // RESUME SAVED GAME
+  // =====================================================
+
   const handleContinueActivity = (
     activity: ContinuePracticeItem
   ) => {
     if (!selectedChild) return;
 
-    navigate("/activity", {
+    const childId = Number(selectedChild.id);
+    const gameSessionId = Number(activity.gameId);
+
+    // Validate child ID
+    if (!Number.isSafeInteger(childId) || childId <= 0) {
+      console.error("Invalid selected child ID.");
+      return;
+    }
+
+    // Validate saved game session ID
+    if (
+      !Number.isSafeInteger(gameSessionId) ||
+      gameSessionId <= 0
+    ) {
+      console.error("Invalid game session ID.");
+      return;
+    }
+
+    console.log("Resuming saved game:", {
+      childId,
+      gameSessionId,
+      refGameId: activity.refGameId,
+      categoryId: activity.categoryId,
+    });
+
+    // Navigate directly to GamePage in resume mode
+    navigate(`/ingame?mode=resume&game_id=${gameSessionId}`, {
       state: {
-        categoryId: activity.categoryId,
-        gameId: activity.refGameId,
-        gameSessionId: activity.gameId,
-        childId: Number(selectedChild.id),
+        mode: "resume",
+        game_id: gameSessionId,
+        child_id: childId,
       },
     });
   };
 
-  // Loading State
+  // =====================================================
+  // LOADING STATE
+  // =====================================================
+
   if (loading) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-teal-50 p-6">
@@ -190,7 +245,10 @@ const DashboardRoute = () => {
     );
   }
 
-  // Error State
+  // =====================================================
+  // ERROR STATE
+  // =====================================================
+
   if (error) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-teal-50 p-6">
@@ -213,7 +271,10 @@ const DashboardRoute = () => {
     );
   }
 
-  // No Child Selected
+  // =====================================================
+  // NO CHILD SELECTED
+  // =====================================================
+
   if (!selectedChild) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-teal-50 p-6">
@@ -223,6 +284,10 @@ const DashboardRoute = () => {
       </div>
     );
   }
+
+  // =====================================================
+  // RENDER DASHBOARD
+  // =====================================================
 
   return (
     <div className="min-h-screen w-full bg-teal-50 px-4 pb-6 pt-3 sm:px-6 lg:px-8 lg:pb-8 lg:pt-4 2xl:px-10">
