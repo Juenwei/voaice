@@ -20,9 +20,9 @@ const MOCK_MODULE_NAME = "Practice Insights";
 const MOCK_MODULE_LOCK_DESCRIPTION =
   "Complete 10 games to unlock practice insights.";
 const MOCK_TOOLTIP_TITLE = "Practice insights and recommendations";
-const MOCK_TOOLTIP_BADGE = "Synthesized Narrative";
+const MOCK_TOOLTIP_BADGE = "Rule-Based Guidance";
 const MOCK_TOOLTIP_DESC =
-  "A rule-based summary of completed-game PCC and SODA patterns, with practice suggestions based on the most frequent errors.";
+  "Parent-friendly guidance based on completed-game PCC and SODA patterns. These recommendations are rule-based, not AI-generated or a clinical assessment.";
 const MOCK_TOOLTIP_BULLET_DESC = [
   "Insights are derived from game data and are not AI-generated or a clinical assessment.",
 ];
@@ -109,6 +109,7 @@ const AiInsightComponent = ({
 }: AiInsightComponentProps) => {
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [addedSteps, setAddedSteps] = useState<Record<string, boolean>>({});
+  const insightLines = description.split("\n").filter((line) => line.trim());
 
   const handleToggleStep = (step: NextStep) => {
     const isCurrentlyAdded = Boolean(addedSteps[step.id]);
@@ -144,9 +145,13 @@ const AiInsightComponent = ({
       {/* Dynamic Content: Unlocked UI vs Locked Blocker UI */}
       {isUnlock ? (
         <div className="flex flex-col gap-4">
-          {/* Clinical Narrative Quote Box */}
+          {/* Parent-friendly rule-based insight */}
           <div className="flex flex-col-reverse items-center gap-3 rounded-2xl border border-sky-100 bg-gradient-to-br from-sky-50 to-white p-4 text-xs leading-relaxed text-slate-700 shadow-sm sm:flex-row sm:p-5 sm:text-sm">
-            <p className="min-w-0 flex-1">{description}</p>
+            <ul className="min-w-0 flex-1 list-disc space-y-1.5 pl-5">
+              {insightLines.map((line, index) => (
+                <li key={`${index}-${line}`}>{line}</li>
+              ))}
+            </ul>
             <div className="flex shrink-0 flex-col items-center">
               <img
                 src={teachingMascot}
