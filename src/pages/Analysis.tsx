@@ -12,11 +12,6 @@ const Analysis = () => {
   const navigate = useNavigate();
   const { selectedChild, loading: childLoading } = useChild();
 
-  // TEMP TEST CONTROL: remove this override and its form after child-ID testing.
-  const [childIdInput, setChildIdInput] = useState("");
-  const [analyticsChildIdOverride, setAnalyticsChildIdOverride] =
-    useState<number | null>(null);
-  const [selectorError, setSelectorError] = useState<string | null>(null);
   const [currentView, setCurrentView] = useState<"analysis" | "lesson-score">(
     "analysis"
   );
@@ -25,8 +20,7 @@ const Analysis = () => {
   const [error, setError] = useState<string | null>(null);
   const [errorChildId, setErrorChildId] = useState<number | null>(null);
   const [retryCount, setRetryCount] = useState(0);
-  const analyticsChildId =
-    analyticsChildIdOverride ?? Number(selectedChild?.id);
+  const analyticsChildId = Number(selectedChild?.id);
 
   useEffect(() => {
     if (!Number.isSafeInteger(analyticsChildId) || analyticsChildId <= 0) {
@@ -100,81 +94,6 @@ const Analysis = () => {
     navigate(categories[0]?.id ? `/playtime/${categories[0].id}` : "/playtime");
   };
 
-  const childIdSelector = (
-    <form
-      className="mx-auto mb-4 flex w-full max-w-7xl flex-wrap items-end gap-3 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm"
-      onSubmit={(event) => {
-        event.preventDefault();
-        const value = childIdInput.trim();
-        if (!value) {
-          setSelectorError("Enter a child ID, or use the selected child ID.");
-          return;
-        }
-
-        const childId = Number(value);
-        if (!Number.isSafeInteger(childId) || childId <= 0) {
-          setSelectorError("Child ID must be a positive whole number.");
-          return;
-        }
-
-        setSelectorError(null);
-        setError(null);
-        setLoading(true);
-        if (childId === analyticsChildId) {
-          setRetryCount((count) => count + 1);
-        } else {
-          setAnalyticsChildIdOverride(childId);
-        }
-      }}
-    >
-      <label className="flex flex-col gap-1 font-medium text-slate-700">
-        Test-only database child ID
-        <input
-          aria-label="Test-only database child ID"
-          className="min-w-40 rounded-md border border-slate-300 bg-white px-3 py-2"
-          min="1"
-          onChange={(event) => setChildIdInput(event.target.value)}
-          placeholder={`Selected: ${selectedChild?.id ?? ""}`}
-          step="1"
-          type="number"
-          value={childIdInput}
-        />
-      </label>
-      <button
-        className="rounded-md bg-[#006875] px-4 py-2 font-medium text-white hover:bg-[#00505a]"
-        type="submit"
-      >
-        Query ID
-      </button>
-      <button
-        className="rounded-md border border-slate-300 bg-white px-4 py-2 font-medium text-slate-700 hover:bg-slate-100"
-        onClick={() => {
-          setChildIdInput("");
-          setSelectorError(null);
-          setError(null);
-          setLoading(true);
-          if (analyticsChildIdOverride === null) {
-            setRetryCount((count) => count + 1);
-          } else {
-            setAnalyticsChildIdOverride(null);
-          }
-        }}
-        type="button"
-      >
-        Use selected child
-      </button>
-      <p className="basis-full text-xs text-slate-600">
-        Querying child ID {analyticsChildId}; displayed profile: {selectedChild?.name}.
-        This override only affects analytics data.
-      </p>
-      {selectorError && (
-        <p className="basis-full text-xs text-rose-700" role="alert">
-          {selectorError}
-        </p>
-      )}
-    </form>
-  );
-
   const currentError =
     errorChildId === analyticsChildId ? error : null;
 
@@ -199,7 +118,6 @@ const Analysis = () => {
   if (currentError) {
     return (
       <div className="min-h-screen bg-teal-50 p-4">
-        {childIdSelector}
         <div className="flex min-h-40 items-center justify-center">
           <div
             role="alert"
@@ -229,7 +147,6 @@ const Analysis = () => {
   if (loading || !analytics || analytics.child_id !== analyticsChildId) {
     return (
       <div className="min-h-screen bg-teal-50 p-4">
-        {childIdSelector}
         <div className="flex min-h-40 items-center justify-center text-sm text-slate-600">
           Loading analytics…
         </div>
@@ -239,7 +156,6 @@ const Analysis = () => {
 
   return (
     <div className="min-h-screen w-full bg-teal-50">
-      {childIdSelector}
       {currentView === "analysis" && (
         <AnalysisPage
           analytics={analytics}
