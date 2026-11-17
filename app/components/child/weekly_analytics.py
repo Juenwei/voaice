@@ -28,7 +28,6 @@ API_PREFIX = os.getenv("API_PREFIX", "/api/v1").rstrip("/")
 MALAYSIA_TZ = ZoneInfo("Asia/Kuala_Lumpur")
 WEEKLY_GOAL = 7
 
-# One router for both practice-related endpoints.
 router = APIRouter(
     prefix=API_PREFIX,
     tags=["child-practice"],
@@ -64,10 +63,9 @@ class WeeklyAnalyticsResponse(BaseModel):
 
 def get_malaysia_date(game_at: datetime) -> date:
     """
-    Convert a database timestamp into Malaysia local date.
+    Convert database timestamp into Malaysia local date.
 
-    Naive timestamps are treated as UTC, consistent with
-    the existing Practice Days implementation.
+    Naive timestamps are treated as UTC.
     """
     if game_at.tzinfo is None:
         game_at = game_at.replace(tzinfo=timezone.utc)
@@ -77,12 +75,44 @@ def get_malaysia_date(game_at: datetime) -> date:
 
 def get_week_dates(selected_date: date) -> tuple[date, date]:
     """Return Monday and Sunday for the selected week."""
+
     week_start = selected_date - timedelta(
         days=selected_date.weekday()
     )
+
     week_end = week_start + timedelta(days=6)
 
     return week_start, week_end
+
+
+def get_all_practice_sessions(
+    child_id: int,
+    db: Session,
+):
+    """
+    Retrieve ALL practice sessions for a child.
+
+    Includes both completed and incomplete sessions.
+
+    A GameProgress record is treated as a practice session.
+    """
+
+    query = (
+        select(
+            GameProgress.id,
+            GameProgress.game_at,
+        )
+        .select_from(Game)
+        .join(
+            GameProgress,
+            GameProgress.game_id == Game.id,
+        )
+        .where(
+            Game.child_id == child_id
+        )
+    )
+
+    return db.execute(query).all()
 
 
 def get_completed_sessions(
@@ -90,11 +120,12 @@ def get_completed_sessions(
     db: Session,
 ):
     """
-    Retrieve completed game sessions for a child.
+    Retrieve completed game sessions only.
 
-    A session is considered completed when a matching
+    A session is completed when a matching
     GameCompletion record exists.
     """
+
     query = (
         select(
             GameProgress.id,
@@ -109,18 +140,27 @@ def get_completed_sessions(
             GameCompletion,
             GameCompletion.game_progress_id == GameProgress.id,
         )
-        .where(Game.child_id == child_id)
+        .where(
+            Game.child_id == child_id
+        )
     )
 
     return db.execute(query).all()
 
 
-def calculate_score(correct: int, attempted: int) -> float | None:
+def calculate_score(
+    correct: int,
+    attempted: int,
+) -> float | None:
     """Calculate PCC accuracy as a percentage."""
+
     if attempted == 0:
         return None
 
-    return round(correct / attempted * 100, 2)
+    return round(
+        correct / attempted * 100,
+        2,
+    )
 
 
 # =========================================================
@@ -139,17 +179,25 @@ def get_practice_days(
 
     # Current week in Malaysia time.
     today = datetime.now(MALAYSIA_TZ).date()
+
     week_start, week_end = get_week_dates(today)
 
-    completed_rows = get_completed_sessions(child_id, db)
+    # Retrieve ALL sessions, including incomplete games.
+    practice_rows = get_all_practice_sessions(
+        child_id,
+        db,
+    )
 
     unique_practice_dates = set()
 
-    for row in completed_rows:
+    for row in practice_rows:
+
         if row.game_at is None:
             continue
 
-        malaysia_date = get_malaysia_date(row.game_at)
+        malaysia_date = get_malaysia_date(
+            row.game_at
+        )
 
         if week_start <= malaysia_date <= week_end:
             unique_practice_dates.add(malaysia_date)
@@ -191,23 +239,31 @@ def get_weekly_analytics(
     week_end = week_start + timedelta(days=6)
 
     # -----------------------------------------------------
-    # 1. Get completed sessions in the selected week
+    # 1. Get ALL practice sessions in selected week
     # -----------------------------------------------------
 
-    all_completed_rows = get_completed_sessions(child_id, db)
+    all_practice_rows = get_all_practice_sessions(
+        child_id,
+        db,
+    )
 
     weekly_rows = [
         row
-        for row in all_completed_rows
+        for row in all_practice_rows
         if row.game_at is not None
         and week_start <= get_malaysia_date(row.game_at) <= week_end
     ]
 
-    completed_sessions = len({
-        row.id for row in weekly_rows
+    # -----------------------------------------------------
+    # 2. Count unique practice sessions and days
+    # -----------------------------------------------------
+
+    progress_ids = list({
+        row.id
+        for row in weekly_rows
     })
 
-    # Count unique practice dates.
+    # Every session counts, including incomplete sessions.
     practice_dates = {
         get_malaysia_date(row.game_at)
         for row in weekly_rows
@@ -215,20 +271,33 @@ def get_weekly_analytics(
 
     practice_days = len(practice_dates)
 
-    # Get the IDs of completed sessions for this week.
-    progress_ids = list({
-        row.id for row in weekly_rows
+    # -----------------------------------------------------
+    # 3. Count COMPLETED sessions separately
+    # -----------------------------------------------------
+
+    all_completed_rows = get_completed_sessions(
+        child_id,
+        db,
+    )
+
+    completed_sessions = len({
+        row.id
+        for row in all_completed_rows
+        if row.game_at is not None
+        and week_start <= get_malaysia_date(row.game_at) <= week_end
     })
 
     # -----------------------------------------------------
-    # 2. Get words and phonemes from weekly sessions
+    # 4. Get words and phonemes from ALL practice sessions
     # -----------------------------------------------------
 
     unique_word_ids = set()
+
     correct_consonants = 0
     attempted_consonants = 0
 
     if progress_ids:
+
         details_query = (
             select(
                 ContentsWord.id.label("word_id"),
@@ -253,20 +322,27 @@ def get_weekly_analytics(
                 Phoneme,
                 Phoneme.id == ContentWordPhoneme.phoneme_id,
             )
-            .where(GameProgress.id.in_(progress_ids))
+            .where(
+                GameProgress.id.in_(progress_ids)
+            )
         )
 
-        word_rows = db.execute(details_query).mappings().all()
+        word_rows = db.execute(
+            details_query
+        ).mappings().all()
 
         for row in word_rows:
-            unique_word_ids.add(row["word_id"])
+
+            # Count unique words practised.
+            unique_word_ids.add(
+                row["word_id"]
+            )
 
             # Skip missing phoneme records.
             if row["phoneme_value"] is None:
                 continue
 
-            # Follow existing analytics PCC logic:
-            # vowels are excluded.
+            # Exclude vowels from PCC calculation.
             if row["is_vowel"]:
                 continue
 
@@ -281,6 +357,7 @@ def get_weekly_analytics(
             has_error = False
 
             for error in raw_soda_errors:
+
                 if not isinstance(error, dict):
                     continue
 
@@ -296,7 +373,7 @@ def get_weekly_analytics(
                 correct_consonants += 1
 
     # -----------------------------------------------------
-    # 3. Calculate weekly practice accuracy
+    # 5. Calculate weekly practice accuracy
     # -----------------------------------------------------
 
     practice_accuracy = calculate_score(
@@ -305,7 +382,7 @@ def get_weekly_analytics(
     )
 
     # -----------------------------------------------------
-    # 4. Return weekly dashboard summary
+    # 6. Return weekly dashboard summary
     # -----------------------------------------------------
 
     return WeeklyAnalyticsResponse(
