@@ -821,10 +821,8 @@ export default function InGame() {
     }
   };
 
-  const handleHome = () => {
-    setOverlayState('none');
-    setAttemptsCount(0);
-    triggerTryAgain();
+  const handleHome = async () => {
+    await handleBackToDashboard();
   };
 
   const handleBackToDashboard = async () => {

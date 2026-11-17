@@ -1,11 +1,12 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { playTapSound } from '../../../utils/SoundEffects';
 import { VectorIcon } from '../../../data/game_mock/SampleIllustration';
 
 interface PauseOverlayProps {
   childName: string;
   onResume: () => void;
-  onHome: () => void;
+  onHome?: () => void | Promise<void>;
 }
 
 export const PauseOverlay: React.FC<PauseOverlayProps> = ({
@@ -13,6 +14,7 @@ export const PauseOverlay: React.FC<PauseOverlayProps> = ({
   onResume,
   onHome
 }) => {
+  const navigate = useNavigate();
   const [isClosing, setIsClosing] = useState<boolean>(false);
   const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -36,11 +38,15 @@ export const PauseOverlay: React.FC<PauseOverlayProps> = ({
         if (action === 'resume') {
           onResume();
         } else {
-          onHome();
+          if (onHome) {
+            void onHome();
+          } else {
+            navigate('/dashboard');
+          }
         }
       }, 700);
     },
-    [isClosing, onResume, onHome]
+    [isClosing, onResume, onHome, navigate]
   );
 
   // Keyboard accessibility: Escape triggers resume/close
