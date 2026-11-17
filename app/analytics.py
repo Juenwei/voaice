@@ -36,6 +36,12 @@ SODA_TYPE_MAP = {
     "D": "distortion",
     "A": "addition",
 }
+SODA_INSIGHT_TEMPLATES = {
+    "substitution": "The child most frequently replaces one sound with another when speaking.",
+    "omission": "The child most often leaves out sounds when speaking.",
+    "distortion": "The child most often has difficulty producing sounds clearly.",
+    "addition": "The child most often adds extra sounds when speaking.",
+}
 
 
 class SodaMetrics(BaseModel):
@@ -146,6 +152,16 @@ def _syllable_group_label(value: str) -> str:
     return f"{count} {'syllable' if count == 1 else 'syllables'}"
 
 
+def _syllable_group_insight_label(value: str) -> str:
+    try:
+        count = int(value)
+    except ValueError:
+        return f"{value} words"
+    if count == 1:
+        return "Single-syllable words"
+    return f"{count}-syllable words"
+
+
 def _score(correct: int, attempted: int) -> float | None:
     if attempted == 0:
         return None
@@ -171,19 +187,32 @@ def _recommendations(
     )
 
     observations = (
-        [f"{error_category} is the most frequent SODA error."]
+        [SODA_INSIGHT_TEMPLATES[error_category]]
         if has_soda_errors
-        else ["No SODA error flags were recorded."]
+        else ["No sound error patterns were recorded during practice."]
     )
     if weakest_phoneme is not None and weakest_phoneme.accuracy is not None:
-        observations.append(
-            f"/{weakest_phoneme.value.strip('/')}/ has the lowest PCC "
-            f"({weakest_phoneme.accuracy:.1f}%)."
-        )
+        phoneme = f"/{weakest_phoneme.value.strip('/')}/"
+        if weakest_phoneme.accuracy == 0:
+            observations.append(
+                f"The {phoneme} sound needs more practice, as the child has not yet "
+                "produced it correctly."
+            )
+        elif weakest_phoneme.accuracy == 100:
+            observations.append(
+                f"The {phoneme} sound is being produced consistently, with "
+                f"pronunciation accuracy at {weakest_phoneme.accuracy:.1f}%."
+            )
+        else:
+            observations.append(
+                f"The {phoneme} sound is still developing, with pronunciation "
+                f"accuracy currently at {weakest_phoneme.accuracy:.1f}%."
+            )
     if weakest_group is not None and weakest_group.score is not None:
         observations.append(
-            f"{_syllable_group_label(weakest_group.syllabus)} group has the lowest PCC "
-            f"({weakest_group.score:.1f}%)."
+            f"{_syllable_group_insight_label(weakest_group.syllabus)} could use more "
+            f"attention, with pronunciation accuracy currently at "
+            f"{weakest_group.score:.1f}%."
         )
 
     recommendations: list[Recommendation] = []
@@ -221,7 +250,7 @@ def _recommendations(
             )
         )
 
-    return " ".join(observations), recommendations
+    return "\n".join(observations), recommendations
 
 
 @router.get(
