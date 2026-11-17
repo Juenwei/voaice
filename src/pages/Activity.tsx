@@ -48,6 +48,15 @@ export default function Activity() {
         });
     };
 
+    const handleResumeGame = (gameId: number) => {
+        navigate(`/ingame?mode=resume&game_id=${gameId}`, {
+            state: {
+                mode: "resume",
+                game_id: gameId,
+            },
+        });
+    };
+
     return (
         <div className="p-8 bg-teal-50">
             {/* Show category selection before showing games for a category. */}
@@ -63,7 +72,14 @@ export default function Activity() {
                         className="mt-8 sm:mt-8"
                         aria-labelledby="category-heading"
                     >
-                        <Category onSelectCategory={setSelectedCategoryId} />
+                        <Category
+                            childId={
+                                selectedChild?.id
+                                    ? Number(selectedChild.id)
+                                    : null
+                            }
+                            onSelectCategory={setSelectedCategoryId}
+                        />
                     </section>
                 </div>
             ) : (
@@ -86,7 +102,13 @@ export default function Activity() {
                     >
                         <CategoryGame
                             categoryId={selectedCategoryId}
+                            childId={
+                                selectedChild?.id
+                                    ? Number(selectedChild.id)
+                                    : null
+                            }
                             onSelectGame={handleSelectGame}
+                            onResumeGame={handleResumeGame}
                         />
                     </section>
                 </div>
