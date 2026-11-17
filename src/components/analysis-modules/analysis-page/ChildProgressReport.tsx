@@ -261,7 +261,14 @@ const ChildProgressReport = ({
 
             <section className="analysis-report-section">
               <h2>Practice insight</h2>
-              <p>{analytics.insight || "No practice insight is available."}</p>
+              <ul>
+                {(analytics.insight || "No practice insight is available.")
+                  .split("\n")
+                  .filter((line) => line.trim())
+                  .map((line, index) => (
+                    <li key={`${index}-${line}`}>{line}</li>
+                  ))}
+              </ul>
               <h3>Suggested next steps</h3>
               {analytics.recommendations.length > 0 ? (
                 <ul>

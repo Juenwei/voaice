@@ -44,6 +44,9 @@ const formatDate = (value: string) =>
         year: "numeric",
     });
 
+const personalizeInsight = (insight: string, childName: string) =>
+    insight.replace(/\bthe child\b/gi, childName);
+
 const AnalysisPage = ({
     user,
     analytics,
@@ -53,6 +56,14 @@ const AnalysisPage = ({
 }: AnalysisPageProps) => {
     const displayedAnalytics = analytics;
     const isUnlock = displayedAnalytics.unlocked;
+    const displayedInsight = personalizeInsight(
+        displayedAnalytics.insight,
+        user.name
+    );
+    const reportAnalytics = {
+        ...displayedAnalytics,
+        insight: displayedInsight,
+    };
 
     return (
         <div className="analysis-page flex min-h-screen w-full flex-col items-center justify-start bg-teal-50 p-8 font-sans text-slate-700">
@@ -63,7 +74,7 @@ const AnalysisPage = ({
                     enrolledDate={formatDate(user.createdAt)}
                 />
 
-                <ChildProgressReport user={user} analytics={displayedAnalytics} />
+                <ChildProgressReport user={user} analytics={reportAnalytics} />
 
                 <AnalyticsOverview
                     enrolledPrograms={displayedAnalytics.enrolled_programs}
@@ -100,7 +111,7 @@ const AnalysisPage = ({
                 {/* 3. AI Insight & Recommendations Component */}
                 <AiInsightComponent
                     isUnlock={isUnlock}
-                    description={displayedAnalytics.insight}
+                    description={displayedInsight}
                     nextSteps={displayedAnalytics.recommendations}
                 />
 
