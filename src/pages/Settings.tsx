@@ -12,8 +12,22 @@ import {
   Mail,
   Calendar,
   UserPlus,
+  CalendarDays,
+  ChevronDown,
+  User,
+  Users,
 } from "lucide-react";
 import { toast } from "sonner";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import mascotWaving from "../assets/mascot/mascot2.png";
 
 import settingsBanner from "../assets/mascot/images/settings-banner.jpg";
 
@@ -43,6 +57,7 @@ interface ChildFormData {
   name: string;
   dateOfBirth: string;
   gender: Gender;
+  avatar: string;
 }
 
 // ---------------------------------------------
@@ -57,7 +72,13 @@ const defaultChildForm: ChildFormData = {
   name: "",
   dateOfBirth: "",
   gender: "female",
+  avatar: "👧",
 };
+
+const AVATAR_OPTIONS = [
+  "👧", "👦", "🧒", "🦊", "🐼",
+  "🦁", "🐨", "🦄", "🐰", "🐯",
+] as const;
 
 // ---------------------------------------------
 // HELPER FUNCTIONS
@@ -421,7 +442,7 @@ const Settings = () => {
       const childData: CreateChildInput = {
         name: newChild.name.trim(),
         gender: getGenderValue(newChild.gender),
-        avatar: getChildAvatar(newChild.gender),
+        avatar: newChild.avatar,
         dob: newChild.dateOfBirth,
         insight: "",
       };
@@ -465,6 +486,7 @@ const Settings = () => {
       dateOfBirth: child.dateOfBirth || "",
       gender:
         child.gender?.toLowerCase() === "male" ? "male" : "female",
+      avatar: child.avatarUrl || child.img || getChildAvatar(child.gender),
     });
 
     setShowAddChild(false);
@@ -493,7 +515,7 @@ const Settings = () => {
         {
           name: editChild.name.trim(),
           gender: getGenderValue(editChild.gender),
-          avatar: getChildAvatar(editChild.gender),
+          avatar: editChild.avatar,
           dob: editChild.dateOfBirth,
         },
         user.id
@@ -607,7 +629,7 @@ const Settings = () => {
           />
 
           <div className="absolute inset-0 flex items-center">
-            <div className="max-w-md px-6 sm:px-10">
+            <div className="max-w-md -translate-y-8 px-6 sm:px-10">
               <h1 className="text-3xl font-extrabold text-gray-800 sm:text-4xl">
                 Settings
               </h1>
@@ -732,7 +754,7 @@ const Settings = () => {
             <button
               type="button"
               onClick={() => {
-                setShowAddChild((previous) => !previous);
+                setShowAddChild(true);
                 setEditingChildId(null);
                 setNewChild(defaultChildForm);
               }}
@@ -868,6 +890,42 @@ const Settings = () => {
                           Edit Child Information
                         </h4>
 
+                        <div className="mb-5">
+                          <label className="mb-2 block text-sm font-semibold text-gray-700">
+                            Choose Profile Character
+                          </label>
+                          <div className="grid grid-cols-5 gap-2.5 sm:grid-cols-10">
+                            {AVATAR_OPTIONS.map((avatar) => {
+                              const isSelected = editChild.avatar === avatar;
+                              return (
+                                <button
+                                  key={avatar}
+                                  type="button"
+                                  aria-pressed={isSelected}
+                                  onClick={() =>
+                                    setEditChild((previous) => ({
+                                      ...previous,
+                                      avatar,
+                                    }))
+                                  }
+                                  className={`relative flex h-12 w-full items-center justify-center rounded-2xl text-2xl transition-all ${
+                                    isSelected
+                                      ? "border-2 border-teal-600 bg-teal-50 shadow-sm"
+                                      : "border border-gray-200 bg-white hover:border-teal-300 hover:bg-teal-50"
+                                  }`}
+                                >
+                                  <span>{avatar}</span>
+                                  {isSelected && (
+                                    <span className="absolute -right-1.5 -top-1.5 flex size-5 items-center justify-center rounded-full bg-teal-600 text-white shadow-sm">
+                                      <Check className="size-3 stroke-[3]" />
+                                    </span>
+                                  )}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+
                         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
                           <Field
                             label="Child's Name"
@@ -904,6 +962,10 @@ const Settings = () => {
                                 setEditChild((previous) => ({
                                   ...previous,
                                   gender,
+                                  avatar:
+                                    previous.avatar === "👧" || previous.avatar === "👦"
+                                      ? getChildAvatar(gender)
+                                      : previous.avatar,
                                 }))
                               }
                             />
@@ -953,93 +1015,97 @@ const Settings = () => {
             </div>
           )}
 
-          {/* ADD CHILD FORM */}
+          {/* ADD CHILD DIALOG - MATCHES PROFILE PAGE */}
 
-          {showAddChild && (
-            <div className="mt-6 rounded-2xl border-2 border-dashed border-teal-200 bg-teal-50/50 p-5">
-              <div className="mb-5 flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-teal-100 text-teal-700">
-                  <UserPlus size={20} />
+          <Dialog
+            open={showAddChild}
+            onOpenChange={(open) => {
+              setShowAddChild(open);
+              if (!open) setNewChild(defaultChildForm);
+            }}
+          >
+            <DialogContent
+              showCloseButton={false}
+              className="max-h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] gap-0 overflow-x-hidden overflow-y-auto rounded-[28px] border-2 border-teal-500 bg-white p-0 shadow-2xl sm:max-w-[540px]"
+            >
+              <div className="relative overflow-hidden bg-gradient-to-b from-[#BCEBFF] via-[#DCF5FF] to-white px-6 pb-5 pt-6 sm:px-7">
+                <div aria-hidden="true" className="pointer-events-none absolute -top-5 left-12 size-24 rounded-full bg-white/65 blur-[1px]" />
+                <div aria-hidden="true" className="pointer-events-none absolute left-32 top-3 size-20 rounded-full bg-white/55" />
+                <svg viewBox="0 0 260 65" className="pointer-events-none absolute bottom-0 right-0 h-14 w-56 sm:h-16 sm:w-64" aria-hidden="true">
+                  <path d="M0 65 C35 45 75 40 115 52 C145 30 185 26 225 40 C240 28 252 28 260 32 L260 65 Z" fill="#6AD81F" opacity="0.9" />
+                  <path d="M40 65 C85 48 135 50 180 56 C210 46 240 46 260 52 L260 65 Z" fill="#8CEB33" opacity="0.85" />
+                </svg>
+                <DialogClose
+                  aria-label="Close dialog"
+                  className="absolute right-3.5 top-3.5 z-30 flex size-8 cursor-pointer items-center justify-center rounded-full bg-white text-slate-700 shadow-md transition hover:bg-slate-100"
+                  onClick={() => { setShowAddChild(false); setNewChild(defaultChildForm); }}
+                >
+                  <X className="size-4 stroke-[2.5]" />
+                </DialogClose>
+                <div className="relative z-20 max-w-[66%]">
+                  <DialogTitle className="text-[24px] font-extrabold leading-tight tracking-tight text-[#0F1E4A] sm:text-[27px]">
+                    Add Child <span className="text-teal-600">Profile</span>
+                  </DialogTitle>
+                  <DialogDescription className="mt-1.5 text-xs font-medium leading-snug text-slate-700 sm:text-[13px]">
+                    Create a personalized learning journey for your little speaker.
+                  </DialogDescription>
                 </div>
+                <img src={mascotWaving} alt="" aria-hidden="true" className="pointer-events-none absolute -bottom-1 right-5 z-10 h-26 w-26 select-none object-contain sm:right-6 sm:h-30 sm:w-30" />
+              </div>
 
+              <form
+                onSubmit={(event) => { event.preventDefault(); void handleAddChild(); }}
+                className="relative space-y-4 px-6 pb-6 pt-3 sm:px-7"
+              >
                 <div>
-                  <h3 className="font-bold text-gray-800">
-                    Add a New Child
-                  </h3>
-
-                  <p className="mt-1 text-xs text-gray-500">
-                    Enter the details to create a new child profile.
-                  </p>
+                  <div className="flex items-center gap-2">
+                    <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-[#DCF6F9] text-teal-600"><UserPlus className="size-3.5" /></span>
+                    <Label className="text-[13.5px] font-extrabold text-[#0F1E4A]">Choose Profile Character</Label>
+                  </div>
+                  <div className="mt-2.5 grid grid-cols-5 gap-2.5">
+                    {AVATAR_OPTIONS.map((avatar) => {
+                      const isSelected = newChild.avatar === avatar;
+                      return (
+                        <button key={avatar} type="button" aria-pressed={isSelected} onClick={() => setNewChild((previous) => ({ ...previous, avatar }))}
+                          className={`relative flex h-12 w-full cursor-pointer items-center justify-center rounded-2xl text-2xl transition-all ${isSelected ? "border-2 border-teal-600 bg-teal-50 shadow-sm" : "border border-transparent bg-slate-100 hover:bg-teal-50"}`}>
+                          <span>{avatar}</span>
+                          {isSelected && <span className="absolute -right-1.5 -top-1.5 flex size-5 items-center justify-center rounded-full bg-teal-600 text-white shadow-sm"><Check className="size-3 stroke-[3]" /></span>}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
-              </div>
 
-              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-                <Field
-                  label="Child's Name"
-                  value={newChild.name}
-                  onChange={(value) =>
-                    setNewChild((previous) => ({
-                      ...previous,
-                      name: value,
-                    }))
-                  }
-                  placeholder="Enter child's name"
-                  required
-                />
-
-                <Field
-                  label="Date of Birth"
-                  type="date"
-                  value={newChild.dateOfBirth}
-                  onChange={(value) =>
-                    setNewChild((previous) => ({
-                      ...previous,
-                      dateOfBirth: value,
-                    }))
-                  }
-                  max={today}
-                  required
-                />
-
-                <div className="sm:col-span-2">
-                  <GenderSelector
-                    value={newChild.gender}
-                    child
-                    onChange={(gender) =>
-                      setNewChild((previous) => ({
-                        ...previous,
-                        gender,
-                      }))
-                    }
-                  />
+                <div className="grid grid-cols-1 items-center gap-1.5 sm:grid-cols-[150px_1fr] sm:gap-3">
+                  <div className="flex items-center gap-2"><span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-teal-50 text-teal-600"><User className="size-3.5" /></span><Label htmlFor="settings-child-name" className="text-[13px] font-bold text-[#0F1E4A]">Child&apos;s Name <span className="text-rose-500">*</span></Label></div>
+                  <Input id="settings-child-name" type="text" required value={newChild.name} onChange={(event) => setNewChild((previous) => ({ ...previous, name: event.target.value }))} placeholder="e.g. Emma or Lucas" className="h-10 rounded-full border-slate-200 bg-white px-4 text-sm text-slate-800 placeholder:text-slate-400 focus-visible:border-teal-600 focus-visible:ring-teal-600/20" />
                 </div>
-              </div>
 
-              <div className="mt-5 flex flex-wrap justify-end gap-3">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowAddChild(false);
-                    setNewChild(defaultChildForm);
-                  }}
-                  className="rounded-xl border border-gray-200 bg-white px-5 py-3 text-sm font-semibold text-gray-600 transition hover:bg-gray-50"
-                >
-                  Cancel
-                </button>
+                <div className="grid grid-cols-1 items-center gap-1.5 sm:grid-cols-[150px_1fr] sm:gap-3">
+                  <div className="flex items-center gap-2"><span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-teal-50 text-teal-600"><Users className="size-3.5" /></span><Label htmlFor="settings-child-gender" className="text-[13px] font-bold text-[#0F1E4A]">Gender <span className="text-rose-500">*</span></Label></div>
+                  <div className="relative">
+                    <select id="settings-child-gender" value={newChild.gender} onChange={(event) => setNewChild((previous) => ({ ...previous, gender: event.target.value as Gender }))} required className="h-10 w-full appearance-none rounded-full border border-slate-200 bg-white pl-4 pr-9 text-sm text-slate-800 outline-none transition-colors focus:border-teal-600 focus:ring-2 focus:ring-teal-600/20">
+                      <option value="female">Female</option><option value="male">Male</option>
+                    </select>
+                    <ChevronDown className="pointer-events-none absolute right-3.5 top-1/2 size-4 -translate-y-1/2 text-slate-500" />
+                  </div>
+                </div>
 
-                <SaveButton
-                  onClick={() => void handleAddChild()}
-                  disabled={
-                    !newChild.name.trim() ||
-                    !newChild.dateOfBirth ||
-                    isSaving
-                  }
-                >
-                  {isSaving ? "Adding..." : "Add Child"}
-                </SaveButton>
-              </div>
-            </div>
-          )}
+                <div className="grid grid-cols-1 items-start gap-1.5 sm:grid-cols-[150px_1fr] sm:gap-3">
+                  <div className="flex items-center gap-2 sm:pt-1.5"><span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-teal-50 text-teal-600"><CalendarDays className="size-3.5" /></span><Label htmlFor="settings-child-dob" className="text-[13px] font-bold text-[#0F1E4A]">Date of Birth <span className="text-rose-500">*</span></Label></div>
+                  <div>
+                    <Input id="settings-child-dob" type="date" value={newChild.dateOfBirth} onChange={(event) => setNewChild((previous) => ({ ...previous, dateOfBirth: event.target.value }))} max={today} required className="h-10 rounded-full border-slate-200 bg-white px-4 text-sm text-slate-800 focus-visible:border-teal-600 focus-visible:ring-teal-600/20" />
+                    {newChild.dateOfBirth && <p className="mt-1 pl-3 text-[11.5px] font-medium text-slate-500">Age: {getAge(newChild.dateOfBirth)}</p>}
+                  </div>
+                </div>
+
+                <div className="flex gap-3 pt-1">
+                  <button type="button" onClick={() => { setShowAddChild(false); setNewChild(defaultChildForm); }} disabled={isSaving} className="h-10 flex-1 cursor-pointer rounded-full border-2 border-teal-600 bg-white text-xs font-bold text-teal-700 transition hover:bg-teal-50 disabled:cursor-not-allowed disabled:opacity-50 sm:text-sm">Cancel</button>
+                  <button type="submit" disabled={!newChild.name.trim() || !newChild.dateOfBirth || isSaving} className="h-10 flex-1 cursor-pointer rounded-full bg-teal-600 text-xs font-bold text-white shadow-md shadow-teal-600/20 transition hover:bg-teal-700 disabled:cursor-not-allowed disabled:opacity-50 sm:text-sm">{isSaving ? "Saving..." : "Save Profile"}</button>
+                </div>
+              </form>
+            </DialogContent>
+          </Dialog>
 
           {/* INFORMATION */}
 
