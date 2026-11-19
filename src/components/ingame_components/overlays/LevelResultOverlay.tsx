@@ -130,7 +130,7 @@ export const LevelStars: React.FC<LevelStarsProps> = ({
 
   return (
     <div
-      className={`relative w-full max-w-2xl sm:max-w-3xl h-44 sm:h-52 md:h-56 mx-auto flex items-center justify-center select-none overflow-visible ${className}`}
+      className={`relative w-full max-w-2xl sm:max-w-3xl h-32 sm:h-40 md:h-48 mx-auto flex items-center justify-center select-none overflow-visible ${className}`}
       aria-label={`Reward stars: ${clampedStars} of 4 stars acquired`}
     >
       {/* 4 stars centrally aligned with exactly 5px spacing between each star */}
@@ -149,7 +149,7 @@ export const LevelStars: React.FC<LevelStarsProps> = ({
           return (
             <div
               key={index}
-              className={`relative flex items-center justify-center shrink-0 transition-opacity duration-300 w-[100px] h-[100px] sm:w-[132px] sm:h-[132px] md:w-[160px] md:h-[160px] ${
+              className={`relative flex items-center justify-center shrink-0 transition-opacity duration-300 w-[84px] h-[84px] sm:w-[116px] sm:h-[116px] md:w-[140px] md:h-[140px] ${
                 isAcquired ? 'opacity-100' : 'opacity-40'
               }`}
               style={{
@@ -211,12 +211,12 @@ export const LevelResultOverlay: React.FC<ResultDataProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 backdrop-blur-md bg-[#091e26]/45 anim-overlay-backdrop select-none rounded-3xl rounded-[0px] rounded-modal-card overflow-hidden"
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 backdrop-blur-md bg-[#091e26]/45 anim-overlay-backdrop select-none rounded-3xl rounded-[0px] rounded-modal-card overflow-y-auto overflow-x-hidden"
       style={{ borderRadius: '40px' }}
     >
       {/* Modal Dialog Card Container */}
       <div
-        className="relative w-full max-w-xl sm:max-w-2xl md:max-w-3xl rounded-3xl rounded-[0px] rounded-modal-card p-6 sm:p-8 flex flex-col items-center text-center select-none"
+        className="relative w-full max-w-xl sm:max-w-2xl md:max-w-3xl rounded-3xl rounded-[0px] rounded-modal-card p-5 sm:p-7 flex flex-col items-center text-center select-none my-auto"
         style={{ borderRadius: '40px' }}
       >
         {/* Animated 2D Panel Card Background (scales & pops up right after mascot) */}

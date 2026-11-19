@@ -135,64 +135,66 @@ export const SentenceBoard: React.FC<SentenceBoardProps> = ({
 
   return (
     <BoardVisual isHinting={isHinting} isKaraokeHighlighted={isKaraokeHighlighted}>
-      {/* Left: Graphic EQ Icon + Sentence Words Container */}
-      <div className="flex items-center gap-3 sm:gap-5 w-full justify-start pr-24 sm:pr-32">
-        <div className="w-11 h-11 sm:w-13 sm:h-13 rounded-2xl bg-[#855300]/15 flex items-center justify-center text-[#4d2800] shadow-inner shrink-0">
-          <VectorIcon name="format_quote" className="w-6 h-6 sm:w-7 sm:h-7" />
-        </div>
+      <div className="flex items-start justify-between gap-3 sm:gap-4 w-full">
+        {/* Left: Graphic EQ Icon + Sentence Words Container */}
+        <div className="flex items-center gap-2.5 sm:gap-4 flex-1 min-w-0 justify-start">
+          <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-xl sm:rounded-2xl bg-[#855300]/15 flex items-center justify-center text-[#4d2800] shadow-inner shrink-0">
+            <VectorIcon name="format_quote" className="w-5 h-5 sm:w-6 sm:h-6" />
+          </div>
 
-        <div className="flex flex-col flex-1 min-w-0">
-          <span className="text-xs uppercase tracking-widest font-extrabold text-[#4d2800]/80 block mb-1">
-            Say the sentence
-          </span>
+          <div className="flex flex-col flex-1 min-w-0">
+            <span className="text-[11px] sm:text-xs uppercase tracking-widest font-extrabold text-[#4d2800]/80 block mb-1">
+              Say the sentence
+            </span>
 
-          {/* Fixed multi-line layout with equal word spacing (separated by sentence spaces) */}
-          <div className="flex items-center flex-wrap gap-2 sm:gap-3 select-none">
-            {words.map((wordItem, index) => {
-              const isClicked = clickedWordIndex === index;
-              // If activeWordIndex is null during karaoke, highlight all words
-              const currentActiveIndex =
-                activeWordIndex === null
-                  ? (isKaraokeHighlighted ? index : null)
-                  : activeWordIndex;
-              const isKaraokeTarget =
-                isKaraokeHighlighted &&
-                (activeWordIndex === null || activeWordIndex === index);
-              const isSelected = isKaraokeTarget || isClicked;
+            {/* Fixed multi-line layout with equal word spacing (separated by sentence spaces) */}
+            <div className="flex items-center flex-wrap gap-1.5 sm:gap-2.5 select-none">
+              {words.map((wordItem, index) => {
+                const isClicked = clickedWordIndex === index;
+                // If activeWordIndex is null during karaoke, highlight all words
+                const currentActiveIndex =
+                  activeWordIndex === null
+                    ? (isKaraokeHighlighted ? index : null)
+                    : activeWordIndex;
+                const isKaraokeTarget =
+                  isKaraokeHighlighted &&
+                  (activeWordIndex === null || activeWordIndex === index);
+                const isSelected = isKaraokeTarget || isClicked;
 
-              return (
-                <SingleSyllablesVisual
-                  key={index}
-                  id={index}
-                  syllable={{
-                    text: wordItem.text,
-                    phoneme: wordItem.phoneme,
-                    phonemeText: wordItem.phonemeText
-                  }}
-                  viewState={viewState}
-                  activeHighlightIndex={currentActiveIndex}
-                  isSelected={isSelected}
-                  onClick={() => handleWordClick(wordItem.text, index)}
-                  clickTheme={ORANGE_CLICK_THEME}
-                  hintTheme={WHITE_HINT_THEME}
-                  compact={words.length > 2}
-                  attemptsCount={attemptsCount}
-                />
-              );
-            })}
+                return (
+                  <SingleSyllablesVisual
+                    key={index}
+                    id={index}
+                    syllable={{
+                      text: wordItem.text,
+                      phoneme: wordItem.phoneme,
+                      phonemeText: wordItem.phonemeText
+                    }}
+                    viewState={viewState}
+                    activeHighlightIndex={currentActiveIndex}
+                    isSelected={isSelected}
+                    onClick={() => handleWordClick(wordItem.text, index)}
+                    clickTheme={ORANGE_CLICK_THEME}
+                    hintTheme={WHITE_HINT_THEME}
+                    compact={words.length > 2}
+                    attemptsCount={attemptsCount}
+                  />
+                );
+              })}
+            </div>
           </div>
         </div>
-      </div>
 
-      {/* Right: Badge with Dynamic Word Count "{words.length} Words" */}
-      <div className="absolute top-2.5 right-4 sm:top-3 sm:right-6 flex flex-col items-end gap-0.5 select-none pointer-events-none">
-        <div className="inline-flex items-center gap-1.5 text-[#5c3000] font-extrabold text-xs sm:text-sm bg-transparent">
-          <VectorIcon name="short_text" className="w-4 h-4 sm:w-4.5 sm:h-4.5 text-[#855300]" />
-          <span>{words.length} Words</span>
+        {/* Right: Badge with Dynamic Word Count "{words.length} Words" (in flex flow to prevent overlap) */}
+        <div className="flex flex-col items-end gap-0.5 select-none pointer-events-none shrink-0">
+          <div className="inline-flex items-center gap-1 sm:gap-1.5 text-[#5c3000] font-extrabold text-[11px] sm:text-xs md:text-sm bg-transparent">
+            <VectorIcon name="short_text" className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#855300]" />
+            <span>{words.length} Words</span>
+          </div>
+          <span className="text-[9px] sm:text-[11px] font-bold text-[#684000]/75 tracking-wide text-right">
+            {attemptsCount < 1 || viewState !== 'Idle' ? 'Listen and prepare to speak' : 'Tap word to listen'}
+          </span>
         </div>
-        <span className="text-[10px] sm:text-[11px] font-bold text-[#684000]/75 tracking-wide text-right">
-          {attemptsCount < 1 || viewState !== 'Idle' ? 'Listen and prepare to speak' : 'Tap word to listen'}
-        </span>
       </div>
     </BoardVisual>
   );
