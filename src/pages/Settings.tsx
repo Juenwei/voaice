@@ -363,6 +363,7 @@ const Settings = () => {
   // Parent settings
   const [parent, setParent] = useState<ParentProfile>(defaultParent);
   const [parentLoaded, setParentLoaded] = useState(false);
+  const [isEditingParent, setIsEditingParent] = useState(false);
 
   // Child forms
   const [editingChildId, setEditingChildId] = useState<string | null>(null);
@@ -415,6 +416,7 @@ const Settings = () => {
       );
 
       toast.success("Parent settings saved successfully!");
+      setIsEditingParent(false);
     } catch (error) {
       console.error("Unable to save parent settings:", error);
       toast.error("Unable to save parent settings.");
@@ -671,73 +673,108 @@ const Settings = () => {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-
-            {/* NAME FROM GOOGLE */}
-
-            <div className="space-y-2">
-              <label className="block text-sm font-semibold text-gray-700">
-                Full Name
-              </label>
-
-              <input
-                type="text"
-                value={user?.name || ""}
-                readOnly
-                className="w-full cursor-not-allowed rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-500 outline-none"
-              />
-
-              <p className="text-xs text-gray-400">
-                Your name is linked to your Google account.
-              </p>
+          {!isEditingParent ? (
+            <div className="flex justify-end">
+              <button
+                type="button"
+                onClick={() => setIsEditingParent(true)}
+                className="inline-flex items-center justify-center gap-2 rounded-xl border border-teal-200 bg-white px-5 py-3 text-sm font-semibold text-teal-700 transition hover:bg-teal-50"
+              >
+                <Pencil size={16} />
+                Edit Profile
+              </button>
             </div>
+          ) : (
+            <>
+              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+                {/* NAME FROM GOOGLE */}
+                <div className="space-y-2">
+                  <label className="block text-sm font-semibold text-gray-700">
+                    Full Name
+                  </label>
 
-            {/* EMAIL FROM GOOGLE */}
+                  <input
+                    type="text"
+                    value={user?.name || ""}
+                    readOnly
+                    className="w-full cursor-not-allowed rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-500 outline-none"
+                  />
 
-            <div className="space-y-2">
-              <label className="block text-sm font-semibold text-gray-700">
-                Email Address
-              </label>
+                  <p className="text-xs text-gray-400">
+                    Your name is linked to your Google account.
+                  </p>
+                </div>
 
-              <div className="relative">
-                <Mail
-                  size={17}
-                  className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"
-                />
+                {/* EMAIL FROM GOOGLE */}
+                <div className="space-y-2">
+                  <label className="block text-sm font-semibold text-gray-700">
+                    Email Address
+                  </label>
 
-                <input
-                  type="email"
-                  value={user?.email || ""}
-                  readOnly
-                  className="w-full cursor-not-allowed rounded-xl border border-gray-200 bg-gray-50 py-3 pl-11 pr-4 text-sm text-gray-500 outline-none"
-                />
+                  <div className="relative">
+                    <Mail
+                      size={16}
+                      className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"
+                    />
+
+                    <input
+                      type="email"
+                      value={user?.email || ""}
+                      readOnly
+                      className="w-full cursor-not-allowed rounded-xl border border-gray-200 bg-gray-50 py-3 pl-11 pr-4 text-sm text-gray-500 outline-none"
+                    />
+                  </div>
+
+                  <p className="text-xs text-gray-400">
+                    Your email is linked to your Google account.
+                  </p>
+                </div>
+
+                {/* PARENT GENDER */}
+                <div className="sm:col-span-2">
+                  <GenderSelector
+                    value={parent.gender}
+                    onChange={(gender) =>
+                      setParent((previous) => ({
+                        ...previous,
+                        gender,
+                      }))
+                    }
+                  />
+                </div>
               </div>
 
-              <p className="text-xs text-gray-400">
-                Your email is linked to your Google account.
-              </p>
-            </div>
+              <div className="mt-6 flex justify-end gap-3">
+                <button
+                  type="button"
+                  onClick={() => {
+                    try {
+                      const savedParent = localStorage.getItem(
+                        "voaice-parent-profile"
+                      );
+                      const parsed = savedParent ? JSON.parse(savedParent) : null;
 
-            {/* PARENT GENDER */}
+                      setParent({
+                        gender: parsed?.gender === "male" ? "male" : "female",
+                      });
+                    } catch {
+                      setParent(defaultParent);
+                    }
 
-            <div className="sm:col-span-2">
-              <GenderSelector
-                value={parent.gender}
-                onChange={(gender) =>
-                  setParent((previous) => ({
-                    ...previous,
-                    gender,
-                  }))
-                }
-              />
-            </div>
-          </div>
+                    setIsEditingParent(false);
+                  }}
+                  className="inline-flex items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white px-5 py-3 text-sm font-semibold text-gray-600 transition hover:bg-gray-50"
+                >
+                  <X size={16} />
+                  Cancel
+                </button>
 
-          <div className="mt-6 flex justify-end">
-            <SaveButton onClick={handleSaveParent}>
-              Save Preferences
-            </SaveButton>
-          </div>
+                <SaveButton onClick={handleSaveParent}>
+                  Save Preferences
+                </SaveButton>
+              </div>
+            </>
+          )}
         </section>
 
         {/* CHILD PROFILES */}
