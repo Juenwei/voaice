@@ -104,16 +104,16 @@ export const SingleSyllablesVisual: React.FC<SingleSyllablesVisualProps> = ({
       onClick={onClick}
       className={`relative ${
         compact
-          ? 'px-3 sm:px-4 py-1.5 sm:py-2.5 rounded-xl sm:rounded-2xl'
-          : 'px-4 sm:px-6 py-2 sm:py-3 rounded-2xl sm:rounded-3xl'
+          ? 'px-2.5 sm:px-3.5 py-1 sm:py-2 rounded-xl sm:rounded-2xl'
+          : 'px-3 sm:px-5 py-1.5 sm:py-2.5 rounded-xl sm:rounded-2xl md:rounded-3xl'
       } flex flex-col items-center justify-center transition-all duration-300 ease-in-out ${stateClasses}`}
       title={isButtonDisabled ? undefined : `Tap to listen to "${syllable.text}"`}
     >
       <span
         className={`font-black ${
           compact
-            ? 'text-xl sm:text-2xl md:text-3xl'
-            : 'text-2xl sm:text-4xl lg:text-5xl'
+            ? 'text-lg sm:text-xl md:text-2xl'
+            : 'text-xl sm:text-3xl md:text-4xl'
         } tracking-wide leading-none`}
       >
         {syllable.text}
@@ -247,13 +247,11 @@ export const BoardVisual: React.FC<BoardVisualProps> = ({
 }) => {
   return (
     <div
-      className={`relative w-full rounded-2xl sm:rounded-3xl transition-all duration-500 ease-in-out shadow-[0_8px_24px_-4px_rgba(254,166,25,0.35)] flex flex-col justify-center border-2 px-4 sm:px-8 py-3.5 sm:py-5 gap-3 transform ${
-        isHinting
-          ? 'flex-1 min-h-[120px] sm:min-h-[140px] h-full translate-y-1 sm:translate-y-2'
-          : 'shrink-0 min-h-[120px] h-auto translate-y-0'
+      className={`relative w-full rounded-2xl sm:rounded-3xl transition-all duration-500 ease-in-out shadow-[0_8px_24px_-4px_rgba(254,166,25,0.35)] flex flex-col justify-center border-2 px-3.5 sm:px-6 md:px-7 py-2.5 sm:py-3.5 gap-2 transform shrink-0 min-h-0 h-auto translate-y-0 ${
+        isHinting ? 'sm:py-4' : ''
       } ${
         isKaraokeHighlighted
-          ? 'bg-[#ffe885] border-[#f59e0b] ring-6 ring-[#fef08a] shadow-[0_0_30px_rgba(254,166,25,0.55)]'
+          ? 'bg-[#ffe885] border-[#f59e0b] ring-4 sm:ring-6 ring-[#fef08a] shadow-[0_0_30px_rgba(254,166,25,0.55)]'
           : 'bg-[#fea619] border-[#ffb95f]'
       }`}
       style={{ willChange: 'flex-grow, height, transform' }}
@@ -430,62 +428,79 @@ export const SyllablesBoard: React.FC<SyllablesBoardProps> = ({
 
   return (
     <BoardVisual isHinting={isHinting} isKaraokeHighlighted={isKaraokeHighlighted}>
-      <div className="flex flex-col w-full gap-2.5 sm:gap-3.5 pr-20 sm:pr-28">
+      <div className="flex flex-col w-full gap-1.5 sm:gap-2.5">
         {/* =============================================================== */}
         {/* ROW 1: Whole Sentence / Word Header + Play Button + Words       */}
         {/* =============================================================== */}
-        <div className="flex items-center gap-2.5 sm:gap-3 flex-wrap">
-          {/* Left-hand side button: Text-to-Speech Whole Sentence */}
-          <button
-            type="button"
-            disabled={isBoardDisabled}
-            onClick={handlePlayFullSentence}
-            className={`w-10 h-10 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl flex items-center justify-center shrink-0 transition-all duration-300 shadow-sm ${
-              isFullSentenceActive && !isBoardDisabled
-                ? 'bg-white text-[#d97706] border-2 border-[#d97706] shadow-[0_0_16px_rgba(255,255,255,0.9)] scale-105 animate-pulse cursor-pointer'
-                : isBoardDisabled
-                ? 'bg-transparent text-[#4d2800]/40 border-2 border-[#855300]/20 cursor-default pointer-events-none shadow-none'
-                : 'bg-[#855300]/20 hover:bg-[#855300]/30 text-[#4d2800] border-2 border-[#855300]/30 active:scale-95 cursor-pointer'
-            }`}
-            title={isBoardDisabled ? undefined : 'Tap to listen to the full sentence'}
-            aria-label="Listen to full sentence"
-          >
-            <VectorIcon name="volume_up" className="w-5 h-5 sm:w-6 sm:h-6" />
-          </button>
+        <div className="flex items-start justify-between gap-2 sm:gap-4 w-full">
+          <div className="flex items-center gap-2 sm:gap-2.5 flex-wrap min-w-0 flex-1">
+            {/* Left-hand side button: Text-to-Speech Whole Sentence */}
+            <button
+              type="button"
+              disabled={isBoardDisabled}
+              onClick={handlePlayFullSentence}
+              className={`w-9 h-9 sm:w-11 sm:h-11 rounded-xl sm:rounded-2xl flex items-center justify-center shrink-0 transition-all duration-300 shadow-sm ${
+                isFullSentenceActive && !isBoardDisabled
+                  ? 'bg-white text-[#d97706] border-2 border-[#d97706] shadow-[0_0_16px_rgba(255,255,255,0.9)] scale-105 animate-pulse cursor-pointer'
+                  : isBoardDisabled
+                  ? 'bg-transparent text-[#4d2800]/40 border-2 border-[#855300]/20 cursor-default pointer-events-none shadow-none'
+                  : 'bg-[#855300]/20 hover:bg-[#855300]/30 text-[#4d2800] border-2 border-[#855300]/30 active:scale-95 cursor-pointer'
+              }`}
+              title={isBoardDisabled ? undefined : 'Tap to listen to the full sentence'}
+              aria-label="Listen to full sentence"
+            >
+              <VectorIcon name="volume_up" className="w-4.5 h-4.5 sm:w-5.5 sm:h-5.5" />
+            </button>
 
-          {/* Row 1 Word Buttons: Light golden-amber theme */}
-          <div className="flex items-center flex-wrap gap-2 sm:gap-2.5">
-            {mappedData.words.map((word) => {
-              const isWordHighlighted =
-                activeWordIndex === word.wordIndex || activeWordIndex === -1;
-              const isSelected =
-                isWordHighlighted ||
-                (isKaraokeHighlighted &&
-                  (activeSyllableIndex === null ||
-                    word.syllableIndices.includes(activeSyllableIndex)));
+            {/* Row 1 Word Buttons: Light golden-amber theme */}
+            <div className="flex items-center flex-wrap gap-1.5 sm:gap-2">
+              {mappedData.words.map((word) => {
+                const isWordHighlighted =
+                  activeWordIndex === word.wordIndex || activeWordIndex === -1;
+                const isSelected =
+                  isWordHighlighted ||
+                  (isKaraokeHighlighted &&
+                    (activeSyllableIndex === null ||
+                      word.syllableIndices.includes(activeSyllableIndex)));
 
-              return (
-                <button
-                  key={word.wordIndex}
-                  type="button"
-                  disabled={isBoardDisabled}
-                  onClick={() => handleWordClick(word.text, word.wordIndex, word.syllableIndices)}
-                  className={`relative px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl sm:rounded-2xl transition-all duration-300 font-extrabold text-base sm:text-xl lg:text-2xl tracking-wide flex items-center justify-center ${
-                    isSelected && !isBoardDisabled
-                      ? 'bg-[#fef3c7] border-2 border-[#d97706] text-[#78350f] scale-105 shadow-[0_0_16px_rgba(245,158,11,0.5)] ring-2 ring-white cursor-pointer'
-                      : isSelected && isBoardDisabled
-                      ? 'bg-white/90 border-2 border-[#d97706]/40 text-[#78350f] scale-105 shadow-sm cursor-default pointer-events-none'
-                      : isBoardDisabled
-                      ? 'bg-transparent border-2 border-[#855300]/20 text-[#4d2800]/70 cursor-default pointer-events-none shadow-none'
-                      : 'bg-[#fffbeb] hover:bg-white text-[#78350f] border-2 border-[#f59e0b] shadow-xs active:scale-95 cursor-pointer'
-                  }`}
-                  title={isBoardDisabled ? undefined : `Tap to listen to "${word.text}"`}
-                >
-                  <span>{word.text}</span>
-                  {attemptsCount > 0 && <MusicalNoteBadge />}
-                </button>
-              );
-            })}
+                return (
+                  <button
+                    key={word.wordIndex}
+                    type="button"
+                    disabled={isBoardDisabled}
+                    onClick={() => handleWordClick(word.text, word.wordIndex, word.syllableIndices)}
+                    className={`relative px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-xl sm:rounded-2xl transition-all duration-300 font-extrabold text-sm sm:text-lg md:text-xl tracking-wide flex items-center justify-center ${
+                      isSelected && !isBoardDisabled
+                        ? 'bg-[#fef3c7] border-2 border-[#d97706] text-[#78350f] scale-105 shadow-[0_0_16px_rgba(245,158,11,0.5)] ring-2 ring-white cursor-pointer'
+                        : isSelected && isBoardDisabled
+                        ? 'bg-white/90 border-2 border-[#d97706]/40 text-[#78350f] scale-105 shadow-sm cursor-default pointer-events-none'
+                        : isBoardDisabled
+                        ? 'bg-transparent border-2 border-[#855300]/20 text-[#4d2800]/70 cursor-default pointer-events-none shadow-none'
+                        : 'bg-[#fffbeb] hover:bg-white text-[#78350f] border-2 border-[#f59e0b] shadow-xs active:scale-95 cursor-pointer'
+                    }`}
+                    title={isBoardDisabled ? undefined : `Tap to listen to "${word.text}"`}
+                  >
+                    <span>{word.text}</span>
+                    {attemptsCount > 0 && <MusicalNoteBadge />}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Top Right: Badges with Dynamic Word and Syllable Counts (in flex flow to prevent overlap) */}
+          <div className="flex flex-col items-end gap-0.5 select-none pointer-events-none shrink-0">
+            <div className="inline-flex items-center gap-1 sm:gap-1.5 text-[#5c3000] font-extrabold text-[11px] sm:text-xs md:text-sm bg-transparent">
+              <VectorIcon name="segment" className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#855300]" />
+              <span>
+                {mappedData.words.length > 1
+                  ? `${mappedData.words.length} Words • ${mappedData.syllables.length} Syllables`
+                  : `${mappedData.syllables.length} Syllables`}
+              </span>
+            </div>
+            <span className="text-[9px] sm:text-[11px] font-bold text-[#684000]/75 tracking-wide text-right">
+              {isBoardDisabled ? 'Listen and prepare to speak' : 'Tap word or syllable to listen'}
+            </span>
           </div>
         </div>
 
@@ -495,7 +510,7 @@ export const SyllablesBoard: React.FC<SyllablesBoardProps> = ({
         {/* =============================================================== */}
         {/* ROW 2: Separated Syllable Pieces with Phoneme Captions          */}
         {/* =============================================================== */}
-        <div className="flex items-center flex-wrap gap-2 sm:gap-3 select-none">
+        <div className="flex items-center flex-wrap gap-1.5 sm:gap-2.5 select-none">
           {mappedData.syllables.map((syl, index) => {
             const isSyllableHighlighted =
               highlightedSyllableIndices.includes(syl.globalIndex) ||
@@ -507,12 +522,12 @@ export const SyllablesBoard: React.FC<SyllablesBoardProps> = ({
               <React.Fragment key={syl.globalIndex}>
                 {index > 0 && syl.indexInWord === 0 ? (
                   // Spacing / pipe divider between syllables of different words
-                  <span className="text-[#855300]/35 text-xl sm:text-2xl font-light mx-0.5">
+                  <span className="text-[#855300]/35 text-lg sm:text-2xl font-light mx-0.5">
                     |
                   </span>
                 ) : index > 0 ? (
                   // Syllable separator dot within the same word
-                  <span className="text-[#855300]/60 text-2xl sm:text-3xl leading-none select-none font-black">
+                  <span className="text-[#855300]/60 text-xl sm:text-2xl leading-none select-none font-black">
                     •
                   </span>
                 ) : null}
@@ -524,7 +539,7 @@ export const SyllablesBoard: React.FC<SyllablesBoardProps> = ({
                   onClick={() =>
                     handleSyllableClick(syl.text, syl.globalIndex, syl.wordIndex, syl.indexInWord)
                   }
-                  className={`relative px-3.5 sm:px-5 py-2 sm:py-2.5 rounded-2xl sm:rounded-3xl flex flex-col items-center justify-center transition-all duration-300 ease-in-out ${
+                  className={`relative px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl sm:rounded-2xl md:rounded-3xl flex flex-col items-center justify-center transition-all duration-300 ease-in-out ${
                     isSelected && !isBoardDisabled
                       ? 'bg-white border-3 border-[#ea580c] text-[#855300] shadow-[0_0_24px_rgba(255,255,255,0.95)] scale-105 cursor-pointer'
                       : isSelected && isBoardDisabled
@@ -536,13 +551,13 @@ export const SyllablesBoard: React.FC<SyllablesBoardProps> = ({
                   title={isBoardDisabled ? undefined : `Tap to listen to syllable "${syl.text}"`}
                 >
                   {/* Syllable Text */}
-                  <span className="font-black text-2xl sm:text-4xl lg:text-5xl tracking-wide leading-none">
+                  <span className="font-black text-xl sm:text-2xl md:text-3xl lg:text-4xl tracking-wide leading-none">
                     {syl.text}
                   </span>
 
                   {/* Phoneme IPA Caption: Grouped IPA from PhonemeGrouper.ts for this syllable */}
                   <span
-                    className={`px-2 py-0.5 rounded-full text-[10px] sm:text-xs font-bold tracking-wider shadow-xs mt-1 pointer-events-none select-none transition-all duration-300 ${
+                    className={`px-2 py-0.5 rounded-full text-[9px] sm:text-xs font-bold tracking-wider shadow-xs mt-1 pointer-events-none select-none transition-all duration-300 ${
                       isBoardDisabled
                         ? 'bg-transparent border border-[#855300]/20 text-[#4d2800]/60'
                         : 'bg-[#fff7ed] border border-[#ea580c]/40 text-[#9a3412]'
@@ -553,7 +568,7 @@ export const SyllablesBoard: React.FC<SyllablesBoardProps> = ({
 
                   {/* Syllable sequence index badge at bottom right */}
                   <span
-                    className={`absolute bottom-1 right-1.5 sm:bottom-1.5 sm:right-2 w-4 h-4 text-[9px] sm:text-[10px] rounded-full text-white font-black flex items-center justify-center leading-none pointer-events-none select-none ${
+                    className={`absolute bottom-1 right-1.5 sm:bottom-1.5 sm:right-2 w-3.5 h-3.5 sm:w-4 sm:h-4 text-[8px] sm:text-[10px] rounded-full text-white font-black flex items-center justify-center leading-none pointer-events-none select-none ${
                       isBoardDisabled ? 'bg-black/20' : 'bg-black/35'
                     }`}
                   >
@@ -567,21 +582,6 @@ export const SyllablesBoard: React.FC<SyllablesBoardProps> = ({
             );
           })}
         </div>
-      </div>
-
-      {/* Top Right: Badges with Dynamic Word and Syllable Counts */}
-      <div className="absolute top-2.5 right-4 sm:top-3 sm:right-6 flex flex-col items-end gap-0.5 select-none pointer-events-none">
-        <div className="inline-flex items-center gap-1.5 text-[#5c3000] font-extrabold text-xs sm:text-sm bg-transparent">
-          <VectorIcon name="segment" className="w-4 h-4 sm:w-4.5 sm:h-4.5 text-[#855300]" />
-          <span>
-            {mappedData.words.length > 1
-              ? `${mappedData.words.length} Words • ${mappedData.syllables.length} Syllables`
-              : `${mappedData.syllables.length} Syllables`}
-          </span>
-        </div>
-        <span className="text-[10px] sm:text-[11px] font-bold text-[#684000]/75 tracking-wide text-right">
-          {isBoardDisabled ? 'Listen and prepare to speak' : 'Tap word or syllable to listen'}
-        </span>
       </div>
     </BoardVisual>
   );

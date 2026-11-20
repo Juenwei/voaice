@@ -29,23 +29,33 @@ export default function Activity() {
 
     // Prepare selected-child and avatar data shared by both activity headers.
     const { selectedChild, loading, error } = useChild();
+    const childId = selectedChild?.id ? Number(selectedChild.id) : null;
 
-    // Navigate to the selected game with its category and generated content.
+    // Navigate directly to /ingame in "start" mode with category, game, child, and generated content.
     const handleSelectGame = (
         gameId: number,
         generatedContent: GeneratedGameContent[],
     ) => {
-        if (selectedCategoryId === null) {
+        if (selectedCategoryId === null || childId === null) {
             return;
         }
 
-        navigate("/select-game", {
-            state: {
-                ref_category: selectedCategoryId,
-                ref_game_id: gameId,
-                generatedContent,
-            },
-        });
+        const navState = {
+            mode: "start" as const,
+            ref_game_id: gameId,
+            ref_category: selectedCategoryId,
+            child_id: childId,
+            generated_content: generatedContent,
+        };
+
+        const search = new URLSearchParams({
+            mode: "start",
+            ref_game_id: String(gameId),
+            ref_category: String(selectedCategoryId),
+            child_id: String(childId),
+        }).toString();
+
+        navigate(`/ingame?${search}`, { state: navState });
     };
 
     const handleResumeGame = (gameId: number) => {

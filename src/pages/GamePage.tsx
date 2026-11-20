@@ -839,7 +839,7 @@ export default function InGame() {
   /* SECTION 10: Visual Stage Render                                         */
   /* ----------------------------------------------------------------------- */
   return (
-    <main className="w-full h-screen min-h-screen max-h-screen flex flex-col justify-between p-3 sm:p-5 md:p-6 bg-gradient-to-b from-[#f8fcff] via-[#f4faff] to-[#eaf5fc] overflow-hidden select-none relative">
+    <main className="w-full h-dvh min-h-dvh max-h-dvh flex flex-col justify-between gap-1.5 sm:gap-2 p-2 sm:p-3 md:p-4 bg-gradient-to-b from-[#f8fcff] via-[#f4faff] to-[#eaf5fc] overflow-hidden select-none relative">
       {/* Decorative Ambient Glows */}
       <div className="absolute -top-24 -left-20 w-[420px] h-[420px] rounded-full bg-[#9defff]/20 blur-[100px] pointer-events-none" />
       <div className="absolute top-1/4 -right-24 w-[460px] h-[460px] rounded-full bg-[#ffddb8]/35 blur-[110px] pointer-events-none" />
@@ -857,19 +857,19 @@ export default function InGame() {
       {apiError && (
         <div
           role="alert"
-          className="relative z-30 w-[92%] max-w-[1180px] mx-auto mt-2 bg-rose-50 border-2 border-rose-200 text-rose-900 px-4 py-3 rounded-2xl shadow-sm flex flex-wrap items-center justify-between gap-3"
+          className="relative z-30 w-[92%] max-w-[1180px] mx-auto shrink-0 bg-rose-50 border-2 border-rose-200 text-rose-900 px-3 sm:px-4 py-1.5 sm:py-2 rounded-2xl shadow-sm flex flex-wrap items-center justify-between gap-2"
         >
           <div className="flex flex-col text-left">
-            <span className="font-extrabold text-sm sm:text-base">
+            <span className="font-extrabold text-xs sm:text-sm">
               Unable to load game session
             </span>
-            <span className="text-xs sm:text-sm text-rose-700 font-medium">{apiError}</span>
+            <span className="text-xs text-rose-700 font-medium">{apiError}</span>
           </div>
           <button
             type="button"
             disabled={isStartingSession}
             onClick={() => void initializeGameSession()}
-            className="px-4 py-2 rounded-xl bg-[#006875] hover:bg-[#004f59] text-white font-bold text-xs sm:text-sm shadow transition-all cursor-pointer disabled:opacity-50"
+            className="px-3 py-1 rounded-xl bg-[#006875] hover:bg-[#004f59] text-white font-bold text-xs shadow transition-all cursor-pointer disabled:opacity-50"
           >
             {isStartingSession ? 'Retrying...' : 'Retry'}
           </button>
@@ -878,9 +878,7 @@ export default function InGame() {
 
       {/* 3. Central Two-Card Stage */}
       <section
-        className={`relative z-10 w-[92%] flex-1 flex flex-col ${
-          gameState === 'Hinting' ? 'justify-stretch' : 'justify-center'
-        } gap-3 sm:gap-4 my-1.5 sm:my-2 mx-auto max-w-[1180px] min-h-0 transition-all duration-500 ease-in-out`}
+        className="relative z-10 w-[92%] flex-1 min-h-0 flex flex-col justify-center gap-2 sm:gap-2.5 mx-auto max-w-[1180px] overflow-hidden transition-all duration-500 ease-in-out"
       >
         <ItemSplashCard
           levelData={currentLevel}

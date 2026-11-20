@@ -6,15 +6,40 @@ import {
   Pencil,
   Save,
   Plus,
-  Trash2,
   X,
   Check,
   Mail,
   Calendar,
   UserPlus,
+  CalendarDays,
+  ChevronDown,
+  User,
+  Users,
 } from "lucide-react";
+import { toast } from "sonner";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import mascotWaving from "../assets/mascot/mascot2.png";
 
 import settingsBanner from "../assets/mascot/images/settings-banner.jpg";
+
+import { useAuth } from "../context/AuthContext";
+import { useChild } from "../context/ChildContext";
+
+import {
+  createChild,
+  updateChild,
+  type CreateChildInput,
+} from "../services/childService";
+
+import type { Child } from "../data/mock-data";
 
 // ---------------------------------------------
 // TYPES
@@ -23,16 +48,14 @@ import settingsBanner from "../assets/mascot/images/settings-banner.jpg";
 type Gender = "female" | "male";
 
 interface ParentProfile {
-  name: string;
-  email: string;
   gender: Gender;
 }
 
-interface ChildProfile {
-  id: string;
+interface ChildFormData {
   name: string;
   dateOfBirth: string;
   gender: Gender;
+  avatar: string;
 }
 
 // ---------------------------------------------
@@ -40,34 +63,37 @@ interface ChildProfile {
 // ---------------------------------------------
 
 const defaultParent: ParentProfile = {
-  name: "",
-  email: "",
   gender: "female",
 };
 
-const defaultChildren: ChildProfile[] = [
-  {
-    id: "child-1",
-    name: "Aisyah",
-    dateOfBirth: "2021-06-15",
-    gender: "female",
-  },
-];
+const defaultChildForm: ChildFormData = {
+  name: "",
+  dateOfBirth: "",
+  gender: "female",
+  avatar: "👧",
+};
+
+const AVATAR_OPTIONS = [
+  "👧", "👦", "🧒", "🦊", "🐼",
+  "🦁", "🐨", "🦄", "🐰", "🐯",
+] as const;
 
 // ---------------------------------------------
 // HELPER FUNCTIONS
 // ---------------------------------------------
 
-const getAge = (dateOfBirth: string): string => {
-  if (!dateOfBirth) return "";
+const getAge = (dateOfBirth?: string): string => {
+  if (!dateOfBirth) return "Age not available";
 
   const birthDate = new Date(`${dateOfBirth}T00:00:00`);
 
-  if (Number.isNaN(birthDate.getTime())) return "";
+  if (Number.isNaN(birthDate.getTime())) {
+    return "Age not available";
+  }
 
   const today = new Date();
 
-  if (birthDate > today) return "";
+  if (birthDate > today) return "Age not available";
 
   let years = today.getFullYear() - birthDate.getFullYear();
   let months = today.getMonth() - birthDate.getMonth();
@@ -92,22 +118,35 @@ const getAge = (dateOfBirth: string): string => {
   return `${years} year${years === 1 ? "" : "s"} ${months} month${months === 1 ? "" : "s"} old`;
 };
 
-const createChildId = (): string => {
-  return `child-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-};
-
 const getParentAvatar = (gender: Gender): string => {
   return gender === "female" ? "👩" : "👨";
 };
 
-const getChildAvatar = (gender: Gender): string => {
-  return gender === "female" ? "👧" : "👦";
+const getChildAvatar = (gender?: string): string => {
+  if (gender?.toLowerCase() === "female") return "👧";
+  if (gender?.toLowerCase() === "male") return "👦";
+  return "🧒";
+};
+
+const getGenderValue = (gender: Gender): string => {
+  return gender === "female" ? "Female" : "Male";
+};
+
+const getImageSource = (child: Child): string => {
+  return child.avatarUrl || child.img || "";
+};
+
+const isValidImage = (source: string): boolean => {
+  return (
+    source.startsWith("http://") ||
+    source.startsWith("https://") ||
+    source.startsWith("/") ||
+    source.startsWith("data:image/")
+  );
 };
 
 // ---------------------------------------------
 // REUSABLE COMPONENTS
-// Defined outside Settings to prevent input
-// focus loss when typing.
 // ---------------------------------------------
 
 interface SectionHeadingProps {
@@ -122,7 +161,7 @@ const SectionHeading = ({
   description,
 }: SectionHeadingProps) => (
   <div className="mb-6 flex items-start gap-3">
-    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-purple-100 text-purple-600">
+    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-teal-100 text-teal-700">
       {icon}
     </div>
 
@@ -132,6 +171,10 @@ const SectionHeading = ({
     </div>
   </div>
 );
+
+// ---------------------------------------------
+// INPUT FIELD
+// ---------------------------------------------
 
 interface FieldProps {
   label: string;
@@ -165,10 +208,14 @@ const Field = ({
       placeholder={placeholder}
       required={required}
       max={max}
-      className="w-full rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm text-gray-700 outline-none transition focus:border-purple-400 focus:ring-2 focus:ring-purple-100"
+      className="w-full rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm text-gray-700 outline-none transition focus:border-teal-500 focus:ring-2 focus:ring-teal-100"
     />
   </div>
 );
+
+// ---------------------------------------------
+// GENDER SELECTOR
+// ---------------------------------------------
 
 interface GenderSelectorProps {
   value: Gender;
@@ -196,15 +243,15 @@ const GenderSelector = ({
           onClick={() => onChange("female")}
           className={`flex items-center justify-start gap-3 rounded-xl border px-4 py-3 text-sm font-medium transition ${
             value === "female"
-              ? "border-purple-400 bg-purple-50 text-purple-700"
-              : "border-gray-200 bg-white text-gray-600 hover:border-purple-200"
+              ? "border-teal-500 bg-teal-50 text-teal-800"
+              : "border-gray-200 bg-white text-gray-600 hover:border-teal-200"
           }`}
         >
           <span className="text-xl">{femaleAvatar}</span>
           <span className="flex-1 text-left">Female</span>
 
           {value === "female" && (
-            <Check size={16} className="shrink-0 text-purple-600" />
+            <Check size={16} className="shrink-0 text-teal-700" />
           )}
         </button>
 
@@ -213,21 +260,25 @@ const GenderSelector = ({
           onClick={() => onChange("male")}
           className={`flex items-center justify-start gap-3 rounded-xl border px-4 py-3 text-sm font-medium transition ${
             value === "male"
-              ? "border-purple-400 bg-purple-50 text-purple-700"
-              : "border-gray-200 bg-white text-gray-600 hover:border-purple-200"
+              ? "border-teal-500 bg-teal-50 text-teal-800"
+              : "border-gray-200 bg-white text-gray-600 hover:border-teal-200"
           }`}
         >
           <span className="text-xl">{maleAvatar}</span>
           <span className="flex-1 text-left">Male</span>
 
           {value === "male" && (
-            <Check size={16} className="shrink-0 text-purple-600" />
+            <Check size={16} className="shrink-0 text-teal-700" />
           )}
         </button>
       </div>
     </div>
   );
 };
+
+// ---------------------------------------------
+// SAVE BUTTON
+// ---------------------------------------------
 
 interface SaveButtonProps {
   onClick: () => void;
@@ -244,7 +295,7 @@ const SaveButton = ({
     type="button"
     onClick={onClick}
     disabled={disabled}
-    className="inline-flex items-center justify-center gap-2 rounded-xl bg-purple-600 px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-purple-700 disabled:cursor-not-allowed disabled:opacity-50"
+    className="inline-flex items-center justify-center gap-2 rounded-xl bg-teal-600 px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-teal-700 disabled:cursor-not-allowed disabled:opacity-50"
   >
     <Save size={16} />
     {children}
@@ -252,33 +303,83 @@ const SaveButton = ({
 );
 
 // ---------------------------------------------
+// CHILD AVATAR
+// ---------------------------------------------
+
+interface ChildAvatarProps {
+  child: Child;
+}
+
+const ChildAvatar = ({ child }: ChildAvatarProps) => {
+  const avatarSource = getImageSource(child);
+
+  const [imageError, setImageError] = useState(false);
+
+  useEffect(() => {
+    setImageError(false);
+  }, [child.id, avatarSource]);
+
+  return (
+    <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full bg-teal-100 text-3xl">
+      {isValidImage(avatarSource) && !imageError ? (
+        <img
+          src={avatarSource}
+          alt={`${child.name}'s avatar`}
+          className="h-full w-full object-cover"
+          onError={() => setImageError(true)}
+        />
+      ) : avatarSource.trim() ? (
+        // The database may store an emoji instead of an image URL.
+        <span aria-label={`${child.name}'s avatar`} className="select-none">
+          {avatarSource}
+        </span>
+      ) : (
+        getChildAvatar(child.gender)
+      )}
+    </div>
+  );
+};
+
+// ---------------------------------------------
 // MAIN SETTINGS PAGE
 // ---------------------------------------------
 
 const Settings = () => {
+  // Authentication
+  const { user, isLoading: authLoading } = useAuth();
+
+  // Shared child data from database through ChildContext
+  const {
+    children,
+    selectedChild,
+    setSelectedChild,
+    refreshChildren,
+    loading: childrenLoading,
+    error: childrenError,
+  } = useChild();
+
+  // Parent settings
   const [parent, setParent] = useState<ParentProfile>(defaultParent);
+  const [parentLoaded, setParentLoaded] = useState(false);
+  const [isEditingParent, setIsEditingParent] = useState(false);
 
-  const [children, setChildren] =
-    useState<ChildProfile[]>(defaultChildren);
-
+  // Child forms
   const [editingChildId, setEditingChildId] = useState<string | null>(null);
-
   const [showAddChild, setShowAddChild] = useState(false);
 
-  const [newChild, setNewChild] = useState<ChildProfile>({
-    id: "",
-    name: "",
-    dateOfBirth: "",
-    gender: "female",
-  });
+  const [newChild, setNewChild] =
+    useState<ChildFormData>(defaultChildForm);
 
-  const [savedMessage, setSavedMessage] = useState("");
+  const [editChild, setEditChild] =
+    useState<ChildFormData>(defaultChildForm);
 
-  const [parentLoaded, setParentLoaded] = useState(false);
-  const [childrenLoaded, setChildrenLoaded] = useState(false);
+  // Loading states
+  const [isSaving, setIsSaving] = useState(false);
+  const [savingChildId, setSavingChildId] = useState<string | null>(null);
+  const today = new Date().toISOString().split("T")[0];
 
   // ---------------------------------------------
-  // LOAD SAVED DATA
+  // LOAD PARENT GENDER
   // ---------------------------------------------
 
   useEffect(() => {
@@ -286,213 +387,190 @@ const Settings = () => {
       const savedParent = localStorage.getItem("voaice-parent-profile");
 
       if (savedParent) {
+        const parsed = JSON.parse(savedParent);
+
         setParent({
-          ...defaultParent,
-          ...JSON.parse(savedParent),
+          gender: parsed.gender === "male" ? "male" : "female",
         });
       }
     } catch (error) {
-      console.error("Unable to load parent profile:", error);
+      console.error("Unable to load parent settings:", error);
     } finally {
       setParentLoaded(true);
-    }
-
-    try {
-      const savedChildren = localStorage.getItem("voaice-children");
-
-      if (savedChildren) {
-        const parsedChildren = JSON.parse(savedChildren);
-
-        if (Array.isArray(parsedChildren)) {
-          setChildren(parsedChildren);
-        }
-      }
-    } catch (error) {
-      console.error("Unable to load child profiles:", error);
-    } finally {
-      setChildrenLoaded(true);
     }
   }, []);
 
   // ---------------------------------------------
-  // SAVE MESSAGE
+  // SAVE PARENT SETTINGS
   // ---------------------------------------------
-
-  const showSavedMessage = () => {
-    setSavedMessage("Your changes have been saved successfully!");
-
-    window.setTimeout(() => {
-      setSavedMessage("");
-    }, 3000);
-  };
-
-  // ---------------------------------------------
-  // PARENT PROFILE HANDLERS
-  // ---------------------------------------------
-
-  const handleParentChange = (
-    field: keyof ParentProfile,
-    value: string,
-  ) => {
-    setParent((previous) => ({
-      ...previous,
-      [field]: value,
-    }));
-  };
 
   const handleSaveParent = () => {
     try {
       localStorage.setItem(
         "voaice-parent-profile",
-        JSON.stringify(parent),
+        JSON.stringify(parent)
       );
 
-      showSavedMessage();
+      toast.success("Parent settings saved successfully!");
+      setIsEditingParent(false);
     } catch (error) {
-      console.error("Unable to save parent profile:", error);
+      console.error("Unable to save parent settings:", error);
+      toast.error("Unable to save parent settings.");
     }
   };
 
   // ---------------------------------------------
-  // CHILD PROFILE HANDLERS
+  // ADD CHILD TO DATABASE
   // ---------------------------------------------
 
-  const handleAddChild = () => {
-    if (!newChild.name.trim() || !newChild.dateOfBirth) {
+  const handleAddChild = async () => {
+    if (!user?.id) {
+      toast.error("Please sign in before adding a child profile.");
       return;
     }
 
-    const childToAdd: ChildProfile = {
-      ...newChild,
-      id: createChildId(),
-      name: newChild.name.trim(),
-    };
+    if (!newChild.name.trim() || !newChild.dateOfBirth) {
+      toast.error("Please complete all required fields.");
+      return;
+    }
 
-    const updatedChildren = [...children, childToAdd];
+    try {
+      setIsSaving(true);
 
-    setChildren(updatedChildren);
-    setShowAddChild(false);
+      const childData: CreateChildInput = {
+        name: newChild.name.trim(),
+        gender: getGenderValue(newChild.gender),
+        avatar: newChild.avatar,
+        dob: newChild.dateOfBirth,
+        insight: "",
+      };
 
-    setNewChild({
-      id: "",
-      name: "",
-      dateOfBirth: "",
-      gender: "female",
+      // Save child to backend database
+      const createdChild = await createChild(childData, user.id);
+
+      // Refresh shared child list from database
+      await refreshChildren();
+
+      // Set newly created child as active
+      setSelectedChild(createdChild);
+
+      toast.success(`Added ${createdChild.name}'s profile!`);
+
+      setNewChild(defaultChildForm);
+      setShowAddChild(false);
+      setEditingChildId(null);
+    } catch (error) {
+      console.error("Unable to create child:", error);
+
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "Unable to create child profile."
+      );
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  // ---------------------------------------------
+  // OPEN EDIT CHILD FORM
+  // ---------------------------------------------
+
+  const handleEditChild = (child: Child) => {
+    setEditingChildId(child.id);
+
+    setEditChild({
+      name: child.name || "",
+      dateOfBirth: child.dateOfBirth || "",
+      gender:
+        child.gender?.toLowerCase() === "male" ? "male" : "female",
+      avatar: child.avatarUrl || child.img || getChildAvatar(child.gender),
     });
 
-    localStorage.setItem(
-      "voaice-children",
-      JSON.stringify(updatedChildren),
-    );
-
-    showSavedMessage();
+    setShowAddChild(false);
   };
 
-  const handleEditChild = (childId: string) => {
-    setEditingChildId(childId);
-  };
+  // ---------------------------------------------
+  // UPDATE CHILD IN DATABASE
+  // ---------------------------------------------
 
-  const handleChildChange = (
-    childId: string,
-    field: keyof ChildProfile,
-    value: string,
-  ) => {
-    setChildren((previous) =>
-      previous.map((child) =>
-        child.id === childId
-          ? { ...child, [field]: value }
-          : child,
-      ),
-    );
-  };
-
-  const handleSaveEditedChild = (childId: string) => {
-    const childToSave = children.find(
-      (child) => child.id === childId,
-    );
-
-    if (
-      !childToSave ||
-      !childToSave.name.trim() ||
-      !childToSave.dateOfBirth
-    ) {
+  const handleSaveEditedChild = async (childId: string) => {
+    if (!user?.id) {
+      toast.error("Please sign in before updating a child profile.");
       return;
     }
 
-    const updatedChildren = children.map((child) =>
-      child.id === childId
-        ? { ...child, name: child.name.trim() }
-        : child,
-    );
-
-    setChildren(updatedChildren);
-
-    localStorage.setItem(
-      "voaice-children",
-      JSON.stringify(updatedChildren),
-    );
-
-    setEditingChildId(null);
-    showSavedMessage();
-  };
-
-  const handleDeleteChild = (childId: string) => {
-    if (children.length <= 1) {
-      window.alert("You must keep at least one child profile.");
+    if (!editChild.name.trim() || !editChild.dateOfBirth) {
+      toast.error("Please complete all required fields.");
       return;
     }
 
-    const childToDelete = children.find(
-      (child) => child.id === childId,
-    );
+    try {
+      setSavingChildId(childId);
 
-    if (!childToDelete) return;
+      const updatedChild = await updateChild(
+        Number(childId),
+        {
+          name: editChild.name.trim(),
+          gender: getGenderValue(editChild.gender),
+          avatar: editChild.avatar,
+          dob: editChild.dateOfBirth,
+        },
+        user.id
+      );
 
-    const confirmed = window.confirm(
-      `Are you sure you want to delete ${childToDelete.name}'s profile?`,
-    );
+      // Refresh child data from database
+      await refreshChildren();
 
-    if (!confirmed) return;
+      // Update selected profile if this is the active child
+      if (selectedChild?.id === childId) {
+        setSelectedChild(updatedChild);
+      }
 
-    const updatedChildren = children.filter(
-      (child) => child.id !== childId,
-    );
-
-    setChildren(updatedChildren);
-
-    localStorage.setItem(
-      "voaice-children",
-      JSON.stringify(updatedChildren),
-    );
-
-    if (editingChildId === childId) {
       setEditingChildId(null);
-    }
 
-    showSavedMessage();
+      toast.success(`${updatedChild.name}'s profile updated!`);
+    } catch (error) {
+      console.error("Unable to update child:", error);
+
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "Unable to update child profile."
+      );
+    } finally {
+      setSavingChildId(null);
+    }
   };
 
-  const today = new Date().toISOString().split("T")[0];
+  // ---------------------------------------------
+  // LOADING
+  // ---------------------------------------------
+
+  // Only block the page while authentication and parent preferences load.
+  // Child loading is handled inside the Child Profiles section so the Add Child
+  // button remains available even when the backend request is still running.
+  if (authLoading || !parentLoaded) {
+    return (
+      <div className="flex min-h-[400px] items-center justify-center">
+        <p className="text-sm text-gray-500">
+          Loading settings...
+        </p>
+      </div>
+    );
+  }
 
   // ---------------------------------------------
   // RENDER
   // ---------------------------------------------
 
-  if (!parentLoaded || !childrenLoaded) {
-    return (
-      <div className="flex min-h-[400px] items-center justify-center">
-        <p className="text-sm text-gray-500">Loading settings...</p>
-      </div>
-    );
-  }
-
   return (
-    <div className="min-h-screen bg-gray-50 px-4 py-6 sm:px-6 lg:px-8">
-      <div className="mx-auto max-w-6xl space-y-7">
+    <main className="min-h-[calc(100svh-65px)] w-full bg-gradient-to-b from-[#E5F7FC] via-[#EEF9FC] to-[#F6FCFE] px-4 pb-6 pt-3 sm:px-6 lg:px-8 lg:pb-8 lg:pt-4 2xl:px-10">
+      <div className="flex w-full min-w-0 flex-col gap-5">
 
         {/* SETTINGS BANNER */}
 
-        <div className="relative overflow-hidden rounded-3xl bg-purple-100 shadow-sm">
+        <div className="relative overflow-hidden rounded-3xl bg-teal-100 shadow-sm">
           <img
             src={settingsBanner}
             alt="VoAIce cat mascot"
@@ -500,7 +578,7 @@ const Settings = () => {
           />
 
           <div className="absolute inset-0 flex items-center">
-            <div className="max-w-md px-6 sm:px-10">
+            <div className="max-w-md -translate-y-8 px-6 sm:px-10">
               <h1 className="text-3xl font-extrabold text-gray-800 sm:text-4xl">
                 Settings
               </h1>
@@ -512,15 +590,6 @@ const Settings = () => {
           </div>
         </div>
 
-        {/* SUCCESS MESSAGE */}
-
-        {savedMessage && (
-          <div className="flex items-center gap-2 rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-sm font-medium text-green-700">
-            <Check size={18} />
-            {savedMessage}
-          </div>
-        )}
-
         {/* PARENT ACCOUNT */}
 
         <section className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm sm:p-7">
@@ -530,78 +599,135 @@ const Settings = () => {
             description="Manage your personal account information."
           />
 
-          <div className="mb-7 flex flex-col items-center gap-4 rounded-2xl bg-purple-50 p-5 sm:flex-row">
+          <div className="mb-7 flex flex-col items-center gap-4 rounded-2xl bg-teal-50 p-5 sm:flex-row">
             <div className="flex h-20 w-20 items-center justify-center rounded-full border-4 border-white bg-white text-4xl shadow-sm">
               {getParentAvatar(parent.gender)}
             </div>
 
             <div className="text-center sm:text-left">
               <h3 className="text-lg font-bold text-gray-800">
-                {parent.name || "Parent Profile"}
+                {user?.name || "Parent Profile"}
               </h3>
 
-              <p className="mt-1 text-sm text-gray-500">
-                {parent.email || "Add your email address"}
+              <p className="mt-1 flex items-center justify-center gap-1.5 text-sm text-gray-500 sm:justify-start">
+                <Mail size={14} />
+                {user?.email || "Email not available"}
               </p>
 
-              <p className="mt-1 text-xs font-medium capitalize text-purple-600">
+              <p className="mt-1 text-xs font-medium capitalize text-teal-700">
                 {parent.gender} parent
               </p>
             </div>
           </div>
 
-          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-            <Field
-              label="Full Name"
-              value={parent.name}
-              onChange={(value) =>
-                handleParentChange("name", value)
-              }
-              placeholder="Enter your full name"
-              required
-            />
+          {!isEditingParent ? (
+            <div className="flex justify-end">
+              <button
+                type="button"
+                onClick={() => setIsEditingParent(true)}
+                className="inline-flex items-center justify-center gap-2 rounded-xl border border-teal-200 bg-white px-5 py-3 text-sm font-semibold text-teal-700 transition hover:bg-teal-50"
+              >
+                <Pencil size={16} />
+                Edit Profile
+              </button>
+            </div>
+          ) : (
+            <>
+              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+                {/* NAME FROM GOOGLE */}
+                <div className="space-y-2">
+                  <label className="block text-sm font-semibold text-gray-700">
+                    Full Name
+                  </label>
 
-            <div className="space-y-2">
-              <label className="block text-sm font-semibold text-gray-700">
-                Email Address
-              </label>
+                  <input
+                    type="text"
+                    value={user?.name || ""}
+                    readOnly
+                    className="w-full cursor-not-allowed rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-500 outline-none"
+                  />
 
-              <div className="relative">
-                <Mail
-                  size={17}
-                  className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"
-                />
+                  <p className="text-xs text-gray-400">
+                    Your name is linked to your Google account.
+                  </p>
+                </div>
 
-                <input
-                  type="email"
-                  value={parent.email}
-                  onChange={(event) =>
-                    handleParentChange("email", event.target.value)
-                  }
-                  placeholder="Enter your email address"
-                  className="w-full rounded-xl border border-gray-200 bg-white py-3 pl-11 pr-4 text-sm text-gray-700 outline-none transition focus:border-purple-400 focus:ring-2 focus:ring-purple-100"
-                />
+                {/* EMAIL FROM GOOGLE */}
+                <div className="space-y-2">
+                  <label className="block text-sm font-semibold text-gray-700">
+                    Email Address
+                  </label>
+
+                  <div className="relative">
+                    <Mail
+                      size={16}
+                      className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"
+                    />
+
+                    <input
+                      type="email"
+                      value={user?.email || ""}
+                      readOnly
+                      className="w-full cursor-not-allowed rounded-xl border border-gray-200 bg-gray-50 py-3 pl-11 pr-4 text-sm text-gray-500 outline-none"
+                    />
+                  </div>
+
+                  <p className="text-xs text-gray-400">
+                    Your email is linked to your Google account.
+                  </p>
+                </div>
+
+                {/* PARENT GENDER */}
+                <div className="sm:col-span-2">
+                  <GenderSelector
+                    value={parent.gender}
+                    onChange={(gender) =>
+                      setParent((previous) => ({
+                        ...previous,
+                        gender,
+                      }))
+                    }
+                  />
+                </div>
               </div>
-            </div>
 
-            <div className="sm:col-span-2">
-              <GenderSelector
-                value={parent.gender}
-                onChange={(gender) =>
-                  handleParentChange("gender", gender)
-                }
-              />
-            </div>
-          </div>
+              <div className="mt-6 flex justify-end gap-3">
+                <button
+                  type="button"
+                  onClick={() => {
+                    try {
+                      const savedParent = localStorage.getItem(
+                        "voaice-parent-profile"
+                      );
+                      const parsed = savedParent ? JSON.parse(savedParent) : null;
 
-          <div className="mt-6 flex justify-end">
-            <SaveButton onClick={handleSaveParent} />
-          </div>
+                      setParent({
+                        gender: parsed?.gender === "male" ? "male" : "female",
+                      });
+                    } catch {
+                      setParent(defaultParent);
+                    }
+
+                    setIsEditingParent(false);
+                  }}
+                  className="inline-flex items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white px-5 py-3 text-sm font-semibold text-gray-600 transition hover:bg-gray-50"
+                >
+                  <X size={16} />
+                  Cancel
+                </button>
+
+                <SaveButton onClick={handleSaveParent}>
+                  Save Preferences
+                </SaveButton>
+              </div>
+            </>
+          )}
         </section>
 
         {/* CHILD PROFILES */}
 
         <section className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm sm:p-7">
+
           <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
             <SectionHeading
               icon={<UsersRound size={22} />}
@@ -612,160 +738,238 @@ const Settings = () => {
             <button
               type="button"
               onClick={() => {
-                setShowAddChild((previous) => !previous);
+                setShowAddChild(true);
                 setEditingChildId(null);
+                setNewChild(defaultChildForm);
               }}
-              className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-purple-600 px-4 py-3 text-sm font-semibold text-white transition hover:bg-purple-700"
+              className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-teal-600 px-4 py-3 text-sm font-semibold text-white transition hover:bg-teal-700"
             >
               {showAddChild ? <X size={17} /> : <Plus size={17} />}
               {showAddChild ? "Close Form" : "Add Child"}
             </button>
           </div>
 
-          {/* REGISTERED CHILD PROFILES */}
+          {/* DATABASE ERROR */}
 
-          <div className="space-y-4">
-            {children.map((child) => {
-              const isEditing = editingChildId === child.id;
+          {childrenError && (
+            <div className="mb-5 rounded-xl border border-red-200 bg-red-50 p-4">
+              <p className="text-sm font-semibold text-red-600">
+                Unable to load child profiles.
+              </p>
 
-              return (
-                <div
-                  key={child.id}
-                  className="rounded-2xl border border-gray-100 bg-white p-5 transition hover:border-purple-200"
-                >
-                  {/* CHILD DISPLAY */}
+              <p className="mt-1 text-xs text-red-500">
+                {childrenError}
+              </p>
 
-                  <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-                    <div className="flex items-center gap-4">
-                      <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-purple-100 text-3xl">
-                        {getChildAvatar(child.gender)}
-                      </div>
+              <button
+                type="button"
+                onClick={() => void refreshChildren()}
+                className="mt-3 rounded-lg bg-red-600 px-4 py-2 text-xs font-semibold text-white hover:bg-red-700"
+              >
+                Try Again
+              </button>
+            </div>
+          )}
 
-                      <div>
-                        <h3 className="text-base font-bold text-gray-800">
-                          {child.name}
-                        </h3>
+          {/* CHILD PROFILE LOADING STATE */}
 
-                        <p className="mt-1 text-sm text-gray-500">
-                          {getAge(child.dateOfBirth)}
-                        </p>
+          {childrenLoading && (
+            <div className="mb-4 rounded-xl bg-teal-50 px-4 py-3 text-sm text-teal-800">
+              Loading child profiles...
+            </div>
+          )}
 
-                        <p className="mt-1 text-xs capitalize text-gray-400">
-                          {child.gender}
-                        </p>
-                      </div>
-                    </div>
+          {/* REGISTERED CHILD PROFILES FROM DATABASE */}
 
-                    <div className="flex flex-wrap items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          isEditing
-                            ? setEditingChildId(null)
-                            : handleEditChild(child.id)
-                        }
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 px-3 py-2 text-xs font-semibold text-gray-600 transition hover:bg-gray-50"
-                      >
-                        {isEditing ? (
-                          <>
-                            <X size={14} />
-                            Cancel
-                          </>
-                        ) : (
-                          <>
-                            <Pencil size={14} />
-                            Edit
-                          </>
-                        )}
-                      </button>
+          {!childrenError && (
+            <div className="space-y-4">
+              {children.map((child) => {
+                const isEditing = editingChildId === child.id;
+                const isActive = selectedChild?.id === child.id;
 
-                      <button
-                        type="button"
-                        onClick={() => handleDeleteChild(child.id)}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-red-100 px-3 py-2 text-xs font-semibold text-red-500 transition hover:bg-red-50"
-                      >
-                        <Trash2 size={14} />
-                        Delete
-                      </button>
-                    </div>
-                  </div>
+                return (
+                  <div
+                    key={child.id}
+                    className={`rounded-2xl border p-5 transition ${
+                      isActive
+                        ? "border-teal-300 bg-teal-50/30"
+                        : "border-gray-100 bg-white hover:border-teal-200"
+                    }`}
+                  >
+                    {/* CHILD DETAILS */}
 
-                  {/* CHILD EDIT FORM */}
+                    <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+                      <div className="flex items-center gap-4">
+                        <ChildAvatar child={child} />
 
-                  {isEditing && (
-                    <div className="mt-6 border-t border-gray-200 pt-5">
-                      <h4 className="mb-4 text-sm font-bold text-gray-800">
-                        Edit Child Information
-                      </h4>
+                        <div>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <h3 className="text-base font-bold text-gray-800">
+                              {child.name}
+                            </h3>
 
-                      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-                        <Field
-                          label="Child's Name"
-                          value={child.name}
-                          onChange={(value) =>
-                            handleChildChange(
-                              child.id,
-                              "name",
-                              value,
-                            )
-                          }
-                          placeholder="Enter child's name"
-                          required
-                        />
+                            {isActive && (
+                              <span className="rounded-full bg-teal-100 px-2.5 py-1 text-[10px] font-bold text-teal-800">
+                                Active Profile
+                              </span>
+                            )}
+                          </div>
 
-                        <Field
-                          label="Date of Birth"
-                          type="date"
-                          value={child.dateOfBirth}
-                          onChange={(value) =>
-                            handleChildChange(
-                              child.id,
-                              "dateOfBirth",
-                              value,
-                            )
-                          }
-                          max={today}
-                          required
-                        />
+                          <p className="mt-1 flex items-center gap-1.5 text-sm text-gray-500">
+                            <Calendar size={14} />
+                            {getAge(child.dateOfBirth)}
+                          </p>
 
-                        <div className="sm:col-span-2">
-                          <GenderSelector
-                            value={child.gender}
-                            child
-                            onChange={(gender) =>
-                              handleChildChange(
-                                child.id,
-                                "gender",
-                                gender,
-                              )
-                            }
-                          />
+                          <p className="mt-1 text-xs capitalize text-gray-400">
+                            {child.gender || "Gender not available"}
+                          </p>
                         </div>
                       </div>
 
-                      <div className="mt-5 flex justify-end">
-                        <SaveButton
+                      {/* ACTION BUTTONS */}
+
+                      <div className="flex flex-wrap items-center gap-2">
+                        <button
+                          type="button"
                           onClick={() =>
-                            handleSaveEditedChild(child.id)
+                            isEditing
+                              ? setEditingChildId(null)
+                              : handleEditChild(child)
                           }
-                          disabled={
-                            !child.name.trim() ||
-                            !child.dateOfBirth
-                          }
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 px-3 py-2 text-xs font-semibold text-gray-600 transition hover:bg-gray-50"
                         >
-                          Save Child Profile
-                        </SaveButton>
+                          {isEditing ? (
+                            <>
+                              <X size={14} />
+                              Cancel
+                            </>
+                          ) : (
+                            <>
+                              <Pencil size={14} />
+                              Edit
+                            </>
+                          )}
+                        </button>
                       </div>
                     </div>
-                  )}
-                </div>
-              );
-            })}
-          </div>
+
+                    {/* EDIT CHILD FORM */}
+
+                    {isEditing && (
+                      <div className="mt-6 border-t border-gray-200 pt-5">
+                        <h4 className="mb-4 text-sm font-bold text-gray-800">
+                          Edit Child Information
+                        </h4>
+
+                        <div className="mb-5">
+                          <label className="mb-2 block text-sm font-semibold text-gray-700">
+                            Choose Profile Character
+                          </label>
+                          <div className="grid grid-cols-5 gap-2.5 sm:grid-cols-10">
+                            {AVATAR_OPTIONS.map((avatar) => {
+                              const isSelected = editChild.avatar === avatar;
+                              return (
+                                <button
+                                  key={avatar}
+                                  type="button"
+                                  aria-pressed={isSelected}
+                                  onClick={() =>
+                                    setEditChild((previous) => ({
+                                      ...previous,
+                                      avatar,
+                                    }))
+                                  }
+                                  className={`relative flex h-12 w-full items-center justify-center rounded-2xl text-2xl transition-all ${
+                                    isSelected
+                                      ? "border-2 border-teal-600 bg-teal-50 shadow-sm"
+                                      : "border border-gray-200 bg-white hover:border-teal-300 hover:bg-teal-50"
+                                  }`}
+                                >
+                                  <span>{avatar}</span>
+                                  {isSelected && (
+                                    <span className="absolute -right-1.5 -top-1.5 flex size-5 items-center justify-center rounded-full bg-teal-600 text-white shadow-sm">
+                                      <Check className="size-3 stroke-[3]" />
+                                    </span>
+                                  )}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+
+                        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+                          <Field
+                            label="Child's Name"
+                            value={editChild.name}
+                            onChange={(value) =>
+                              setEditChild((previous) => ({
+                                ...previous,
+                                name: value,
+                              }))
+                            }
+                            placeholder="Enter child's name"
+                            required
+                          />
+
+                          <Field
+                            label="Date of Birth"
+                            type="date"
+                            value={editChild.dateOfBirth}
+                            onChange={(value) =>
+                              setEditChild((previous) => ({
+                                ...previous,
+                                dateOfBirth: value,
+                              }))
+                            }
+                            max={today}
+                            required
+                          />
+
+                          <div className="sm:col-span-2">
+                            <GenderSelector
+                              value={editChild.gender}
+                              child
+                              onChange={(gender) =>
+                                setEditChild((previous) => ({
+                                  ...previous,
+                                  gender,
+                                  avatar:
+                                    previous.avatar === "👧" || previous.avatar === "👦"
+                                      ? getChildAvatar(gender)
+                                      : previous.avatar,
+                                }))
+                              }
+                            />
+                          </div>
+                        </div>
+
+                        <div className="mt-5 flex justify-end">
+                          <SaveButton
+                            onClick={() =>
+                              void handleSaveEditedChild(child.id)
+                            }
+                            disabled={
+                              !editChild.name.trim() ||
+                              !editChild.dateOfBirth ||
+                              savingChildId === child.id
+                            }
+                          >
+                            {savingChildId === child.id
+                              ? "Saving..."
+                              : "Save Child Profile"}
+                          </SaveButton>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
 
           {/* EMPTY STATE */}
 
-          {children.length === 0 && (
+          {!childrenLoading && !childrenError && children.length === 0 && (
             <div className="rounded-2xl border border-dashed border-gray-200 py-10 text-center">
               <UserPlus
                 size={35}
@@ -782,97 +986,107 @@ const Settings = () => {
             </div>
           )}
 
-          {/* ADD CHILD FORM - BELOW REGISTERED PROFILES */}
+          {/* ADD CHILD DIALOG - MATCHES PROFILE PAGE */}
 
-          {showAddChild && (
-            <div className="mt-6 rounded-2xl border-2 border-dashed border-purple-200 bg-purple-50/50 p-5">
-              <div className="mb-5 flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-purple-100 text-purple-600">
-                  <UserPlus size={20} />
+          <Dialog
+            open={showAddChild}
+            onOpenChange={(open) => {
+              setShowAddChild(open);
+              if (!open) setNewChild(defaultChildForm);
+            }}
+          >
+            <DialogContent
+              showCloseButton={false}
+              className="max-h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] gap-0 overflow-x-hidden overflow-y-auto rounded-[28px] border-2 border-teal-500 bg-white p-0 shadow-2xl sm:max-w-[540px]"
+            >
+              <div className="relative overflow-hidden bg-gradient-to-b from-[#BCEBFF] via-[#DCF5FF] to-white px-6 pb-5 pt-6 sm:px-7">
+                <div aria-hidden="true" className="pointer-events-none absolute -top-5 left-12 size-24 rounded-full bg-white/65 blur-[1px]" />
+                <div aria-hidden="true" className="pointer-events-none absolute left-32 top-3 size-20 rounded-full bg-white/55" />
+                <svg viewBox="0 0 260 65" className="pointer-events-none absolute bottom-0 right-0 h-14 w-56 sm:h-16 sm:w-64" aria-hidden="true">
+                  <path d="M0 65 C35 45 75 40 115 52 C145 30 185 26 225 40 C240 28 252 28 260 32 L260 65 Z" fill="#6AD81F" opacity="0.9" />
+                  <path d="M40 65 C85 48 135 50 180 56 C210 46 240 46 260 52 L260 65 Z" fill="#8CEB33" opacity="0.85" />
+                </svg>
+                <DialogClose
+                  aria-label="Close dialog"
+                  className="absolute right-3.5 top-3.5 z-30 flex size-8 cursor-pointer items-center justify-center rounded-full bg-white text-slate-700 shadow-md transition hover:bg-slate-100"
+                  onClick={() => { setShowAddChild(false); setNewChild(defaultChildForm); }}
+                >
+                  <X className="size-4 stroke-[2.5]" />
+                </DialogClose>
+                <div className="relative z-20 max-w-[66%]">
+                  <DialogTitle className="text-[24px] font-extrabold leading-tight tracking-tight text-[#0F1E4A] sm:text-[27px]">
+                    Add Child <span className="text-teal-600">Profile</span>
+                  </DialogTitle>
+                  <DialogDescription className="mt-1.5 text-xs font-medium leading-snug text-slate-700 sm:text-[13px]">
+                    Create a personalized learning journey for your little speaker.
+                  </DialogDescription>
                 </div>
+                <img src={mascotWaving} alt="" aria-hidden="true" className="pointer-events-none absolute -bottom-1 right-5 z-10 h-26 w-26 select-none object-contain sm:right-6 sm:h-30 sm:w-30" />
+              </div>
 
+              <form
+                onSubmit={(event) => { event.preventDefault(); void handleAddChild(); }}
+                className="relative space-y-4 px-6 pb-6 pt-3 sm:px-7"
+              >
                 <div>
-                  <h3 className="font-bold text-gray-800">
-                    Add a New Child
-                  </h3>
-
-                  <p className="mt-1 text-xs text-gray-500">
-                    Enter the details to create a new child profile.
-                  </p>
+                  <div className="flex items-center gap-2">
+                    <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-[#DCF6F9] text-teal-600"><UserPlus className="size-3.5" /></span>
+                    <Label className="text-[13.5px] font-extrabold text-[#0F1E4A]">Choose Profile Character</Label>
+                  </div>
+                  <div className="mt-2.5 grid grid-cols-5 gap-2.5">
+                    {AVATAR_OPTIONS.map((avatar) => {
+                      const isSelected = newChild.avatar === avatar;
+                      return (
+                        <button key={avatar} type="button" aria-pressed={isSelected} onClick={() => setNewChild((previous) => ({ ...previous, avatar }))}
+                          className={`relative flex h-12 w-full cursor-pointer items-center justify-center rounded-2xl text-2xl transition-all ${isSelected ? "border-2 border-teal-600 bg-teal-50 shadow-sm" : "border border-transparent bg-slate-100 hover:bg-teal-50"}`}>
+                          <span>{avatar}</span>
+                          {isSelected && <span className="absolute -right-1.5 -top-1.5 flex size-5 items-center justify-center rounded-full bg-teal-600 text-white shadow-sm"><Check className="size-3 stroke-[3]" /></span>}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
-              </div>
 
-              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-                <Field
-                  label="Child's Name"
-                  value={newChild.name}
-                  onChange={(value) =>
-                    setNewChild((previous) => ({
-                      ...previous,
-                      name: value,
-                    }))
-                  }
-                  placeholder="Enter child's name"
-                  required
-                />
-
-                <Field
-                  label="Date of Birth"
-                  type="date"
-                  value={newChild.dateOfBirth}
-                  onChange={(value) =>
-                    setNewChild((previous) => ({
-                      ...previous,
-                      dateOfBirth: value,
-                    }))
-                  }
-                  max={today}
-                  required
-                />
-
-                <div className="sm:col-span-2">
-                  <GenderSelector
-                    value={newChild.gender}
-                    child
-                    onChange={(gender) =>
-                      setNewChild((previous) => ({
-                        ...previous,
-                        gender,
-                      }))
-                    }
-                  />
+                <div className="grid grid-cols-1 items-center gap-1.5 sm:grid-cols-[150px_1fr] sm:gap-3">
+                  <div className="flex items-center gap-2"><span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-teal-50 text-teal-600"><User className="size-3.5" /></span><Label htmlFor="settings-child-name" className="text-[13px] font-bold text-[#0F1E4A]">Child&apos;s Name <span className="text-rose-500">*</span></Label></div>
+                  <Input id="settings-child-name" type="text" required value={newChild.name} onChange={(event) => setNewChild((previous) => ({ ...previous, name: event.target.value }))} placeholder="e.g. Emma or Lucas" className="h-10 rounded-full border-slate-200 bg-white px-4 text-sm text-slate-800 placeholder:text-slate-400 focus-visible:border-teal-600 focus-visible:ring-teal-600/20" />
                 </div>
-              </div>
 
-              <div className="mt-5 flex flex-wrap justify-end gap-3">
-                <button
-                  type="button"
-                  onClick={() => setShowAddChild(false)}
-                  className="rounded-xl border border-gray-200 bg-white px-5 py-3 text-sm font-semibold text-gray-600 transition hover:bg-gray-50"
-                >
-                  Cancel
-                </button>
+                <div className="grid grid-cols-1 items-center gap-1.5 sm:grid-cols-[150px_1fr] sm:gap-3">
+                  <div className="flex items-center gap-2"><span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-teal-50 text-teal-600"><Users className="size-3.5" /></span><Label htmlFor="settings-child-gender" className="text-[13px] font-bold text-[#0F1E4A]">Gender <span className="text-rose-500">*</span></Label></div>
+                  <div className="relative">
+                    <select id="settings-child-gender" value={newChild.gender} onChange={(event) => setNewChild((previous) => ({ ...previous, gender: event.target.value as Gender }))} required className="h-10 w-full appearance-none rounded-full border border-slate-200 bg-white pl-4 pr-9 text-sm text-slate-800 outline-none transition-colors focus:border-teal-600 focus:ring-2 focus:ring-teal-600/20">
+                      <option value="female">Female</option><option value="male">Male</option>
+                    </select>
+                    <ChevronDown className="pointer-events-none absolute right-3.5 top-1/2 size-4 -translate-y-1/2 text-slate-500" />
+                  </div>
+                </div>
 
-                <SaveButton
-                  onClick={handleAddChild}
-                  disabled={
-                    !newChild.name.trim() ||
-                    !newChild.dateOfBirth
-                  }
-                >
-                  Add Child
-                </SaveButton>
-              </div>
-            </div>
-          )}
+                <div className="grid grid-cols-1 items-start gap-1.5 sm:grid-cols-[150px_1fr] sm:gap-3">
+                  <div className="flex items-center gap-2 sm:pt-1.5"><span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-teal-50 text-teal-600"><CalendarDays className="size-3.5" /></span><Label htmlFor="settings-child-dob" className="text-[13px] font-bold text-[#0F1E4A]">Date of Birth <span className="text-rose-500">*</span></Label></div>
+                  <div>
+                    <Input id="settings-child-dob" type="date" value={newChild.dateOfBirth} onChange={(event) => setNewChild((previous) => ({ ...previous, dateOfBirth: event.target.value }))} max={today} required className="h-10 rounded-full border-slate-200 bg-white px-4 text-sm text-slate-800 focus-visible:border-teal-600 focus-visible:ring-teal-600/20" />
+                    {newChild.dateOfBirth && <p className="mt-1 pl-3 text-[11.5px] font-medium text-slate-500">Age: {getAge(newChild.dateOfBirth)}</p>}
+                  </div>
+                </div>
 
-          <div className="mt-6 flex items-start gap-2 rounded-xl bg-blue-50 p-4 text-xs leading-relaxed text-blue-700">
+                <div className="flex gap-3 pt-1">
+                  <button type="button" onClick={() => { setShowAddChild(false); setNewChild(defaultChildForm); }} disabled={isSaving} className="h-10 flex-1 cursor-pointer rounded-full border-2 border-teal-600 bg-white text-xs font-bold text-teal-700 transition hover:bg-teal-50 disabled:cursor-not-allowed disabled:opacity-50 sm:text-sm">Cancel</button>
+                  <button type="submit" disabled={!newChild.name.trim() || !newChild.dateOfBirth || isSaving} className="h-10 flex-1 cursor-pointer rounded-full bg-teal-600 text-xs font-bold text-white shadow-md shadow-teal-600/20 transition hover:bg-teal-700 disabled:cursor-not-allowed disabled:opacity-50 sm:text-sm">{isSaving ? "Saving..." : "Save Profile"}</button>
+                </div>
+              </form>
+            </DialogContent>
+          </Dialog>
+
+          {/* INFORMATION */}
+
+          <div className="mt-6 flex items-start gap-2 rounded-xl bg-teal-50 p-4 text-xs leading-relaxed text-teal-800">
             <Calendar size={16} className="mt-0.5 shrink-0" />
 
             <p>
               Your child's age is calculated automatically using their
-              date of birth. You can update each child's information
-              whenever needed.
+              date of birth. Changes to child profiles are saved to your
+              account database.
             </p>
           </div>
         </section>
@@ -883,7 +1097,7 @@ const Settings = () => {
           VoAIce · Helping little voices grow.
         </p>
       </div>
-    </div>
+    </main>
   );
 };
 
