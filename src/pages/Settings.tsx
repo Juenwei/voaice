@@ -904,6 +904,7 @@ const Settings = () => {
                           )}
                         </button>
 
+                        {/*
                         <button
                           type="button"
                           onClick={() => void handleDeleteChild(child.id)}
@@ -916,6 +917,7 @@ const Settings = () => {
                             ? "Deleting..."
                             : "Delete"}
                         </button>
+                        */}
                       </div>
                     </div>
 
