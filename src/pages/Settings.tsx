@@ -6,7 +6,6 @@ import {
   Pencil,
   Save,
   Plus,
-  Trash2,
   X,
   Check,
   Mail,
@@ -37,7 +36,6 @@ import { useChild } from "../context/ChildContext";
 import {
   createChild,
   updateChild,
-  deleteChild,
   type CreateChildInput,
 } from "../services/childService";
 
@@ -378,8 +376,6 @@ const Settings = () => {
   // Loading states
   const [isSaving, setIsSaving] = useState(false);
   const [savingChildId, setSavingChildId] = useState<string | null>(null);
-  const [deletingChildId, setDeletingChildId] = useState<string | null>(null);
-
   const today = new Date().toISOString().split("T")[0];
 
   // ---------------------------------------------
@@ -544,55 +540,6 @@ const Settings = () => {
       );
     } finally {
       setSavingChildId(null);
-    }
-  };
-
-  // ---------------------------------------------
-  // DELETE CHILD FROM DATABASE
-  // ---------------------------------------------
-
-  const handleDeleteChild = async (childId: string) => {
-    if (!user?.id) {
-      toast.error("Please sign in before deleting a child profile.");
-      return;
-    }
-
-    const childToDelete = children.find(
-      (child) => child.id === childId
-    );
-
-    if (!childToDelete) return;
-
-    const confirmed = window.confirm(
-      `Are you sure you want to delete ${childToDelete.name}'s profile?`
-    );
-
-    if (!confirmed) return;
-
-    try {
-      setDeletingChildId(childId);
-
-      // Delete child from backend database
-      await deleteChild(Number(childId), user.id);
-
-      // Refresh shared child list
-      await refreshChildren();
-
-      if (editingChildId === childId) {
-        setEditingChildId(null);
-      }
-
-      toast.success(`${childToDelete.name}'s profile deleted.`);
-    } catch (error) {
-      console.error("Unable to delete child:", error);
-
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : "Unable to delete child profile."
-      );
-    } finally {
-      setDeletingChildId(null);
     }
   };
 
@@ -903,21 +850,6 @@ const Settings = () => {
                             </>
                           )}
                         </button>
-
-                        {/*
-                        <button
-                          type="button"
-                          onClick={() => void handleDeleteChild(child.id)}
-                          disabled={deletingChildId === child.id}
-                          className="inline-flex items-center gap-1.5 rounded-lg border border-red-100 px-3 py-2 text-xs font-semibold text-red-500 transition hover:bg-red-50 disabled:opacity-50"
-                        >
-                          <Trash2 size={14} />
-
-                          {deletingChildId === child.id
-                            ? "Deleting..."
-                            : "Delete"}
-                        </button>
-                        */}
                       </div>
                     </div>
 
