@@ -96,7 +96,6 @@ export default function Activity() {
                 // Game Options
                 <div>
                     <CategoryHeader
-                        categoryId={selectedCategoryId}
                         onChangeCategory={() => setSelectedCategoryId(null)}
                         selectedChild={selectedChild}
                         // avatarSource={avatarSource}

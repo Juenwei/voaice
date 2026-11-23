@@ -1,5 +1,5 @@
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import type { Child } from "../../types/child";
 import {
   Cake,
@@ -88,13 +88,11 @@ const ChildProfileSection = ({
         ? child.avatarUrl
         : getDefaultAvatar(child.gender);
 
-  const [imageError, setImageError] = useState(false);
-
-  useEffect(() => {
-    setImageError(false);
-  }, [child.id, avatarSource]);
-
-  const showImage = Boolean(avatarSource) && !imageError;
+  const [failedAvatarSource, setFailedAvatarSource] = useState<string | null>(
+    null,
+  );
+  const showImage =
+    Boolean(avatarSource) && failedAvatarSource !== avatarSource;
 
   return (
     <section className="relative flex min-w-0 flex-col items-center gap-5 sm:flex-row sm:items-center sm:gap-6">
@@ -108,7 +106,7 @@ const ChildProfileSection = ({
               src={avatarSource}
               alt={`${child.name}'s profile`}
               className="h-full w-full object-cover"
-              onError={() => setImageError(true)}
+              onError={() => setFailedAvatarSource(avatarSource)}
             />
           ) : (
             <div className="flex h-full w-full items-center justify-center bg-sky-50 text-6xl">

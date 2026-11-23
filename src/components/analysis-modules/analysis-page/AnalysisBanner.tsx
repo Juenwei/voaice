@@ -1,5 +1,6 @@
 import { ArrowRight, CalendarDays, Star } from "lucide-react";
 import { Link } from "react-router-dom";
+
 import bannerBackground from "@/src/assets/dashboard/child-profile.png";
 import type { ChildProfileRow } from "@/src/types/analytics";
 
