@@ -76,9 +76,6 @@ const ChildProfileSection = ({
   const isFemale = child.gender?.toLowerCase() === "female";
   const isMale = child.gender?.toLowerCase() === "male";
 
-  const accumulatedStars =
-    (child as Child & { accumulatedStars?: number }).accumulatedStars ?? 0;
-
   const avatarSource = [
     child.img,
     child.avatarUrl,
