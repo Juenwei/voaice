@@ -1,7 +1,26 @@
 import { createAuthClient } from "better-auth/react";
 import { jwtClient } from "better-auth/client/plugins";
 
-const baseURL = import.meta.env.BETTER_AUTH_URL;
+const configuredAuthUrl =
+  import.meta.env.VITE_BETTER_AUTH_URL || import.meta.env.BETTER_AUTH_URL;
+
+const isBrowserOnProduction =
+  typeof window !== "undefined" &&
+  window.location.hostname !== "localhost" &&
+  window.location.hostname !== "127.0.0.1";
+
+const isConfiguredLocalhost =
+  typeof configuredAuthUrl === "string" &&
+  (configuredAuthUrl.includes("localhost") ||
+    configuredAuthUrl.includes("127.0.0.1"));
+
+const baseURL =
+  isBrowserOnProduction && isConfiguredLocalhost
+    ? window.location.origin
+    : configuredAuthUrl ||
+      (typeof window !== "undefined"
+        ? window.location.origin
+        : "https://gaia-capstonekl07-prd.web.app");
 
 export const authClient = createAuthClient({
   baseURL,

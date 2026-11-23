@@ -30,6 +30,9 @@ export function resolveMediaUrl(url?: string | null): string {
   }
   const cleanBase = API_BASE_URL.replace(/\/+$/, '');
   const cleanPath = trimmed.startsWith('/') ? trimmed : `/${trimmed}`;
+  if (cleanBase.endsWith('/api/v1') && cleanPath.startsWith('/api/v1')) {
+    return `${cleanBase}${cleanPath.replace(/^\/api\/v1/, '')}`;
+  }
   return `${cleanBase}${cleanPath}`;
 }
 
