@@ -1,11 +1,8 @@
-import { useEffect, useState } from "react";
 import { Star } from "lucide-react";
-import { getRefCategories } from "@/src/services/activityApi";
 import type { Child } from "../../data/mock-data";
 import childProfileBg from "../../assets/dashboard/child-profile.png";
 
 interface CategoryHeaderProps {
-  categoryId: number;
   onChangeCategory: () => void;
   selectedChild: Child | null;
 //   avatarSource: string;
@@ -17,7 +14,6 @@ interface CategoryHeaderProps {
 }
 
 const CategoryHeader = ({
-  categoryId,
   onChangeCategory,
   selectedChild,
 //   avatarSource,
@@ -27,49 +23,6 @@ const CategoryHeader = ({
 //   defaultAvatar,
 //   onImageError,
 }: CategoryHeaderProps) => {
-  const [categoryResult, setCategoryResult] = useState<{
-    categoryId: number;
-    name: string | null;
-    error: string | null;
-  } | null>(null);
-
-  useEffect(() => {
-    let active = true;
-
-    getRefCategories()
-      .then((categories) => {
-        const category = categories.find((item) => item.id === categoryId);
-        if (!category) {
-          throw new Error(`Category ${categoryId} was not found`);
-        }
-
-        if (active) {
-          setCategoryResult({ categoryId, name: category.name, error: null });
-        }
-      })
-      .catch((err: unknown) => {
-        if (active) {
-          setCategoryResult({
-            categoryId,
-            name: null,
-            error:
-              err instanceof Error
-                ? err.message
-                : "Failed to load the selected category",
-          });
-        }
-      });
-
-    return () => {
-      active = false;
-    };
-  }, [categoryId]);
-
-  const currentResult =
-    categoryResult?.categoryId === categoryId ? categoryResult : null;
-  const categoryLabel =
-    currentResult?.name ?? (currentResult?.error ? "Category unavailable" : "Loading category...");
-
     const isImageAvatar = selectedChild
       ? selectedChild.avatarUrl.startsWith("http://") ||
         selectedChild.avatarUrl.startsWith("https://") ||
