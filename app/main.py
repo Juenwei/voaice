@@ -4,7 +4,7 @@ load_dotenv()
 
 from contextlib import asynccontextmanager
 from typing import Annotated
-from fastapi import Depends, FastAPI
+from fastapi import Depends, FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi_betterauth import BetterAuth, User
 from sqlalchemy import text
@@ -62,8 +62,20 @@ app.include_router(analytics_router)
 app.include_router(weekly_analytics_router)
 app.include_router(practice_guidance_router)
 
-# Initialize Better Auth JWT verification with Better Auth URL (Vite server)
-better_auth = BetterAuth(settings.BETTER_AUTH_URL)
+# Initialize Better Auth JWT verification with Better Auth URL & allowed Firebase/local origins
+ALLOWED_AUTH_ORIGINS = list({
+    settings.BETTER_AUTH_URL.rstrip("/"),
+    "https://gaia-capstonekl07-prd.web.app",
+    "https://gaia-capstonekl07-prd.firebaseapp.com",
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+})
+
+better_auth = BetterAuth(
+    settings.BETTER_AUTH_URL.rstrip("/"),
+    issuer=ALLOWED_AUTH_ORIGINS,  # type: ignore[arg-type]
+    audience=ALLOWED_AUTH_ORIGINS,  # type: ignore[arg-type]
+)
 
 
 # CORS CONFIGURATION
@@ -72,12 +84,28 @@ app.add_middleware(
     allow_origins=[
         "http://localhost:5173",
         "http://127.0.0.1:5173",
+        "http://localhost:8000",
         "http://127.0.0.1:8000",
+        "https://gaia-capstonekl07-prd.web.app",
+        "https://gaia-capstonekl07-prd.firebaseapp.com",
     ],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
+    expose_headers=["X-Syllables"],
 )
+
+
+@app.middleware("http")
+async def add_private_network_access_header(request: Request, call_next):
+    """
+    Allows HTTPS frontend hosted on Firebase to make requests to local backend
+    (http://localhost:8000) under Chromium Private Network Access (PNA) rules.
+    """
+    response = await call_next(request)
+    if request.headers.get("access-control-request-private-network") == "true":
+        response.headers["Access-Control-Allow-Private-Network"] = "true"
+    return response
 
 
 # IMAGE, REF CATEGORY, REF GAME, AND WORD GENERATED ROUTERS
