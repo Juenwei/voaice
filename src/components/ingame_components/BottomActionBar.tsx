@@ -57,7 +57,7 @@ export const BottomActionBar: React.FC<BottomActionBarProps> = ({
   };
 
   // Action Buttons Gating
-  const isHintActive = attemptsCount > 0 && isIdle && !isSwapping;
+  const isHintActive = isIdle && !isSwapping;
   const isNextActive = (attemptsCount >= 3 || canSkip) && isIdle && !isSwapping;
 
   // Format recording time: e.g. "0:02 spoken" / "0:04 left"

@@ -49,10 +49,16 @@ export const SentenceBoard: React.FC<SentenceBoardProps> = ({
     };
   }, []);
 
+  // Keep words sorted by database primary key id ascending so word order always matches sentence order
+  const sortedWords = useMemo(() => {
+    if (!levelData.words || levelData.words.length === 0) return [];
+    return [...levelData.words].sort((a, b) => (a.id ?? 0) - (b.id ?? 0));
+  }, [levelData.words]);
+
   // Split sentence answer into words and derive combined phonemes from FastAPI words / syllables
   const words: SentenceWordItem[] = useMemo(() => {
-    if (levelData.words && levelData.words.length > 0) {
-      return levelData.words.map((wordObj) => {
+    if (sortedWords.length > 0) {
+      return sortedWords.map((wordObj) => {
         const parsedSyllables = parseWordSyllabus(wordObj.syllabus);
         const joinedSyllabus =
           parsedSyllables.length > 0
@@ -108,7 +114,7 @@ export const SentenceBoard: React.FC<SentenceBoardProps> = ({
         phonemeText: `/${lower}/`
       };
     });
-  }, [levelData.sentence, levelData.syllables, levelData.words]);
+  }, [levelData.sentence, levelData.syllables, sortedWords]);
 
   const handleWordClick = (wordText: string, index: number) => {
     // Only interactable in Idle state and starting from second play attempt (attemptsCount >= 1)
@@ -125,7 +131,7 @@ export const SentenceBoard: React.FC<SentenceBoardProps> = ({
       setClickedWordIndex(null);
     }, 700);
 
-    const wordObj = levelData.words?.[index];
+    const wordObj = sortedWords[index];
     const wordAudioUrl = wordObj?.audio_url ?? null;
 
     speakTherapyWord(wordText.toLowerCase(), wordAudioUrl, () => {

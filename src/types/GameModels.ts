@@ -587,7 +587,9 @@ export class GameContent implements GameContentData {
   ) {
     const safeSentence = sentence ?? '';
     const safeImgUrl = img_url ?? '';
-    const safeWords = Array.isArray(words) ? words : [];
+    const safeWords = Array.isArray(words)
+      ? [...words].sort((a, b) => (a.id ?? 0) - (b.id ?? 0))
+      : [];
     const safeSyllables = Array.isArray(syllables) ? syllables : [];
 
     this.id = id ?? 0;
@@ -609,7 +611,9 @@ export class GameContent implements GameContentData {
 
   static fromApi(data: GameContentData): GameContent {
     const safeSentence = data?.sentence ?? '';
-    const safeWords = Array.isArray(data?.words) ? data.words : [];
+    const safeWords = Array.isArray(data?.words)
+      ? [...data.words].sort((a, b) => (a.id ?? 0) - (b.id ?? 0))
+      : [];
     const syllables = buildSyllablesFromWords(safeWords, safeSentence);
     const wordCount = safeSentence.trim().split(/\s+/).filter(Boolean).length;
     const defaultMaxTime = wordCount > 1 ? 8.0 : 6.0;

@@ -45,8 +45,9 @@ export function parseWordsAndSyllables(levelData: GameContent): BoardWordsAndSyl
   // Case 1: Structured FastAPI contents_word records exist
   if (Array.isArray(levelData.words) && levelData.words.length > 0) {
     let globalSyllableCounter = 0;
+    const sortedWords = [...levelData.words].sort((a, b) => (a.id ?? 0) - (b.id ?? 0));
 
-    levelData.words.forEach((wordObj, wIdx) => {
+    sortedWords.forEach((wordObj, wIdx) => {
       const rawWord = wordObj.word?.trim() || '';
       if (!rawWord) return;
 
