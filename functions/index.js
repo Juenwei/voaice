@@ -26,6 +26,10 @@ function getAuth() {
         rejectUnauthorized: false,
       },
     }),
+    emailAndPassword: {
+      enabled: true,
+      requireEmailVerification: false,
+    },
     user: {
       fields: {
         createdAt: "created_at",
@@ -181,7 +185,7 @@ function applySetCookiesToSessionStore(setCookieHeaders, store) {
 
 export const authServer = onRequest({ cors: true }, async (req, res) => {
   try {
-    // 1. Preserve original Firebase Hosting domain so Better Auth generates the right OAuth callback URL
+    // 1. Preserve original Firebase Hosting domain so Better Auth validates origin & callbacks properly
     const forwardedHost = req.headers["x-forwarded-host"];
     if (forwardedHost) {
       req.headers.host = String(forwardedHost).split(",")[0].trim();
@@ -201,11 +205,46 @@ export const authServer = onRequest({ cors: true }, async (req, res) => {
     }
 
     // 3. Build Web Request & invoke Better Auth handler
+    // Firebase Cloud Functions pre-parses `req.body` and stores the raw Buffer on `req.rawBody`
     const auth = getAuth();
-    const webRequest = getRequest({
-      base: `${proto}://${host}`,
-      request: req,
-    });
+    let webRequest;
+    const method = (req.method || "GET").toUpperCase();
+
+    if (
+      method !== "GET" &&
+      method !== "HEAD" &&
+      (req.rawBody !== undefined || req.body !== undefined)
+    ) {
+      const rawBodyBuffer =
+        req.rawBody instanceof Buffer
+          ? req.rawBody
+          : typeof req.body === "string"
+            ? Buffer.from(req.body, "utf8")
+            : Buffer.from(JSON.stringify(req.body ?? {}), "utf8");
+
+      const reqHeaders = new Headers();
+      for (const [k, v] of Object.entries(req.headers)) {
+        if (v === undefined) continue;
+        if (k.toLowerCase() === "content-length") continue;
+        if (Array.isArray(v)) {
+          v.forEach((item) => reqHeaders.append(k, String(item)));
+        } else {
+          reqHeaders.set(k, String(v));
+        }
+      }
+
+      const relativeUrl = req.originalUrl || req.url || "/";
+      webRequest = new Request(`${proto}://${host}${relativeUrl}`, {
+        method,
+        headers: reqHeaders,
+        body: rawBodyBuffer,
+      });
+    } else {
+      webRequest = getRequest({
+        base: `${proto}://${host}`,
+        request: req,
+      });
+    }
 
     const webResponse = await auth.handler(webRequest);
 
