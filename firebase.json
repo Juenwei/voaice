@@ -1,4 +1,17 @@
 {
+  "functions": [
+    {
+      "source": "functions",
+      "codebase": "default",
+      "ignore": [
+        "node_modules",
+        ".git",
+        "firebase-debug.log",
+        "firebase-debug.*.log",
+        "*.local"
+      ]
+    }
+  ],
   "hosting": {
     "public": "dist",
     "ignore": [
@@ -7,6 +20,12 @@
       "**/node_modules/**"
     ],
     "rewrites": [
+      {
+        "source": "/api/auth/**",
+        "function": {
+          "functionId": "authServer"
+        }
+      },
       {
         "source": "**",
         "destination": "/index.html"

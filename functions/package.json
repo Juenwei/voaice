@@ -1,0 +1,16 @@
+{
+  "name": "voaice-auth-functions",
+  "description": "Better Auth Cloud Function for Firebase Hosting (/api/auth/**)",
+  "type": "module",
+  "main": "index.js",
+  "engines": {
+    "node": "22"
+  },
+  "dependencies": {
+    "better-auth": "^1.7.16",
+    "dotenv": "^18.0.8",
+    "firebase-admin": "^13.0.0",
+    "firebase-functions": "^6.3.0",
+    "pg": "^8.23.1"
+  }
+}
