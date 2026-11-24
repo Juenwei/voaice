@@ -3,9 +3,11 @@ from dotenv import load_dotenv
 load_dotenv()
 
 from contextlib import asynccontextmanager
+import traceback
 from typing import Annotated
-from fastapi import Depends, FastAPI, Request
+from fastapi import Depends, FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from fastapi_betterauth import BetterAuth, User
 from sqlalchemy import text
 from sqlalchemy.orm import Session
@@ -79,16 +81,18 @@ better_auth = BetterAuth(
 
 
 # CORS CONFIGURATION
+ALLOWED_CORS_ORIGINS = [
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+    "http://localhost:8000",
+    "http://127.0.0.1:8000",
+    "https://gaia-capstonekl07-prd.web.app",
+    "https://gaia-capstonekl07-prd.firebaseapp.com",
+]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://localhost:5173",
-        "http://127.0.0.1:5173",
-        "http://localhost:8000",
-        "http://127.0.0.1:8000",
-        "https://gaia-capstonekl07-prd.web.app",
-        "https://gaia-capstonekl07-prd.firebaseapp.com",
-    ],
+    allow_origins=ALLOWED_CORS_ORIGINS,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -97,14 +101,47 @@ app.add_middleware(
 
 
 @app.middleware("http")
-async def add_private_network_access_header(request: Request, call_next):
+async def add_cors_and_private_network_headers(request: Request, call_next):
     """
-    Allows HTTPS frontend hosted on Firebase to make requests to local backend
-    (http://localhost:8000) under Chromium Private Network Access (PNA) rules.
+    1. Handles Chromium Private Network Access (PNA) preflight & response headers
+       so HTTPS Firebase frontend can call http://127.0.0.1:8000 / http://localhost:8000.
+    2. Ensures unhandled 500 errors still include Access-Control-Allow-Origin so
+       browsers report the real status/error instead of a false CORS block.
     """
-    response = await call_next(request)
-    if request.headers.get("access-control-request-private-network") == "true":
+    origin = request.headers.get("origin")
+    is_allowed_origin = origin in ALLOWED_CORS_ORIGINS
+    wants_pna = request.headers.get("access-control-request-private-network") == "true"
+
+    # Handle PNA preflight directly if Access-Control-Request-Method was omitted
+    if request.method == "OPTIONS" and is_allowed_origin and wants_pna and not request.headers.get("access-control-request-method"):
+        preflight_headers = {
+            "Access-Control-Allow-Origin": origin,
+            "Access-Control-Allow-Credentials": "true",
+            "Access-Control-Allow-Methods": "DELETE, GET, HEAD, OPTIONS, PATCH, POST, PUT",
+            "Access-Control-Allow-Headers": request.headers.get("access-control-request-headers", "*"),
+            "Access-Control-Allow-Private-Network": "true",
+            "Vary": "Origin",
+        }
+        return Response(status_code=200, headers=preflight_headers)
+
+    try:
+        response = await call_next(request)
+    except Exception as exc:
+        print(f"[Unhandled Server Error] {request.method} {request.url}: {exc}")
+        traceback.print_exc()
+        response = JSONResponse(
+            status_code=500,
+            content={"detail": f"Internal server error: {exc}"},
+        )
+
+    if is_allowed_origin and origin:
+        response.headers.setdefault("Access-Control-Allow-Origin", origin)
+        response.headers.setdefault("Access-Control-Allow-Credentials", "true")
+        response.headers.setdefault("Vary", "Origin")
+
+    if wants_pna:
         response.headers["Access-Control-Allow-Private-Network"] = "true"
+
     return response
 
 

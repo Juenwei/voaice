@@ -3,7 +3,8 @@ from typing import Annotated
 
 from fastapi import Depends, APIRouter, HTTPException, Path, Query, status
 from sqlalchemy import select
-from sqlalchemy.orm import Session, joinedload
+from sqlalchemy.exc import ProgrammingError
+from sqlalchemy.orm import Session, joinedload, load_only
 
 from app.database import get_db
 from app.components.games.enums.GameStatus import GameContentStatus, GameProgressStatus
@@ -16,8 +17,11 @@ from app.schemas.games.GameResponse import (
     IncompleteCategoryRefGameInfo,
 )
 from app.models.games.GameModel import Game, GameProgress
+from app.models.RefCategoryModel import RefCategory
+from app.models.RefGameModel import RefGame
+from app.models.games.GameContentModel import GameContent
 
-API_PREFIX = os.getenv("API_PREFIX")
+API_PREFIX = os.getenv("API_PREFIX", "/api/v1") or "/api/v1"
 
 # =============================================================================
 # 3. Standalone PATCH Endpoint: Update `game_progresses` Status (Optional Direct Call)
@@ -44,23 +48,51 @@ def get_incomplete_progress_per_category(
     (taking the first / most recently updated incomplete game per category).
     Returns an empty list if none exist, and allows null fields if any relation is null.
     """
-    stmt = (
-        select(Game)
-        .join(GameProgress, GameProgress.game_id == Game.id)
-        .options(
-            joinedload(Game.category),
-            joinedload(Game.ref_game),
-            joinedload(Game.progress).selectinload(GameProgress.contents),
+    try:
+        stmt = (
+            select(Game)
+            .join(GameProgress, GameProgress.game_id == Game.id)
+            .options(
+                joinedload(Game.category).load_only(
+                    RefCategory.id, RefCategory.name, RefCategory.img_url
+                ),
+                joinedload(Game.ref_game).load_only(
+                    RefGame.id, RefGame.name
+                ),
+                joinedload(Game.progress).selectinload(GameProgress.contents).load_only(
+                    GameContent.id, GameContent.status
+                ),
+            )
+            .where(
+                Game.child_id == child_id,
+                Game.ref_category_id.is_not(None),
+                GameProgress.status == GameProgressStatus.INCOMPLETE.value,
+            )
+            .order_by(Game.updated_at.desc(), Game.id.desc())
         )
-        .where(
-            Game.child_id == child_id,
-            Game.ref_category_id.is_not(None),
-            GameProgress.status == GameProgressStatus.INCOMPLETE.value,
+        games = db.scalars(stmt).unique().all()
+    except ProgrammingError:
+        # Fallback if optional columns (e.g. ref_category.img_url or game.updated_at) do not exist in DB
+        db.rollback()
+        fallback_stmt = (
+            select(Game)
+            .options(
+                load_only(Game.id, Game.child_id, Game.ref_game_id, Game.ref_category_id, Game.created_at),
+                joinedload(Game.category).load_only(RefCategory.id, RefCategory.name),
+                joinedload(Game.ref_game).load_only(RefGame.id, RefGame.name),
+                joinedload(Game.progress).selectinload(GameProgress.contents).load_only(
+                    GameContent.id, GameContent.status
+                ),
+            )
+            .join(GameProgress, GameProgress.game_id == Game.id)
+            .where(
+                Game.child_id == child_id,
+                Game.ref_category_id.is_not(None),
+                GameProgress.status == GameProgressStatus.INCOMPLETE.value,
+            )
+            .order_by(GameProgress.game_at.desc(), Game.id.desc())
         )
-        .order_by(Game.updated_at.desc(), Game.id.desc())
-    )
-
-    games = db.scalars(stmt).unique().all()
+        games = db.scalars(fallback_stmt).unique().all()
 
     seen_categories: set[int] = set()
     results: list[IncompleteCategoryProgressResponse] = []
@@ -79,19 +111,36 @@ def get_incomplete_progress_per_category(
             or c.status == GameContentStatus.COMPLETED
         )
 
+        cat_dict = None
+        if game.category is not None:
+            cat_img = game.category.__dict__.get("img_url")
+            cat_dict = IncompleteCategoryRefCategoryInfo(
+                id=game.category.id,
+                name=game.category.name,
+                image_url=cat_img,
+            )
+
+        game_updated = (
+            game.__dict__.get("updated_at")
+            or game.__dict__.get("created_at")
+            or (game.progress.game_at if game.progress else None)
+        )
+
         results.append(
             IncompleteCategoryProgressResponse(
-                ref_category=(
-                    IncompleteCategoryRefCategoryInfo.model_validate(game.category)
-                    if game.category
-                    else None
-                ),
+                ref_category=cat_dict,
                 ref_game=(
-                    IncompleteCategoryRefGameInfo.model_validate(game.ref_game)
+                    IncompleteCategoryRefGameInfo(
+                        id=game.ref_game.id,
+                        name=game.ref_game.name,
+                    )
                     if game.ref_game
                     else None
                 ),
-                game=IncompleteCategoryGameInfo.model_validate(game),
+                game=IncompleteCategoryGameInfo(
+                    id=game.id,
+                    updated_date=game_updated,
+                ),
                 game_content=IncompleteCategoryGameContentSummary(
                     completed_count=completed_count,
                     total_count=total_count,
