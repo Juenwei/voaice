@@ -14,6 +14,10 @@ export const auth = betterAuth({
       rejectUnauthorized: false,
     },
   }),
+  emailAndPassword: {
+    enabled: true,
+    requireEmailVerification: false,
+  },
   user: {
     fields: {
       createdAt: "created_at",
@@ -36,12 +40,6 @@ export const auth = betterAuth({
     fields: {
       createdAt: "created_at",
       updatedAt: "updated_at",
-    },
-  },
-  socialProviders: {
-    google: {
-      clientId: process.env.GOOGLE_CLIENT_ID!,
-      clientSecret: process.env.GOOGLE_CLIENT_SECRET!,
     },
   },
   plugins: [

@@ -1,5 +1,6 @@
 import { Button } from "@/components/ui/button";
-import googleLogo from "@/src/assets/login/google-logo.svg";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import loginBg from "@/src/assets/login/login-bg.jpg";
 import loginCats from "@/src/assets/login/login-cats.png";
 import { useAuth } from "@/src/context/AuthContext";
@@ -9,11 +10,17 @@ import {
   ArrowRight,
   BarChart3,
   Bot,
+  Eye,
+  EyeOff,
   FileText,
   Gamepad2,
   Loader2,
+  Lock,
   LogOut,
+  Mail,
   ShieldCheck,
+  Sparkles,
+  User,
 } from "lucide-react";
 import { useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
@@ -36,15 +43,6 @@ const FEATURES = [
     title: "SODA Analysis",
   },
 ] as const;
-
-const GoogleMark = ({ className }: { className?: string }) => (
-  <img
-    src={googleLogo}
-    alt=""
-    aria-hidden="true"
-    className={`object-contain ${className ?? ""}`}
-  />
-);
 
 const ShieldLockIcon = ({ className }: { className?: string }) => (
   <svg
@@ -98,7 +96,7 @@ const SignedInCard = ({
         Welcome back, {name}!
       </h1>
       <p className="text-xs text-slate-500 sm:text-sm">
-        Signed in with Google as{" "}
+        Signed in as{" "}
         <span className="font-semibold text-slate-700">{email}</span>
       </p>
     </div>
@@ -128,77 +126,213 @@ const SignedInCard = ({
   </div>
 );
 
-interface GoogleAuthPanelProps {
+interface AuthFormPanelProps {
   authError: string | null;
+  authMode: "signin" | "signup";
+  email: string;
   isSubmitting: boolean;
-  onGoogleLogin: () => void;
+  name: string;
+  onAuthModeChange: (mode: "signin" | "signup") => void;
+  onEmailChange: (value: string) => void;
+  onFillDemo: () => void;
+  onNameChange: (value: string) => void;
+  onPasswordChange: (value: string) => void;
+  onSubmit: (e: React.FormEvent) => void;
+  password: string;
 }
 
-const GoogleAuthPanel = ({
+const AuthFormPanel = ({
   authError,
+  authMode,
+  email,
   isSubmitting,
-  onGoogleLogin,
-}: GoogleAuthPanelProps) => (
-  <div className="space-y-5 py-4">
-    <div className="text-center">
-      <h1 className="m-0 text-[26px] leading-tight font-extrabold tracking-tight text-[#0D1B42] sm:text-[28px]">
-        Parent Account
-      </h1>
-      <p className="mt-1.5 text-xs leading-relaxed text-slate-500 sm:text-[13px]">
-        Sign in with Google to manage your child&apos;s speech learning,
-        practice activities, and progress insights.
-      </p>
-    </div>
+  name,
+  onAuthModeChange,
+  onEmailChange,
+  onFillDemo,
+  onNameChange,
+  onPasswordChange,
+  onSubmit,
+  password,
+}: AuthFormPanelProps) => {
+  const [showPassword, setShowPassword] = useState(false);
 
-    {authError ? (
-      <div
-        role="alert"
-        className="flex items-start gap-2.5 rounded-2xl border border-rose-200 bg-rose-50/90 p-3 text-rose-800"
-      >
-        <AlertCircle className="mt-0.5 size-4 shrink-0 text-rose-600" />
-        <div className="flex-1 text-xs leading-tight">
-          <p className="font-semibold">Sign-in Notice</p>
-          <p className="mt-0.5">{authError}</p>
-        </div>
+  return (
+    <div className="space-y-4 py-2">
+      <div className="text-center">
+        <h1 className="m-0 text-[24px] leading-tight font-extrabold tracking-tight text-[#0D1B42] sm:text-[26px]">
+          Parent Account
+        </h1>
+        <p className="mt-1 text-xs leading-relaxed text-slate-500 sm:text-[13px]">
+          {authMode === "signup"
+            ? "Create an account to start your child's speech journey."
+            : "Sign in to manage your child's learning activities and insights."}
+        </p>
       </div>
-    ) : null}
 
-    <div className="space-y-2.5">
-      <button
-        type="button"
-        disabled={isSubmitting}
-        onClick={onGoogleLogin}
-        className="flex h-12 w-full cursor-pointer items-center justify-center gap-3 rounded-full border border-slate-200 bg-white px-5 text-sm font-bold text-[#0D1B42] shadow-[0_4px_14px_rgba(15,23,42,0.08)] transition-all hover:border-[#09A2B0] hover:bg-[#F5FCFD] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-70"
-      >
-        {isSubmitting ? (
-          <>
-            <Loader2 className="size-4.5 animate-spin text-[#09A2B0]" />
-            <span>Connecting to Google...</span>
-          </>
-        ) : (
-          <>
-            <GoogleMark className="size-5 shrink-0" />
-            <span>Continue with Google</span>
-          </>
+      {/* Mode Switcher */}
+      <div className="flex items-center justify-center gap-1 rounded-full bg-slate-100 p-1">
+        <button
+          type="button"
+          onClick={() => onAuthModeChange("signin")}
+          className={`flex-1 rounded-full py-1.5 text-xs font-bold transition-all ${
+            authMode === "signin"
+              ? "bg-white text-[#09A2B0] shadow-xs"
+              : "text-slate-500 hover:text-slate-800"
+          }`}
+        >
+          Sign In
+        </button>
+        <button
+          type="button"
+          onClick={() => onAuthModeChange("signup")}
+          className={`flex-1 rounded-full py-1.5 text-xs font-bold transition-all ${
+            authMode === "signup"
+              ? "bg-white text-[#09A2B0] shadow-xs"
+              : "text-slate-500 hover:text-slate-800"
+          }`}
+        >
+          Create Account
+        </button>
+      </div>
+
+      {authError ? (
+        <div
+          role="alert"
+          className="flex items-start gap-2.5 rounded-2xl border border-rose-200 bg-rose-50/90 p-3 text-rose-800"
+        >
+          <AlertCircle className="mt-0.5 size-4 shrink-0 text-rose-600" />
+          <div className="flex-1 text-xs leading-tight">
+            <p className="font-semibold">Notice</p>
+            <p className="mt-0.5">{authError}</p>
+          </div>
+        </div>
+      ) : null}
+
+      {/* Email / Password Form */}
+      <form onSubmit={onSubmit} className="space-y-3">
+        {authMode === "signup" && (
+          <div className="space-y-1 text-left">
+            <Label
+              htmlFor="auth-name"
+              className="text-xs font-bold text-slate-700"
+            >
+              Full Name
+            </Label>
+            <div className="relative">
+              <User className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
+              <Input
+                id="auth-name"
+                type="text"
+                required
+                autoComplete="name"
+                placeholder="Parent Name"
+                value={name}
+                onChange={(e) => onNameChange(e.target.value)}
+                className="h-9.5 rounded-xl border-slate-200 pl-10 pr-3 text-xs"
+              />
+            </div>
+          </div>
         )}
-      </button>
 
-      <p className="text-center text-[11.5px] text-slate-400">
-        Fast &amp; passwordless one-click authentication
-      </p>
+        <div className="space-y-1 text-left">
+          <div className="flex items-center justify-between">
+            <Label
+              htmlFor="auth-email"
+              className="text-xs font-bold text-slate-700"
+            >
+              Email Address
+            </Label>
+            {authMode === "signin" && (
+              <button
+                type="button"
+                onClick={onFillDemo}
+                className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#09A2B0] hover:underline"
+              >
+                <Sparkles className="size-3" />
+                <span>Fill demo</span>
+              </button>
+            )}
+          </div>
+          <div className="relative">
+            <Mail className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
+            <Input
+              id="auth-email"
+              type="email"
+              required
+              autoComplete="email"
+              placeholder="parent@example.com"
+              value={email}
+              onChange={(e) => onEmailChange(e.target.value)}
+              className="h-9.5 rounded-xl border-slate-200 pl-10 pr-3 text-xs"
+            />
+          </div>
+        </div>
+
+        <div className="space-y-1 text-left">
+          <Label
+            htmlFor="auth-password"
+            className="text-xs font-bold text-slate-700"
+          >
+            Password
+          </Label>
+          <div className="relative">
+            <Lock className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
+            <Input
+              id="auth-password"
+              type={showPassword ? "text" : "password"}
+              required
+              autoComplete={
+                authMode === "signup" ? "new-password" : "current-password"
+              }
+              placeholder="••••••••"
+              value={password}
+              onChange={(e) => onPasswordChange(e.target.value)}
+              className="h-9.5 rounded-xl border-slate-200 pl-10 pr-10 text-xs"
+            />
+            <button
+              type="button"
+              onClick={() => setShowPassword(!showPassword)}
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+              aria-label={showPassword ? "Hide password" : "Show password"}
+            >
+              {showPassword ? (
+                <EyeOff className="size-4" />
+              ) : (
+                <Eye className="size-4" />
+              )}
+            </button>
+          </div>
+        </div>
+
+        <button
+          type="submit"
+          disabled={isSubmitting}
+          className="mt-1 flex h-10 w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-[#09A2B0] text-xs font-bold text-white shadow-[0_4px_14px_rgba(9,162,176,0.28)] transition-all hover:bg-[#078C98] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-70"
+        >
+          {isSubmitting ? (
+            <>
+              <Loader2 className="size-4 animate-spin" />
+              <span>
+                {authMode === "signup"
+                  ? "Creating Account..."
+                  : "Signing In..."}
+              </span>
+            </>
+          ) : (
+            <span>
+              {authMode === "signup" ? "Create Account" : "Sign In"}
+            </span>
+          )}
+        </button>
+      </form>
     </div>
-  </div>
-);
+  );
+};
 
 const getInitialErrorMessage = (rawError: string | null): string | null => {
   if (!rawError) {
     return null;
-  }
-  if (rawError.includes("access_denied")) {
-    return "Google sign-in was canceled. Please try again.";
-  }
-  if (rawError.includes("OAuthCallbackError")) {
-    return "Could not complete Google authentication. Please verify credentials.";
   }
   return "An authentication error occurred. Please try signing in again.";
 };
@@ -206,7 +340,17 @@ const getInitialErrorMessage = (rawError: string | null): string | null => {
 const Login = () => {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
-  const { isAuthenticated, signInWithGoogle, signOut, user } = useAuth();
+  const {
+    isAuthenticated,
+    signInWithEmail,
+    signUpWithEmail,
+    signOut,
+    user,
+  } = useAuth();
+  const [authMode, setAuthMode] = useState<"signin" | "signup">("signin");
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [customError, setCustomError] = useState<string | null>(null);
 
@@ -214,19 +358,40 @@ const Login = () => {
   const callbackURL = searchParams.get("redirectTo") ?? "/dashboard";
   const authError = customError ?? getInitialErrorMessage(rawError);
 
-  const handleGoogleLogin = async () => {
+  const handleFillDemo = () => {
+    setEmail("demo@example.com");
+    setPassword("DemoPassword123!");
+    setName("Demo Parent");
+    setCustomError(null);
+  };
+
+  const handleAuthModeChange = (mode: "signin" | "signup") => {
+    setAuthMode(mode);
+    setCustomError(null);
+  };
+
+  const handleEmailSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
     setIsSubmitting(true);
     setCustomError(null);
 
     try {
-      await signInWithGoogle(callbackURL);
+      if (authMode === "signup") {
+        await signUpWithEmail(email, password, name || "Parent User");
+        toast.success("Account created successfully!");
+      } else {
+        await signInWithEmail(email, password);
+        toast.success("Signed in successfully!");
+      }
+      navigate(callbackURL, { replace: true });
     } catch (error) {
       const errorMessage =
         error instanceof Error
           ? error.message
-          : "Failed to connect to Google SSO.";
+          : "Authentication failed. Please check your credentials.";
       setCustomError(errorMessage);
       toast.error(errorMessage);
+    } finally {
       setIsSubmitting(false);
     }
   };
@@ -337,7 +502,7 @@ const Login = () => {
           </div>
 
           {/* Center Form or Signed-in View */}
-          <div className="my-auto py-3">
+          <div className="my-auto py-2">
             {isAuthenticated ? (
               <SignedInCard
                 callbackURL={callbackURL}
@@ -348,10 +513,19 @@ const Login = () => {
                 onSignOut={handleSignOut}
               />
             ) : (
-              <GoogleAuthPanel
+              <AuthFormPanel
                 authError={authError}
+                authMode={authMode}
+                email={email}
                 isSubmitting={isSubmitting}
-                onGoogleLogin={handleGoogleLogin}
+                name={name}
+                onAuthModeChange={handleAuthModeChange}
+                onEmailChange={setEmail}
+                onFillDemo={handleFillDemo}
+                onNameChange={setName}
+                onPasswordChange={setPassword}
+                onSubmit={handleEmailSubmit}
+                password={password}
               />
             )}
           </div>

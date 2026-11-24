@@ -1,6 +1,7 @@
+/* eslint-disable react-refresh/only-export-components */
 /**
  * AuthContext integrates Better Auth with React state.
- * It provides the current session, user profile, and authentication actions (Google SSO, signOut).
+ * It provides the current session, user profile, and authentication actions (email/password, signOut).
  */
 
 import { createContext, useContext, useMemo, type ReactNode } from "react";
@@ -25,7 +26,12 @@ type SessionPayload = {
 type AuthContextType = {
   isAuthenticated: boolean;
   isLoading: boolean;
-  signInWithGoogle: (callbackURL?: string) => Promise<void>;
+  signInWithEmail: (email: string, password: string) => Promise<void>;
+  signUpWithEmail: (
+    email: string,
+    password: string,
+    name: string
+  ) => Promise<void>;
   signOut: () => Promise<void>;
   user: UserProfile | null;
 };
@@ -48,11 +54,29 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const isAuthenticated = Boolean(user);
 
-  const signInWithGoogle = async (callbackURL: string = "/dashboard") => {
-    await authClient.signIn.social({
-      provider: "google",
-      callbackURL,
+  const signInWithEmail = async (email: string, password: string) => {
+    const res = await authClient.signIn.email({
+      email,
+      password,
     });
+    if (res.error) {
+      throw new Error(res.error.message || "Failed to sign in with email");
+    }
+  };
+
+  const signUpWithEmail = async (
+    email: string,
+    password: string,
+    name: string
+  ) => {
+    const res = await authClient.signUp.email({
+      email,
+      password,
+      name,
+    });
+    if (res.error) {
+      throw new Error(res.error.message || "Failed to create account");
+    }
   };
 
   const signOut = async () => {
@@ -63,7 +87,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     () => ({
       isAuthenticated,
       isLoading: isPending,
-      signInWithGoogle,
+      signInWithEmail,
+      signUpWithEmail,
       signOut,
       user,
     }),
