@@ -169,7 +169,7 @@ def check_database(db: Session = Depends(get_db)):
 def get_current_user_profile(user: Annotated[User, Depends(better_auth)]):
     """
     Protected endpoint verified via Better Auth JWKS (EdDSA).
-    Extracts the authenticated Google SSO user.
+    Extracts the authenticated user.
     """
     return {
         "status": "authenticated",
