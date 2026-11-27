@@ -1,0 +1,48 @@
+# Web framework, server & CLI
+fastapi
+fastapi-cli
+uvicorn[standard]
+
+# Settings & validation
+pydantic
+pydantic-settings
+
+# Database & ORM
+sqlalchemy
+alembic
+psycopg[binary]
+
+# AI & LLM tooling
+langchain-google-genai
+langchain-protocol
+langsmith
+google-genai
+
+# HTTP clients & utilities
+httpx
+httpx2
+requests
+python-dotenv
+pyyaml
+
+# Speech / Phonetics (if using G2P conversion)
+espyak
+
+#speech to text 
+numpy
+torch
+sounddevice
+cmudict
+transformers
+python-multipart
+
+# Cloud Storage - AWS
+boto3
+# Cloud Storage - GCP
+google-cloud-storage
+
+#RAG
+langchain-mongodb
+pymongo
+pypdf
+langchain-text-splitters

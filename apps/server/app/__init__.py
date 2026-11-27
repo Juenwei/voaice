@@ -1,0 +1,1 @@
+# Adding an empty __init__.py file inside app/ to make the package structure explicit
