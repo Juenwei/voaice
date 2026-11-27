@@ -1,0 +1,6 @@
+react-player
+axios
+lucide-react
+better-auth
+react-markdown
+remark-gfm
