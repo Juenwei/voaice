@@ -1,0 +1,27 @@
+# Environment variables & secrets
+.env
+.env.*
+!.env.example
+gcloud-gaia-docker-learn-4167a57e1b5d.json
+
+# Python / Backend
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Node / Frontend / Firebase
+node_modules/
+dist/
+.firebase/
+firebase-debug.log*
+*.local
+
+# OS / IDE
+.DS_Store
+Thumbs.db
